@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+  <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise"/>
+    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.09 0" in="noise"/>
+    <feComposite operator="in" in2="SourceGraphic"/>
+  </filter>
+  <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="16" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0E0E0E" flood-opacity="0.24"/>
+  </filter>
+  <filter id="stickerShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.32"/>
+  </filter>
+</defs>
+  <rect width="1200" height="900" fill="#EAE5DA"/>
+  <!-- 3x3 Symmetrical Gallery Wall Grid -->
+  <g transform="translate(215,90)">
+    <!-- Row 1 -->
+    <g filter="url(#cardShadow)"><rect x="0" y="0" width="220" height="220" fill="#111211"/><circle cx="110" cy="110" r="68" fill="#FF3B1D"/></g>
+    <g filter="url(#cardShadow)"><rect x="275" y="0" width="220" height="220" fill="#F6F4EF"/><rect x="305" y="30" width="160" height="160" fill="#0E0E0E"/><circle cx="385" cy="110" r="46" fill="#C8FF00"/></g>
+    <g filter="url(#cardShadow)"><rect x="550" y="0" width="220" height="220" fill="#1D4ED8"/><circle cx="660" cy="110" r="72" fill="#0F172A"/><circle cx="660" cy="110" r="24" fill="#FF6B35"/></g>
+    <!-- Row 2 -->
+    <g filter="url(#cardShadow)"><rect x="0" y="255" width="220" height="220" fill="#EDE6D8"/><path d="M50 435 L50 325 A60 60 0 0 1 170 325 L170 435 Z" fill="#C46A46"/></g>
+    <g filter="url(#cardShadow)"><rect x="275" y="255" width="220" height="220" fill="#C8FF00"/><text x="385" y="382" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="68" fill="#0E0E0E">09</text></g>
+    <g filter="url(#cardShadow)"><rect x="550" y="255" width="220" height="220" fill="#071921"/><circle cx="660" cy="340" r="48" fill="#F59E0B" opacity="0.85"/><rect x="595" y="395" width="130" height="14" fill="#F6F4EF"/></g>
+    <!-- Row 3 -->
+    <g filter="url(#cardShadow)"><rect x="0" y="510" width="220" height="220" fill="#0B0D14"/><path d="M20 650 Q110 610 200 580" stroke="#FF3B1D" stroke-width="14" fill="none"/></g>
+    <g filter="url(#cardShadow)"><rect x="275" y="510" width="220" height="220" fill="#F3EEE3"/><circle cx="385" cy="595" r="54" fill="#FF3B1D"/><rect x="330" y="645" width="110" height="55" fill="#0E0E0E"/></g>
+    <g filter="url(#cardShadow)"><rect x="550" y="510" width="220" height="220" fill="#18181B"/><polygon points="660,555 680,605 735,605 690,636 708,686 660,656 612,686 630,636 585,605 640,605" fill="#C8FF00"/></g>
+  </g>
+  <rect width="1200" height="900" fill="#FFFFFF" opacity="0.04" filter="url(#grain)"/>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <defs>
+  <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise"/>
+    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.09 0" in="noise"/>
+    <feComposite operator="in" in2="SourceGraphic"/>
+  </filter>
+  <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="16" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0E0E0E" flood-opacity="0.24"/>
+  </filter>
+  <filter id="stickerShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.32"/>
+  </filter>
+</defs>
+  <rect width="900" height="1200" fill="#F3EEE3"/>
+  <!-- Framing Hairlines -->
+  <rect x="44" y="44" width="812" height="1112" fill="none" stroke="#0E0E0E" stroke-width="2" opacity="0.15"/>
+  <!-- Massive Vermilion Sun -->
+  <circle cx="450" cy="430" r="285" fill="#FF3B1D"/>
+  <!-- Misty Horizontal Bands -->
+  <rect x="120" y="545" width="660" height="14" rx="7" fill="#F3EEE3" opacity="0.8"/>
+  <rect x="190" y="575" width="520" height="9" rx="4.5" fill="#F3EEE3" opacity="0.65"/>
+  <!-- Distant Mountain Layers -->
+  <path d="M0 720 L180 560 L340 650 L540 520 L740 640 L900 560 L900 1200 L0 1200 Z" fill="#2A2726"/>
+  <path d="M0 800 Q220 710 460 770 T900 740 L900 1200 L0 1200 Z" fill="#171616"/>
+  <!-- Torii Gate Silhouette -->
+  <g fill="#0E0E0E" transform="translate(275,455)">
+    <path d="M-20 40 Q175 10 370 40 L360 66 Q175 38 -10 66 Z"/>
+    <rect x="20" y="92" width="310" height="22" rx="2"/>
+    <rect x="65" y="52" width="24" height="300"/>
+    <rect x="261" y="52" width="24" height="300"/>
+    <rect x="163" y="48" width="24" height="58"/>
+  </g>
+  <!-- Foreground Ridge -->
+  <path d="M0 910 Q320 820 560 890 T900 860 L900 1200 L0 1200 Z" fill="#0B0B0C"/>
+  <!-- Lone Ronin Silhouette -->
+  <g fill="#0B0B0C" transform="translate(425,705)">
+    <!-- Conical Hat -->
+    <path d="M-46 54 L26 24 L98 54 Q26 62 -46 54 Z"/>
+    <!-- Cloak & Body -->
+    <path d="M8 58 L46 58 L62 128 L76 205 L-18 205 L-10 120 Z"/>
+    <!-- Katana Line -->
+    <line x1="-58" y1="168" x2="112" y2="90" stroke="#0B0B0C" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- Subtle Falling Petals -->
+  <g fill="#FF3B1D" opacity="0.85">
+    <ellipse cx="180" cy="300" rx="10" ry="4" transform="rotate(-35 180 300)"/>
+    <ellipse cx="720" cy="240" rx="12" ry="5" transform="rotate(28 720 240)"/>
+    <ellipse cx="690" cy="520" rx="9" ry="4" transform="rotate(-22 690 520)"/>
+    <ellipse cx="220" cy="680" rx="11" ry="4" transform="rotate(42 220 680)"/>
+    <ellipse cx="590" cy="790" rx="8" ry="3" transform="rotate(-18 590 790)"/>
+  </g>
+  <!-- Minimalist Editorial Header -->
+  <text x="68" y="102" font-family="monospace" font-size="18" letter-spacing="4" fill="#0E0E0E">GENZ · EDITION 02</text>
+  <text x="832" y="102" text-anchor="end" font-family="monospace" font-size="18" letter-spacing="4" fill="#FF3B1D">300 GSM</text>
+  <text x="68" y="1115" font-family="sans-serif" font-weight="900" font-size="56" letter-spacing="-1" fill="#F3EEE3">RONIN</text>
+  <text x="832" y="1112" text-anchor="end" font-family="monospace" font-size="18" letter-spacing="4" fill="#C8FF00">RED SUN</text>
+  <rect width="900" height="1200" fill="#FFFFFF" opacity="0.06" filter="url(#grain)"/>
+</svg>

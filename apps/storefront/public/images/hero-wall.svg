@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    
+  <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise"/>
+    <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.09 0" in="noise"/>
+    <feComposite operator="in" in2="SourceGraphic"/>
+  </filter>
+  <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="16" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+    <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0E0E0E" flood-opacity="0.24"/>
+  </filter>
+  <filter id="stickerShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.32"/>
+  </filter>
+
+    <linearGradient id="wallLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F3EC"/>
+      <stop offset="60%" stop-color="#EAE4D7"/>
+      <stop offset="100%" stop-color="#DDD5C5"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C69F73"/>
+      <stop offset="100%" stop-color="#9A7148"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#wallLight)"/>
+  <!-- Architectural Sunlight Beam -->
+  <polygon points="980,0 1600,0 1600,820 680,820" fill="#FFFFFF" opacity="0.32"/>
+  <!-- Curated Gallery Poster Collage -->
+  <!-- Frame 1: Left Tall Ronin -->
+  <g transform="translate(145,115)" filter="url(#cardShadow)">
+    <rect width="310" height="415" fill="#141414"/>
+    <rect x="16" y="16" width="278" height="383" fill="#F3EEE3"/>
+    <circle cx="155" cy="175" r="88" fill="#FF3B1D"/>
+    <path d="M16 300 L95 235 L165 275 L245 215 L294 250 L294 399 L16 399 Z" fill="#141414"/>
+    <rect x="108" y="195" width="94" height="12" fill="#141414"/>
+    <rect x="122" y="195" width="9" height="90" fill="#141414"/>
+    <rect x="179" y="195" width="9" height="90" fill="#141414"/>
+  </g>
+  <!-- Frame 2: Center Wide Bauhaus -->
+  <g transform="translate(500,90)" filter="url(#cardShadow)">
+    <rect width="360" height="475" fill="#FFFFFF"/>
+    <rect x="18" y="18" width="324" height="439" fill="#0E0E0E"/>
+    <circle cx="180" cy="195" r="108" fill="#C8FF00"/>
+    <rect x="55" y="290" width="125" height="125" fill="#FF3B1D"/>
+    <circle cx="240" cy="352" r="62" fill="#F6F4EF"/>
+    <text x="55" y="88" font-family="monospace" font-size="18" letter-spacing="4" fill="#F6F4EF">GENZ · 01</text>
+  </g>
+  <!-- Frame 3: Top Right Vinyl -->
+  <g transform="translate(905,120)" filter="url(#cardShadow)">
+    <rect width="265" height="345" fill="#1D4ED8"/>
+    <circle cx="132" cy="165" r="95" fill="#0F172A"/>
+    <circle cx="132" cy="165" r="38" fill="#FF5E2B"/>
+    <circle cx="132" cy="165" r="8" fill="#F6F4EF"/>
+    <rect x="28" y="285" width="209" height="18" fill="#F6F4EF"/>
+  </g>
+  <!-- Frame 4: Far Right Mini Bot -->
+  <g transform="translate(1210,150)" filter="url(#cardShadow)">
+    <rect width="245" height="315" fill="#141414"/>
+    <rect x="12" y="12" width="221" height="291" fill="#EDE6D8"/>
+    <path d="M55 245 L55 120 A68 68 0 0 1 191 120 L191 245 Z" fill="#C46A46"/>
+    <circle cx="122" cy="140" r="42" fill="#4D6B53"/>
+  </g>
+  <!-- Small Lower Right Drift -->
+  <g transform="translate(905,500)" filter="url(#cardShadow)">
+    <rect width="310" height="210" fill="#0B0D14"/>
+    <path d="M0 155 Q155 120 310 95" stroke="#FF3B1D" stroke-width="10" fill="none" filter="url(#softGlow)"/>
+    <circle cx="125" cy="138" r="10" fill="#FF3B1D"/>
+    <circle cx="195" cy="138" r="10" fill="#FF3B1D"/>
+    <text x="24" y="48" font-family="monospace" font-size="14" letter-spacing="4" fill="#C8FF00">DRIFT EDITION</text>
+  </g>
+  <!-- Lower Left Sticker Print Card -->
+  <g transform="translate(145,565)" filter="url(#cardShadow)">
+    <rect width="310" height="145" fill="#C8FF00"/>
+    <text x="26" y="64" font-family="sans-serif" font-weight="900" font-size="34" fill="#0E0E0E">300 GSM</text>
+    <text x="26" y="102" font-family="monospace" font-size="16" letter-spacing="4" fill="#0E0E0E">MATTE GALLERY</text>
+  </g>
+  <!-- Wooden Desk Surface -->
+  <rect x="0" y="790" width="1600" height="210" fill="url(#desk)"/>
+  <rect x="0" y="786" width="1600" height="10" fill="#7D5834"/>
+  <!-- Minimalist Desk Props -->
+  <g transform="translate(1320,660)">
+    <rect x="-32" y="90" width="64" height="58" rx="8" fill="#18181B"/>
+    <ellipse cx="0" cy="68" rx="46" ry="32" fill="#4D6B53"/>
+    <ellipse cx="-24" cy="48" rx="28" ry="20" fill="#3B5440"/>
+  </g>
+  <rect x="520" y="746" width="210" height="44" rx="6" fill="#18181B"/>
+  <rect x="536" y="758" width="90" height="10" rx="5" fill="#C8FF00"/>
+  <rect width="1600" height="1000" fill="#FFFFFF" opacity="0.04" filter="url(#grain)"/>
+</svg>
