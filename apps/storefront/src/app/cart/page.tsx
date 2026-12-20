@@ -94,7 +94,14 @@ export default function CartPage() {
                     >
                       {item.title}
                     </Link>
-                    <p className="text-xs text-muted mt-0.5">{item.variantLabel}</p>
+                    <div className="flex flex-wrap gap-2 mt-1.5">
+                      <span className="rounded-lg bg-background border border-secondary px-2.5 py-0.5 text-xs font-medium text-primary">
+                        Size: {item.selectedSize ?? item.variantLabel.split("·")[0]?.trim()}
+                      </span>
+                      <span className="rounded-lg bg-background border border-secondary px-2.5 py-0.5 text-xs font-medium text-muted">
+                        Finish: {item.selectedFinish ?? "Matte"}
+                      </span>
+                    </div>
                     {item.customDesign?.caption && (
                       <p className="text-xs text-accent mt-1">
                         Caption: “{item.customDesign.caption}”

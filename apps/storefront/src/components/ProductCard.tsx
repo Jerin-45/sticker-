@@ -33,6 +33,8 @@ export function ProductCard({
       title: product.title,
       type: product.type,
       variantLabel: defaultVariant.label,
+      selectedSize: defaultVariant.size,
+      selectedFinish: defaultVariant.finish ?? product.finish,
       unitPrice: defaultVariant.price,
       compareAtPrice: defaultVariant.compareAtPrice,
       quantity: 1,

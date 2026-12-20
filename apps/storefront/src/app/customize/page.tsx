@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Check,
@@ -115,6 +116,8 @@ function StudioContent() {
       title: kind === "poster" ? "Custom Wall Poster" : `Custom Sticker Pack (${stickerPackQty} pcs)`,
       type: kind,
       variantLabel: label,
+      selectedSize: kind === "poster" ? posterSize : stickerSize,
+      selectedFinish: kind === "poster" ? posterFinish : stickerFinish,
       unitPrice: activePrice,
       quantity: 1,
       image: imageUrl,
@@ -191,7 +194,20 @@ function StudioContent() {
         </div>
 
         {/* Mode Switch */}
-        <div className="inline-flex rounded-xl border border-secondary bg-surface p-1 shadow-subtle">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/customize/poster"
+            className="rounded-xl bg-accent text-white px-4 py-2.5 text-xs font-semibold hover:bg-accent-hover transition-colors"
+          >
+            Poster Studio →
+          </Link>
+          <Link
+            href="/customize/sticker"
+            className="rounded-xl bg-primary text-surface px-4 py-2.5 text-xs font-semibold hover:bg-primary/90 transition-colors"
+          >
+            Sticker Studio →
+          </Link>
+          <div className="inline-flex rounded-xl border border-secondary bg-surface p-1 shadow-subtle">
           <button
             type="button"
             onClick={() => setKind("poster")}
@@ -214,6 +230,7 @@ function StudioContent() {
           >
             Custom Sticker
           </button>
+          </div>
         </div>
       </div>
 

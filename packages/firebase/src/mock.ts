@@ -1,4 +1,5 @@
 import {
+  canTransitionCustomRequestStatus,
   DEMO_CATEGORIES,
   DEMO_COUPONS,
   DEMO_CUSTOMERS,
@@ -9,6 +10,7 @@ import {
   DEMO_SETTINGS,
   generateId,
   generateOrderNumber,
+  generatePaymentToken,
   generateRequestNumber,
   slugify,
   type Category,
@@ -232,6 +234,32 @@ export function createMockServices(): GenzServices {
         db.products = db.products.filter((p) => p.id !== id);
         persistDb(db);
       },
+      async createCategory(data) {
+        const db = loadDb();
+        const cat: Category = { ...data, id: generateId("cat") };
+        db.categories.push(cat);
+        persistDb(db);
+        return cat;
+      },
+      async updateVariantStock(productId, variantId, stock) {
+        const db = loadDb();
+        const idx = db.products.findIndex((p) => p.id === productId);
+        if (idx === -1) throw new Error("Product not found");
+        const prod = db.products[idx];
+        const nextVariants = prod.variants.map((v) =>
+          v.id === variantId ? { ...v, stock: Math.max(0, stock) } : v
+        );
+        const totalStock = nextVariants.reduce((sum, v) => sum + v.stock, 0);
+        db.products[idx] = {
+          ...prod,
+          variants: nextVariants,
+          stockCount: totalStock,
+          inStock: totalStock > 0,
+          updatedAt: new Date().toISOString(),
+        };
+        persistDb(db);
+        return db.products[idx];
+      },
     },
     orders: {
       async listOrders(userId) {
@@ -255,8 +283,11 @@ export function createMockServices(): GenzServices {
         db.orders.unshift(order);
 
         // Update customer summary
+        const custKey = (order.customerEmail || order.customerPhone).toLowerCase();
         const existing = db.customers.find(
-          (c) => c.email.toLowerCase() === order.customerEmail.toLowerCase()
+          (c) =>
+            (order.customerEmail && c.email.toLowerCase() === order.customerEmail.toLowerCase()) ||
+            c.phone === order.customerPhone
         );
         if (existing) {
           existing.totalOrders += 1;
@@ -266,7 +297,7 @@ export function createMockServices(): GenzServices {
           db.customers.unshift({
             id: generateId("cust"),
             name: order.customerName,
-            email: order.customerEmail,
+            email: order.customerEmail || `${custKey}@guest.genzposters.in`,
             phone: order.customerPhone,
             city: order.shippingAddress.city,
             totalOrders: 1,
@@ -303,6 +334,18 @@ export function createMockServices(): GenzServices {
         db.orders[idx] = updated;
         persistDb(db);
         return updated;
+      },
+      async updatePaymentStatus(id, paymentStatus) {
+        const db = loadDb();
+        const idx = db.orders.findIndex((o) => o.id === id);
+        if (idx === -1) throw new Error("Order not found");
+        db.orders[idx] = {
+          ...db.orders[idx],
+          paymentStatus,
+          updatedAt: new Date().toISOString(),
+        };
+        persistDb(db);
+        return db.orders[idx];
       },
     },
     coupons: {
@@ -370,6 +413,13 @@ export function createMockServices(): GenzServices {
           b.createdAt.localeCompare(a.createdAt)
         );
       },
+      async getRequestById(id) {
+        return (
+          loadDb().customRequests.find(
+            (r) => r.id === id || r.requestNumber === id
+          ) ?? null
+        );
+      },
       async createRequest(data) {
         const db = loadDb();
         const now = new Date().toISOString();
@@ -384,14 +434,34 @@ export function createMockServices(): GenzServices {
         persistDb(db);
         return req;
       },
-      async updateRequestStatus(id, status, adminNotes) {
+      async updateRequestStatus(id, status, details) {
         const db = loadDb();
         const idx = db.customRequests.findIndex((r) => r.id === id);
         if (idx === -1) throw new Error("Custom request not found");
+        const current = db.customRequests[idx];
+        if (!canTransitionCustomRequestStatus(current.status, status)) {
+          throw new Error(`Invalid status transition from ${current.status} to ${status}`);
+        }
+        const patch =
+          typeof details === "string" ? { adminNotes: details } : details ?? {};
+        const finalPrice = patch.finalPrice ?? current.finalPrice ?? current.estimatedPrice;
+        const shippingFee = patch.shippingFee ?? current.shippingFee ?? 0;
+        const needsToken =
+          (status === "approved" || status === "awaiting_payment") &&
+          !current.paymentToken &&
+          !patch.paymentToken;
+
         const updated: CustomRequest = {
-          ...db.customRequests[idx],
+          ...current,
           status,
-          adminNotes: adminNotes ?? db.customRequests[idx].adminNotes,
+          adminNotes: patch.adminNotes ?? current.adminNotes,
+          finalPrice,
+          shippingFee,
+          totalPayable: finalPrice + shippingFee,
+          rejectionReason: patch.rejectionReason ?? current.rejectionReason,
+          paymentToken:
+            patch.paymentToken ?? (needsToken ? generatePaymentToken() : current.paymentToken),
+          paymentReference: patch.paymentReference ?? current.paymentReference,
           updatedAt: new Date().toISOString(),
         };
         db.customRequests[idx] = updated;

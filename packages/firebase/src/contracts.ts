@@ -35,6 +35,8 @@ export interface ProductService {
   createProduct(data: Omit<Product, "id" | "createdAt" | "updatedAt">): Promise<Product>;
   updateProduct(id: string, patch: Partial<Product>): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
+  createCategory(data: Omit<Category, "id">): Promise<Category>;
+  updateVariantStock(productId: string, variantId: string, stock: number): Promise<Product>;
 }
 
 export interface OrderService {
@@ -48,6 +50,7 @@ export interface OrderService {
     status: OrderStatus,
     tracking?: { trackingNumber?: string; courierName?: string }
   ): Promise<Order>;
+  updatePaymentStatus(id: string, paymentStatus: Order["paymentStatus"]): Promise<Order>;
 }
 
 export interface CouponService {
@@ -63,15 +66,25 @@ export interface ReviewService {
   createReview(data: Omit<Review, "id" | "createdAt">): Promise<Review>;
 }
 
+export interface CustomRequestUpdatePayload {
+  adminNotes?: string;
+  finalPrice?: number;
+  shippingFee?: number;
+  rejectionReason?: string;
+  paymentToken?: string;
+  paymentReference?: string;
+}
+
 export interface CustomRequestService {
   listRequests(): Promise<CustomRequest[]>;
+  getRequestById(id: string): Promise<CustomRequest | null>;
   createRequest(
     data: Omit<CustomRequest, "id" | "requestNumber" | "createdAt" | "updatedAt">
   ): Promise<CustomRequest>;
   updateRequestStatus(
     id: string,
     status: CustomRequest["status"],
-    adminNotes?: string
+    details?: string | CustomRequestUpdatePayload
   ): Promise<CustomRequest>;
 }
 

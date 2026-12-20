@@ -1,13 +1,87 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Check, Printer, RefreshCw } from "lucide-react";
-import { getServices } from "@genz/firebase";
-import { formatINR, formatShortDate, type CustomRequest } from "@genz/shared";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  MessageCircle,
+  RefreshCw,
+  X,
+  XCircle,
+} from "lucide-react";
+import {
+  buildCustomPaymentLink,
+  getServices,
+  sendWhatsAppNotification,
+} from "@genz/firebase";
+import {
+  CUSTOM_REQUEST_TRANSITIONS,
+  formatINR,
+  formatShortDate,
+  getCustomRequestStatusMeta,
+  type CustomRequest,
+  type CustomRequestStatus,
+} from "@genz/shared";
+
+function CroppedPreviewCanvas({ request }: { request: CustomRequest }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const src = request.spec.originalImageUrl || request.spec.imageUrl;
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const crop = request.spec.cropCoordinates;
+      const aspect = crop?.aspectRatio ?? (request.spec.orientation === "landscape" ? 1.414 : 0.707);
+      const w = 220;
+      const h = Math.round(w / aspect);
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+      if (request.spec.shape === "circle") {
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+      }
+      if (crop && crop.width > 0 && crop.height > 0) {
+        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, w, h);
+      } else {
+        ctx.drawImage(img, 0, 0, w, h);
+      }
+    };
+    img.src = src;
+  }, [request]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="max-h-56 w-auto rounded-xl border border-[#E5E5E5] bg-[#FAF9F6]"
+    />
+  );
+}
 
 export default function AdminCustomRequestsPage() {
   const services = getServices();
   const [requests, setRequests] = useState<CustomRequest[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selected, setSelected] = useState<CustomRequest | null>(null);
+
+  // Editable admin fields
+  const [finalPrice, setFinalPrice] = useState("");
+  const [shippingFee, setShippingFee] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
+  const [reasonInput, setReasonInput] = useState("");
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   const load = () => {
     services.customRequests.listRequests().then(setRequests);
@@ -17,85 +91,529 @@ export default function AdminCustomRequestsPage() {
     load();
   }, []);
 
-  const updateStatus = async (id: string, status: CustomRequest["status"]) => {
-    await services.customRequests.updateRequestStatus(id, status);
-    load();
+  const openDetail = (req: CustomRequest) => {
+    setSelected(req);
+    setFinalPrice(String(req.finalPrice ?? req.estimatedPrice));
+    setShippingFee(String(req.shippingFee ?? 0));
+    setAdminNotes(req.adminNotes ?? "");
+    setReasonInput(req.rejectionReason ?? "");
+    setActionMsg(null);
   };
+
+  const visible =
+    statusFilter === "all"
+      ? requests
+      : requests.filter((r) => r.status === statusFilter);
+
+  const handleTransition = async (
+    nextStatus: CustomRequestStatus,
+    extraReason?: string
+  ) => {
+    if (!selected) return;
+    setActionMsg(null);
+    try {
+      const updated = await services.customRequests.updateRequestStatus(
+        selected.id,
+        nextStatus,
+        {
+          finalPrice: Number(finalPrice) || selected.estimatedPrice,
+          shippingFee: Math.max(0, Number(shippingFee) || 0),
+          adminNotes: adminNotes.trim() || undefined,
+          rejectionReason: extraReason ?? (reasonInput.trim() || undefined),
+        }
+      );
+      setSelected(updated);
+      load();
+      setActionMsg(`Status updated to ${getCustomRequestStatusMeta(updated.status).label}.`);
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : "Invalid status transition.");
+    }
+  };
+
+  const handleApproveAndGenerateLink = async () => {
+    if (!selected) return;
+    try {
+      let current = selected;
+      if (current.status !== "approved" && current.status !== "awaiting_payment") {
+        current = await services.customRequests.updateRequestStatus(
+          current.id,
+          "approved",
+          {
+            finalPrice: Number(finalPrice) || current.estimatedPrice,
+            shippingFee: Math.max(0, Number(shippingFee) || 0),
+            adminNotes: adminNotes.trim() || undefined,
+          }
+        );
+      }
+      if (current.status === "approved") {
+        current = await services.customRequests.updateRequestStatus(
+          current.id,
+          "awaiting_payment",
+          {
+            finalPrice: Number(finalPrice) || current.estimatedPrice,
+            shippingFee: Math.max(0, Number(shippingFee) || 0),
+            adminNotes: adminNotes.trim() || undefined,
+          }
+        );
+      }
+      setSelected(current);
+      load();
+      setActionMsg("Request approved & secure customer payment link generated.");
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : "Could not approve request.");
+    }
+  };
+
+  const handleDownloadOriginal = (req: CustomRequest) => {
+    const url = req.spec.originalImageUrl || req.spec.imageUrl;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${req.requestNumber}-original-${req.spec.fileName}`;
+    a.click();
+  };
+
+  const handleDownloadCroppedPrintReady = (req: CustomRequest) => {
+    const url = req.spec.originalImageUrl || req.spec.imageUrl;
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const crop = req.spec.cropCoordinates;
+      const outW = crop?.width ? Math.round(crop.width) : img.naturalWidth || 1200;
+      const outH = crop?.height ? Math.round(crop.height) : img.naturalHeight || 1600;
+      const offscreen = document.createElement("canvas");
+      offscreen.width = outW;
+      offscreen.height = outH;
+      const ctx = offscreen.getContext("2d");
+      if (!ctx) return;
+      if (req.spec.shape === "circle") {
+        ctx.beginPath();
+        ctx.arc(outW / 2, outH / 2, Math.min(outW, outH) / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+      }
+      if (crop && crop.width > 0 && crop.height > 0) {
+        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, outW, outH);
+      } else {
+        ctx.drawImage(img, 0, 0, outW, outH);
+      }
+      const dataUrl = offscreen.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `${req.requestNumber}-print-ready.png`;
+      a.click();
+    };
+    img.src = url;
+  };
+
+  const handleSendWhatsApp = async (
+    event: "custom_approved" | "custom_revision_required" | "custom_rejected"
+  ) => {
+    if (!selected) return;
+    const res = await sendWhatsAppNotification(event, selected);
+    if (res.dispatchedVia === "wa_me_deep_link") {
+      window.open(res.deepLinkUrl, "_blank", "noopener,noreferrer");
+    }
+    setActionMsg(
+      res.dispatchedVia === "whatsapp_cloud_api"
+        ? "WhatsApp notification sent via Cloud API."
+        : "Opened pre-filled WhatsApp approval message."
+    );
+  };
+
+  const allowedNext = selected ? CUSTOM_REQUEST_TRANSITIONS[selected.status] ?? [] : [];
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
-          Custom Studio Queue
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+          Custom Studio Workflow
         </p>
-        <h1 className="font-display font-black uppercase text-3xl">
-          Proof Requests ({requests.length})
+        <h1 className="font-display font-bold text-3xl text-[#111111]">
+          Custom Poster &amp; Sticker Requests ({requests.length})
         </h1>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-5">
-        {requests.map((req) => (
-          <div key={req.id} className="border border-hairline bg-surface p-5 space-y-4">
-            <div className="flex gap-4">
-              <img
-                src={req.spec.imageUrl}
-                alt={req.requestNumber}
-                className="h-32 w-24 object-cover border border-hairline shrink-0"
-              />
-              <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-xs">{req.requestNumber}</span>
-                  <span className="font-mono text-[10px] uppercase bg-lime px-2 py-0.5 font-bold">
-                    {req.status.replace("_", " ")}
-                  </span>
-                </div>
-                <p className="font-display font-bold text-lg">{req.customerName}</p>
-                <p className="font-mono text-[11px] text-ink-muted truncate">
-                  {req.customerEmail}
-                </p>
-                <p className="font-mono text-xs pt-1">
-                  {req.kind.toUpperCase()} · {req.spec.size} · {req.spec.finish} · Qty {req.quantity}
-                </p>
-                <p className="font-mono text-sm font-bold text-vermilion">
-                  Est. {formatINR(req.estimatedPrice)}
-                </p>
-              </div>
-            </div>
-
-            {req.spec.notes && (
-              <p className="text-xs bg-canvas border border-hairline p-3 text-ink-muted">
-                “{req.spec.notes}”
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
-              <span className="font-mono text-[10px] text-ink-muted">
-                {formatShortDate(req.createdAt)}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => updateStatus(req.id, "approved")}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white font-mono text-[10px] uppercase"
-                >
-                  <Check className="w-3 h-3" /> Approve
-                </button>
-                <button
-                  onClick={() => updateStatus(req.id, "revision_requested")}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-ink font-mono text-[10px] uppercase hover:bg-canvas"
-                >
-                  <RefreshCw className="w-3 h-3" /> Revision
-                </button>
-                <button
-                  onClick={() => updateStatus(req.id, "printed")}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-ink text-lime font-mono text-[10px] uppercase"
-                >
-                  <Printer className="w-3 h-3" /> Printed
-                </button>
-              </div>
-            </div>
-          </div>
+      {/* Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: "all", label: "All" },
+          { id: "pending_review", label: "Pending Review" },
+          { id: "awaiting_payment", label: "Awaiting Payment" },
+          { id: "payment_verification", label: "Payment Verification" },
+          { id: "payment_confirmed", label: "Payment Confirmed" },
+          { id: "printing", label: "Printing" },
+          { id: "packed", label: "Packed" },
+          { id: "shipped", label: "Shipped" },
+          { id: "delivered", label: "Delivered" },
+          { id: "revision_required", label: "Revision Required" },
+          { id: "rejected", label: "Rejected" },
+        ].map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setStatusFilter(f.id)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold border transition-colors ${
+              statusFilter === f.id
+                ? "bg-[#111111] text-white border-[#111111]"
+                : "bg-white border-[#E5E5E5] text-[#111111] hover:border-[#111111]"
+            }`}
+          >
+            {f.label}
+          </button>
         ))}
       </div>
+
+      {/* Requests Table */}
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+            <tr>
+              <th className="px-5 py-3">Request ID</th>
+              <th className="px-5 py-3">Customer &amp; WhatsApp</th>
+              <th className="px-5 py-3">Spec</th>
+              <th className="px-5 py-3">Print DPI</th>
+              <th className="px-5 py-3">Submitted</th>
+              <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5E5E5]">
+            {visible.map((req) => {
+              const meta = getCustomRequestStatusMeta(req.status);
+              return (
+                <tr key={req.id} className="hover:bg-[#FAF9F6]/60">
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={req.spec.imageUrl}
+                        alt={req.requestNumber}
+                        className="h-12 w-10 rounded-lg object-cover border border-[#E5E5E5] shrink-0"
+                      />
+                      <span className="font-mono font-bold text-xs">{req.requestNumber}</span>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <p className="font-semibold">{req.customerName}</p>
+                    <p className="text-xs text-[#6B6B6B]">
+                      {req.whatsappNumber || req.customerPhone}
+                    </p>
+                  </td>
+                  <td className="px-5 py-3.5 text-xs">
+                    <p className="font-semibold capitalize">
+                      {req.kind} · {req.spec.size}
+                    </p>
+                    <p className="text-[#6B6B6B]">
+                      {req.spec.finish} · Qty {req.quantity}
+                    </p>
+                  </td>
+                  <td className="px-5 py-3.5 text-xs">
+                    {req.spec.effectiveDpi ? (
+                      <span
+                        className={`font-mono font-semibold ${
+                          req.spec.effectiveDpi >= 300 ? "text-emerald-700" : "text-amber-700"
+                        }`}
+                      >
+                        {req.spec.effectiveDpi} DPI
+                      </span>
+                    ) : (
+                      <span className="text-[#6B6B6B]">—</span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-[#6B6B6B]">
+                    {formatShortDate(req.createdAt)}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <span
+                      className={`rounded-full text-[11px] font-semibold px-2.5 py-0.5 border ${meta.colorClass}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => openDetail(req)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#111111] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#FF5722] transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Inspect
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Full Request Detail Drawer */}
+      {selected && (
+        <div className="fixed inset-0 z-50 bg-black/55 flex justify-end">
+          <div className="w-full max-w-2xl bg-white border-l border-[#E5E5E5] h-full overflow-y-auto p-6 sm:p-8 space-y-6">
+            <div className="flex items-start justify-between border-b border-[#E5E5E5] pb-4">
+              <div>
+                <p className="text-xs font-semibold uppercase text-[#FF5722]">
+                  {selected.kind} Custom Request
+                </p>
+                <h2 className="font-display font-bold text-2xl">
+                  {selected.requestNumber} · {selected.customerName}
+                </h2>
+                <p className="text-xs text-[#6B6B6B] mt-0.5">
+                  WhatsApp: {selected.whatsappNumber || selected.customerPhone} · Submitted{" "}
+                  {formatShortDate(selected.createdAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="rounded-lg p-1.5 hover:bg-[#FAF9F6]"
+                aria-label="Close drawer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Original & Cropped Previews + Secure Downloads */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#111111]">Original Uploaded Image</p>
+                <img
+                  src={selected.spec.originalImageUrl || selected.spec.imageUrl}
+                  alt="Original upload"
+                  className="max-h-56 w-auto rounded-xl border border-[#E5E5E5] bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleDownloadOriginal(selected)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#111111] bg-white py-2 text-xs font-semibold hover:bg-[#111111] hover:text-white transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download Original
+                </button>
+              </div>
+
+              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#111111]">Cropped Print Preview</p>
+                <CroppedPreviewCanvas request={selected} />
+                <button
+                  type="button"
+                  onClick={() => handleDownloadCroppedPrintReady(selected)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2 text-xs font-semibold hover:bg-[#FF5722] transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> Generate &amp; Download Print PNG
+                </button>
+              </div>
+            </div>
+
+            {/* Technical Specs */}
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span className="text-[#6B6B6B] block">Dimensions</span>
+                <strong className="text-[#111111]">
+                  {selected.spec.size} {selected.spec.orientation ? `(${selected.spec.orientation})` : ""}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#6B6B6B] block">Finish &amp; Qty</span>
+                <strong className="text-[#111111] capitalize">
+                  {selected.spec.finish} · {selected.quantity} pcs
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#6B6B6B] block">Original Pixels</span>
+                <strong className="font-mono text-[#111111]">
+                  {selected.spec.originalWidthPx
+                    ? `${selected.spec.originalWidthPx}×${selected.spec.originalHeightPx}`
+                    : "Standard"}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#6B6B6B] block">Effective Print DPI</span>
+                <strong className="font-mono text-[#111111]">
+                  {selected.spec.effectiveDpi ?? 300} DPI
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#6B6B6B] block">Quality Check</span>
+                <strong className="inline-flex items-center gap-1 text-[#111111]">
+                  {selected.spec.qualityTier === "review_flagged" ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> Flagged
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Validated
+                    </>
+                  )}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#6B6B6B] block">Status</span>
+                <strong>{getCustomRequestStatusMeta(selected.status).label}</strong>
+              </div>
+            </div>
+
+            {selected.spec.notes && (
+              <div className="rounded-xl border border-[#E5E5E5] bg-white p-3.5 text-xs">
+                <span className="font-semibold text-[#111111] block mb-1">
+                  Customer Instructions
+                </span>
+                <p className="text-[#6B6B6B]">{selected.spec.notes}</p>
+              </div>
+            )}
+
+            {/* Pricing & Admin Notes */}
+            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5 space-y-4">
+              <h3 className="font-display font-bold text-base">
+                Pricing, Notes &amp; Approval
+              </h3>
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Final Price (₹)</label>
+                  <input
+                    type="number"
+                    value={finalPrice}
+                    onChange={(e) => setFinalPrice(e.target.value)}
+                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Shipping Charges (₹)</label>
+                  <input
+                    type="number"
+                    value={shippingFee}
+                    onChange={(e) => setShippingFee(e.target.value)}
+                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+                <div className="rounded-xl bg-[#FAF9F6] border border-[#E5E5E5] px-3 py-2 flex flex-col justify-center">
+                  <span className="text-[10px] text-[#6B6B6B]">Locked Total Payable</span>
+                  <strong className="font-display text-lg">
+                    {formatINR((Number(finalPrice) || 0) + (Number(shippingFee) || 0))}
+                  </strong>
+                </div>
+              </div>
+
+              <textarea
+                rows={2}
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                placeholder="Internal admin notes..."
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+              />
+
+              <input
+                value={reasonInput}
+                onChange={(e) => setReasonInput(e.target.value)}
+                placeholder="Reason (required if rejecting or requesting replacement image)"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+              />
+
+              {/* Primary Approval / Reject / Replacement Actions */}
+              <div className="flex flex-wrap gap-2">
+                {(allowedNext.includes("approved") || allowedNext.includes("awaiting_payment")) && (
+                  <button
+                    type="button"
+                    onClick={handleApproveAndGenerateLink}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 text-white px-4 py-2.5 text-xs font-semibold hover:bg-emerald-700"
+                  >
+                    <Check className="w-3.5 h-3.5" /> Approve &amp; Generate Payment Link
+                  </button>
+                )}
+                {allowedNext.includes("revision_required") && (
+                  <button
+                    type="button"
+                    onClick={() => handleTransition("revision_required")}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500 text-amber-800 bg-amber-50 px-4 py-2.5 text-xs font-semibold"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Request Replacement Image
+                  </button>
+                )}
+                {allowedNext.includes("rejected") && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleTransition(
+                        "rejected",
+                        reasonInput.trim() || "Does not meet print guidelines."
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 text-red-700 bg-red-50 px-4 py-2.5 text-xs font-semibold"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Reject Request
+                  </button>
+                )}
+              </div>
+
+              {/* Secure Payment Link & WhatsApp Hook */}
+              {selected.paymentToken && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-emerald-900">
+                    Secure Customer Payment Link (Pricing Locked)
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      readOnly
+                      value={buildCustomPaymentLink(selected)}
+                      className="flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(buildCustomPaymentLink(selected));
+                        setActionMsg("Payment link copied to clipboard.");
+                      }}
+                      className="rounded-lg border border-emerald-300 bg-white p-2 text-emerald-800"
+                      title="Copy payment link"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <a
+                      href={buildCustomPaymentLink(selected)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-emerald-300 bg-white p-2 text-emerald-800"
+                      title="Open payment page"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSendWhatsApp("custom_approved")}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] text-white px-4 py-2 text-xs font-semibold hover:bg-[#1EBE5D]"
+                  >
+                    <MessageCircle className="w-4 h-4" /> Send Approval via WhatsApp
+                  </button>
+                </div>
+              )}
+
+              {/* Valid Next Pipeline Transitions */}
+              {allowedNext.length > 0 && (
+                <div className="pt-3 border-t border-[#E5E5E5] space-y-2">
+                  <p className="text-[11px] font-semibold text-[#6B6B6B] uppercase">
+                    Valid Next Status Transitions
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {allowedNext.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => handleTransition(st)}
+                        className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold hover:border-[#111111]"
+                      >
+                        Move to {getCustomRequestStatusMeta(st).label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {actionMsg && (
+                <p className="text-xs font-semibold text-[#FF5722]">{actionMsg}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

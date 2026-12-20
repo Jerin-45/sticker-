@@ -1,62 +1,55 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Edit2, ImagePlus, Plus, Search, Trash2, X } from "lucide-react";
-import { getServices, uploadMediaAsset } from "@genz/firebase";
+import Link from "next/link";
+import {
+  Copy,
+  Edit2,
+  Eye,
+  EyeOff,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { getServices } from "@genz/firebase";
 import {
   formatINR,
+  productInputSchema,
   slugify,
+  type Category,
   type Product,
-  type ProductStatus,
   type ProductType,
 } from "@genz/shared";
 
-interface DraftForm {
-  id?: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  type: ProductType;
-  category: string;
-  basePrice: string;
-  compareAtPrice: string;
-  stock: string;
-  image: string;
-  materialSpec: string;
-  status: ProductStatus;
-  featured: boolean;
-  bestseller: boolean;
-  isNewDrop: boolean;
-}
-
-const EMPTY_FORM: DraftForm = {
-  title: "",
-  subtitle: "",
-  description: "Printed on heavyweight 300 GSM archival matte art board with vivid pigment inks.",
-  type: "poster",
-  category: "auto-jdm",
-  basePrice: "149",
-  compareAtPrice: "249",
-  stock: "50",
-  image: "/images/poster-drift.svg",
-  materialSpec: "300 GSM Archival Matte Art Board",
-  status: "active",
-  featured: false,
-  bestseller: false,
-  isNewDrop: true,
-};
+const BULK_SAMPLE = `title,subtitle,type,category,offerPrice,sellingPrice,stock,published
+Cyber Samurai Poster,300 GSM matte anime print,poster,anime,149,249,60,true
+Retro Racer Stickers,Waterproof 10-piece vinyl pack,sticker,stickers,179,299,80,true`;
 
 export default function AdminProductsPage() {
   const services = getServices();
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<ProductType | "all">("all");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<DraftForm>(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+
+  // Delete confirmation modal
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+
+  // Bulk upload modal
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState(BULK_SAMPLE);
+  const [bulkErrors, setBulkErrors] = useState<string[]>([]);
+  const [bulkImporting, setBulkImporting] = useState(false);
 
   const load = () => {
-    services.products.listProducts({ status: "all" }).then(setProducts);
+    services.products
+      .listProducts({ status: "all", publishedOnly: false })
+      .then(setProducts);
+    services.products.listCategories().then(setCategories).catch(() => {});
   };
 
   useEffect(() => {
@@ -65,238 +58,303 @@ export default function AdminProductsPage() {
 
   const filtered = products.filter((p) => {
     if (typeFilter !== "all" && p.type !== typeFilter) return false;
+    if (categoryFilter !== "all" && p.category !== categoryFilter) return false;
+    if (statusFilter === "published" && !p.published) return false;
+    if (statusFilter === "draft" && p.published) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
         p.title.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
+        p.category.toLowerCase().includes(q) ||
+        p.variants.some((v) => v.sku.toLowerCase().includes(q))
       );
     }
     return true;
   });
 
-  const openCreate = () => {
-    setForm(EMPTY_FORM);
-    setModalOpen(true);
-  };
-
-  const openEdit = (p: Product) => {
-    setForm({
-      id: p.id,
-      title: p.title,
-      subtitle: p.subtitle,
-      description: p.description,
-      type: p.type,
-      category: p.category,
-      basePrice: String(p.basePrice),
-      compareAtPrice: String(p.compareAtPrice ?? ""),
-      stock: String(p.variants[0]?.stock ?? 40),
-      image: p.images[0] ?? "/images/poster-drift.svg",
-      materialSpec: p.materialSpec,
-      status: p.status,
-      featured: p.featured,
-      bestseller: p.bestseller,
-      isNewDrop: p.isNewDrop,
+  const handleTogglePublish = async (p: Product) => {
+    const nextPublished = !p.published;
+    await services.products.updateProduct(p.id, {
+      published: nextPublished,
+      status: nextPublished ? "active" : "draft",
     });
-    setModalOpen(true);
+    load();
   };
 
-  const handleImageUpload = async (file?: File) => {
-    if (!file) return;
-    const res = await uploadMediaAsset(file, "genz-products");
-    setForm((f) => ({ ...f, image: res.url }));
+  const handleDuplicate = async (p: Product) => {
+    const copyTitle = `${p.title} (Copy)`;
+    await services.products.createProduct({
+      ...p,
+      slug: `${slugify(copyTitle)}-${Date.now().toString(36)}`,
+      title: copyTitle,
+      published: false,
+      status: "draft",
+      reviewCount: 0,
+    });
+    load();
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const price = Math.max(19, Number(form.basePrice) || 149);
-      const compareAt = form.compareAtPrice ? Number(form.compareAtPrice) : undefined;
-      const stock = Math.max(0, Number(form.stock) || 0);
-      const slug = slugify(form.title);
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    await services.products.deleteProduct(deleteTarget.id);
+    setDeleteTarget(null);
+    load();
+  };
 
-      if (form.id) {
-        await services.products.updateProduct(form.id, {
-          title: form.title,
-          slug,
-          subtitle: form.subtitle,
-          description: form.description,
-          type: form.type,
-          category: form.category,
-          basePrice: price,
-          offerPrice: price,
-          sellingPrice: compareAt ?? price + 80,
-          compareAtPrice: compareAt,
-          inStock: stock > 0,
-          stockCount: stock,
-          images: [form.image],
-          materialSpec: form.materialSpec,
-          status: form.status,
-          published: form.status === "active",
-          featured: form.featured,
-          trending: form.bestseller,
-          bestseller: form.bestseller,
-          isNewDrop: form.isNewDrop,
-        });
+  const handleBulkImport = async () => {
+    setBulkErrors([]);
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) {
+      setBulkErrors(["Provide a header row and at least one product row."]);
+      return;
+    }
+
+    const headers = lines[0].split(",").map((h) => h.trim());
+    const errors: string[] = [];
+    const validPayloads: Omit<Product, "id" | "createdAt" | "updatedAt">[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(",").map((c) => c.trim());
+      const row: Record<string, string> = {};
+      headers.forEach((h, idx) => {
+        row[h] = cols[idx] ?? "";
+      });
+
+      const title = row.title || "";
+      const type = (row.type as ProductType) || "poster";
+      const offerPrice = Number(row.offerPrice) || 149;
+      const sellingPrice = Number(row.sellingPrice) || offerPrice + 80;
+      const stock = Math.max(0, Number(row.stock) || 30);
+      const published = row.published === "true";
+
+      const candidate = {
+        title,
+        slug: slugify(title),
+        subtitle: row.subtitle || `${title} print`,
+        description: `${title} — Demo bulk imported product on archival stock.`,
+        type,
+        category: row.category || (type === "sticker" ? "stickers" : "anime"),
+        tags: [row.category || type],
+        images: [
+          type === "sticker" ? "/images/stickers-pack.svg" : "/images/poster-drift.svg",
+        ],
+        availableSizes: type === "sticker" ? ["3in"] : ["A4"],
+        variants: [
+          {
+            id: `bulk_${Date.now()}_${i}`,
+            label: type === "sticker" ? "10-Piece Pack" : 'A4 (8.3 × 11.7")',
+            size: type === "sticker" ? "3in" : "A4",
+            price: offerPrice,
+            compareAtPrice: sellingPrice,
+            sku: `GZ-BLK-${i}`,
+            stock,
+          },
+        ],
+        productionCost: 50,
+        featured: false,
+        trending: false,
+        bestseller: false,
+        isNewDrop: true,
+        published,
+        status: published ? ("active" as const) : ("draft" as const),
+        materialSpec:
+          type === "sticker"
+            ? "120 Micron Waterproof PVC Vinyl"
+            : "300 GSM Archival Matte Art Board",
+        finish: type === "sticker" ? "Matte Vinyl" : "Glare-Free Matte",
+        dimensionsNote: "Ships flat-packed in rigid protective mailer",
+      };
+
+      const res = productInputSchema.safeParse(candidate);
+      if (!res.success) {
+        errors.push(`Row ${i + 1}: ${res.error.issues[0]?.message ?? "Invalid data"}`);
       } else {
-        await services.products.createProduct({
-          slug,
-          title: form.title,
-          subtitle: form.subtitle,
-          description: form.description,
-          type: form.type,
-          category: form.category,
-          tags: [form.category, form.type],
-          images: [form.image],
-          availableSizes: form.type === "sticker" ? ["2in", "3in", "4in"] : ["A5", "A4", "A3", "13x19"],
-          variants: [
-            {
-              id: `v_${Date.now()}`,
-              label: form.type === "sticker" ? "Standard Pack" : 'A4 · 8.3 × 11.7"',
-              size: form.type === "sticker" ? "Pack" : "A4",
-              price,
-              compareAtPrice: compareAt,
-              sku: `GZ-${slug.slice(0, 6).toUpperCase()}-01`,
-              stock,
-            },
-          ],
-          sellingPrice: compareAt ?? price + 80,
-          offerPrice: price,
-          basePrice: price,
-          compareAtPrice: compareAt,
+        validPayloads.push({
+          ...res.data,
+          slug: res.data.slug || slugify(res.data.title),
+          sellingPrice,
+          offerPrice,
+          basePrice: offerPrice,
+          compareAtPrice: sellingPrice,
           inStock: stock > 0,
           stockCount: stock,
-          rating: 4.9,
-          reviewCount: 0,
-          featured: form.featured,
-          trending: form.bestseller,
-          bestseller: form.bestseller,
-          isNewDrop: form.isNewDrop,
-          published: form.status === "active",
-          status: form.status,
-          materialSpec: form.materialSpec,
-          finish: form.type === "sticker" ? "Matte Vinyl" : "Glare-Free Matte",
-          dimensionsNote: "Ships flat-packed in rigid protective mailer",
           isDemo: true,
         });
       }
-      setModalOpen(false);
+    }
+
+    if (errors.length > 0) {
+      setBulkErrors(errors);
+      return;
+    }
+
+    setBulkImporting(true);
+    try {
+      for (const item of validPayloads) {
+        await services.products.createProduct(item);
+      }
+      setBulkOpen(false);
       load();
     } finally {
-      setSaving(false);
+      setBulkImporting(false);
     }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this product from the catalog?")) return;
-    await services.products.deleteProduct(id);
-    load();
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
             Catalog Management
           </p>
-          <h1 className="font-display font-black uppercase text-3xl">Products ({products.length})</h1>
+          <h1 className="font-display font-bold text-3xl text-[#111111]">
+            Products ({products.length})
+          </h1>
         </div>
-        <button
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 bg-ink text-lime px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest hover:bg-vermilion hover:text-white transition-colors self-start"
-        >
-          <Plus className="w-4 h-4" /> Add New Drop
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+          >
+            <Upload className="w-4 h-4" /> Bulk Upload
+          </button>
+          <Link
+            href="/products/new"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FF5722] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#E64A19] transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Add Product
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="grid sm:grid-cols-4 gap-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#6B6B6B] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products..."
-            className="w-full border border-hairline bg-surface pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-ink"
+            placeholder="Search name, SKU..."
+            className="w-full rounded-xl border border-[#E5E5E5] bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-[#111111]"
           />
         </div>
-        <div className="flex gap-2 flex-wrap">
-          {(["all", "poster", "sticker", "wall_pack"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTypeFilter(t)}
-              className={`px-3.5 py-2 border font-mono text-[11px] uppercase tracking-wider ${
-                typeFilter === t
-                  ? "bg-ink text-lime border-ink font-bold"
-                  : "bg-surface border-hairline hover:border-ink"
-              }`}
-            >
-              {t.replace("_", " ")}
-            </button>
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value as ProductType | "all")}
+          className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm"
+        >
+          <option value="all">All Types</option>
+          <option value="poster">Posters</option>
+          <option value="sticker">Stickers</option>
+          <option value="wall_pack">Combo Packs</option>
+        </select>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm"
+        >
+          <option value="all">All Categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {c.name}
+            </option>
           ))}
-        </div>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm"
+        >
+          <option value="all">All Visibility</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft / Unpublished</option>
+        </select>
       </div>
 
       {/* Product Table */}
-      <div className="border border-hairline bg-surface overflow-x-auto">
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-canvas border-b border-hairline font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>
               <th className="px-5 py-3">Product</th>
-              <th className="px-5 py-3">Type</th>
               <th className="px-5 py-3">Category</th>
-              <th className="px-5 py-3">Price</th>
-              <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3">Offer Price</th>
+              <th className="px-5 py-3">Stock</th>
+              <th className="px-5 py-3">Visibility</th>
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline">
+          <tbody className="divide-y divide-[#E5E5E5]">
             {filtered.map((p) => (
-              <tr key={p.id} className="hover:bg-canvas/50">
+              <tr key={p.id} className="hover:bg-[#FAF9F6]/60">
                 <td className="px-5 py-3">
                   <div className="flex items-center gap-3">
                     <img
                       src={p.images[0]}
                       alt={p.title}
-                      className="h-12 w-10 object-cover border border-hairline shrink-0"
+                      className="h-12 w-10 rounded-lg object-cover border border-[#E5E5E5] shrink-0"
                     />
                     <div>
                       <p className="font-semibold">{p.title}</p>
-                      <p className="font-mono text-[10px] text-ink-muted">
-                        {p.variants.length} variant(s)
+                      <p className="text-[11px] text-[#6B6B6B]">
+                        {p.type} · {p.variants.length} size(s)
                       </p>
                     </div>
                   </div>
                 </td>
-                <td className="px-5 py-3 font-mono text-[11px] uppercase">{p.type}</td>
-                <td className="px-5 py-3 font-mono text-[11px] text-ink-muted">{p.category}</td>
-                <td className="px-5 py-3 font-mono font-bold">{formatINR(p.basePrice)}</td>
+                <td className="px-5 py-3 text-xs capitalize">{p.category.replace(/-/g, " ")}</td>
+                <td className="px-5 py-3 font-semibold">{formatINR(p.offerPrice)}</td>
+                <td className="px-5 py-3 text-xs">{p.stockCount} units</td>
                 <td className="px-5 py-3">
-                  <span
-                    className={`font-mono text-[10px] uppercase px-2 py-0.5 border ${
-                      p.status === "active"
-                        ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                        : "bg-amber-100 text-amber-800 border-amber-200"
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublish(p)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
+                      p.published
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                        : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
                     }`}
                   >
-                    {p.status}
-                  </span>
+                    {p.published ? (
+                      <>
+                        <Eye className="w-3 h-3" /> Published
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3 h-3" /> Draft
+                      </>
+                    )}
+                  </button>
                 </td>
                 <td className="px-5 py-3 text-right">
-                  <div className="inline-flex gap-1">
-                    <button
-                      onClick={() => openEdit(p)}
-                      className="p-2 border border-hairline hover:border-ink"
-                      aria-label="Edit"
+                  <div className="inline-flex gap-1.5">
+                    <Link
+                      href={`/products/${p.id}/edit`}
+                      className="rounded-lg p-2 border border-[#E5E5E5] hover:border-[#111111]"
+                      aria-label="Edit product"
+                      title="Edit"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicate(p)}
+                      className="rounded-lg p-2 border border-[#E5E5E5] hover:border-[#111111]"
+                      aria-label="Duplicate product"
+                      title="Duplicate as Draft"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => handleDelete(p.id)}
-                      className="p-2 border border-hairline hover:border-vermilion hover:text-vermilion"
-                      aria-label="Delete"
+                      type="button"
+                      onClick={() => setDeleteTarget(p)}
+                      className="rounded-lg p-2 border border-[#E5E5E5] hover:border-[#FF5722] hover:text-[#FF5722]"
+                      aria-label="Delete product"
+                      title="Delete"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -308,167 +366,82 @@ export default function AdminProductsPage() {
         </table>
       </div>
 
-      {/* Create/Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-ink/60 flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-surface border border-ink max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-surface border-b border-hairline px-6 py-4 flex items-center justify-between">
-              <h2 className="font-display font-bold uppercase text-lg">
-                {form.id ? "Edit Product" : "Create New Drop"}
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E5E5E5] p-6 space-y-4">
+            <h2 className="font-display font-bold text-lg">Delete Product?</h2>
+            <p className="text-sm text-[#6B6B6B]">
+              Are you sure you want to delete{" "}
+              <strong className="text-[#111111]">{deleteTarget.title}</strong>? Historical
+              orders that include this product will remain intact.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="rounded-xl bg-[#FF5722] text-white px-4 py-2 text-xs font-semibold hover:bg-[#E64A19]"
+              >
+                Delete Product
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Upload Modal */}
+      {bulkOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-white border border-[#E5E5E5] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+              <h2 className="font-display font-bold text-lg">
+                Bulk Product Upload (CSV)
               </h2>
-              <button onClick={() => setModalOpen(false)} className="p-1">
+              <button type="button" onClick={() => setBulkOpen(false)} className="p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
-              <div className="grid sm:grid-cols-2 gap-4">
-                <input
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="Product Title *"
-                  className="border border-hairline bg-canvas px-3 py-2.5 text-sm"
-                />
-                <input
-                  required
-                  value={form.subtitle}
-                  onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
-                  placeholder="Short Subtitle *"
-                  className="border border-hairline bg-canvas px-3 py-2.5 text-sm"
-                />
+            <p className="text-xs text-[#6B6B6B]">
+              Paste CSV rows below. Each row is validated against the shared product schema
+              before import.
+            </p>
+            <textarea
+              rows={7}
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3 font-mono text-xs"
+            />
+            {bulkErrors.length > 0 && (
+              <div className="rounded-xl bg-[#FF5722]/10 border border-[#FF5722] p-3 text-xs text-[#FF5722] space-y-1">
+                {bulkErrors.map((err, i) => (
+                  <p key={i}>{err}</p>
+                ))}
               </div>
-
-              <div className="grid sm:grid-cols-3 gap-4">
-                <select
-                  value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value as ProductType })}
-                  className="border border-hairline bg-canvas px-3 py-2.5 text-sm"
-                >
-                  <option value="poster">Poster</option>
-                  <option value="sticker">Sticker</option>
-                  <option value="wall_pack">Wall Pack</option>
-                </select>
-                <input
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  placeholder="Category slug"
-                  className="border border-hairline bg-canvas px-3 py-2.5 text-sm"
-                />
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as ProductStatus })}
-                  className="border border-hairline bg-canvas px-3 py-2.5 text-sm"
-                >
-                  <option value="active">Active</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-4">
-                <input
-                  type="number"
-                  value={form.basePrice}
-                  onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
-                  placeholder="Price (INR)"
-                  className="border border-hairline bg-canvas px-3 py-2.5 font-mono text-sm"
-                />
-                <input
-                  type="number"
-                  value={form.compareAtPrice}
-                  onChange={(e) => setForm({ ...form, compareAtPrice: e.target.value })}
-                  placeholder="MRP (Compare At)"
-                  className="border border-hairline bg-canvas px-3 py-2.5 font-mono text-sm"
-                />
-                <input
-                  type="number"
-                  value={form.stock}
-                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                  placeholder="Stock Qty"
-                  className="border border-hairline bg-canvas px-3 py-2.5 font-mono text-sm"
-                />
-              </div>
-
-              <textarea
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                rows={3}
-                placeholder="Product description..."
-                className="w-full border border-hairline bg-canvas px-3 py-2.5 text-sm"
-              />
-
-              <div className="flex items-center gap-4">
-                <img
-                  src={form.image}
-                  alt=""
-                  className="h-20 w-16 object-cover border border-hairline"
-                />
-                <div className="flex-1 space-y-2">
-                  <input
-                    value={form.image}
-                    onChange={(e) => setForm({ ...form, image: e.target.value })}
-                    placeholder="Image URL"
-                    className="w-full border border-hairline bg-canvas px-3 py-2 font-mono text-xs"
-                  />
-                  <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-ink font-mono text-[10px] uppercase cursor-pointer hover:bg-canvas">
-                    <ImagePlus className="w-3.5 h-3.5" /> Upload Image
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleImageUpload(e.target.files?.[0])}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-5 text-xs">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.featured}
-                    onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                    className="accent-ink"
-                  />
-                  Featured
-                </label>
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.bestseller}
-                    onChange={(e) => setForm({ ...form, bestseller: e.target.checked })}
-                    className="accent-ink"
-                  />
-                  Bestseller
-                </label>
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.isNewDrop}
-                    onChange={(e) => setForm({ ...form, isNewDrop: e.target.checked })}
-                    className="accent-ink"
-                  />
-                  New Drop Badge
-                </label>
-              </div>
-
-              <div className="pt-4 border-t border-hairline flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-5 py-2.5 border border-hairline font-mono text-xs uppercase"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-6 py-2.5 bg-vermilion text-white font-mono text-xs font-bold uppercase tracking-widest hover:bg-ink transition-colors"
-                >
-                  {saving ? "Saving..." : form.id ? "Save Changes" : "Create Drop"}
-                </button>
-              </div>
-            </form>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkOpen(false)}
+                className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={bulkImporting}
+                onClick={handleBulkImport}
+                className="rounded-xl bg-[#FF5722] text-white px-5 py-2 text-xs font-semibold hover:bg-[#E64A19] disabled:opacity-60"
+              >
+                {bulkImporting ? "Importing..." : "Validate & Import"}
+              </button>
+            </div>
           </div>
         </div>
       )}

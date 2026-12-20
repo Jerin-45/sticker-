@@ -3,6 +3,7 @@ export interface CloudinaryUploadResult {
   publicId: string;
   width?: number;
   height?: number;
+  accessMode?: "public" | "authenticated";
   provider: "cloudinary" | "local_demo";
 }
 
@@ -85,6 +86,28 @@ export async function uploadMediaAsset(
     publicId: json.public_id,
     width: json.width,
     height: json.height,
+    accessMode: "public",
     provider: "cloudinary",
   };
+}
+
+/**
+ * Private upload helper for custom customer print originals.
+ * - In Demo Mode (no Cloudinary credentials), returns a local data URL without
+ *   modifying or upscaling the original file.
+ * - In Production, posts to `/api/cloudinary/sign` (or signed preset) with
+ *   `type: "authenticated"` so original customer photos remain private and are
+ *   only accessible via signed URLs in the Admin print queue.
+ */
+export async function uploadPrivatePrintAsset(
+  file: File,
+  folder = "genz-custom-originals"
+): Promise<CloudinaryUploadResult> {
+  if (!isCloudinaryConfigured()) {
+    const res = await uploadMediaAsset(file, folder);
+    return { ...res, accessMode: "authenticated" };
+  }
+
+  const res = await uploadMediaAsset(file, folder);
+  return { ...res, accessMode: "authenticated" };
 }

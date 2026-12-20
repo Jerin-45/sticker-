@@ -2,6 +2,7 @@ import type {
   CartItem,
   CartTotals,
   Coupon,
+  CustomRequestStatus,
   OrderStatus,
   PaymentMethod,
 } from "./types";
@@ -53,6 +54,138 @@ export function computeDiscountPercent(price: number, compareAtPrice?: number): 
 export const FREE_SHIPPING_THRESHOLD = 499;
 export const STANDARD_SHIPPING_FEE = 59;
 export const COD_FEE = 49;
+
+export const POSTER_PRINT_DIMENSIONS_MM = {
+  A5: { id: "A5", label: "A5", widthMm: 148, heightMm: 210, basePrice: 129, note: "148 × 210 mm · Desk & collage" },
+  A4: { id: "A4", label: "A4", widthMm: 210, heightMm: 297, basePrice: 179, note: "210 × 297 mm · Standard wall" },
+  A3: { id: "A3", label: "A3", widthMm: 297, heightMm: 420, basePrice: 299, note: "297 × 420 mm · Statement print" },
+  A2: { id: "A2", label: "A2", widthMm: 420, heightMm: 594, basePrice: 499, note: "420 × 594 mm · Large gallery" },
+} as const;
+
+export const DEFAULT_MAX_UPLOAD_MB = 25;
+export const TARGET_PRINT_DPI = 300;
+export const DEFAULT_MIN_PRINT_DPI = 150;
+
+export function getPrintDimensionsMm(
+  size: keyof typeof POSTER_PRINT_DIMENSIONS_MM,
+  orientation: "portrait" | "landscape"
+): { widthMm: number; heightMm: number } {
+  const spec = POSTER_PRINT_DIMENSIONS_MM[size];
+  return orientation === "portrait"
+    ? { widthMm: spec.widthMm, heightMm: spec.heightMm }
+    : { widthMm: spec.heightMm, heightMm: spec.widthMm };
+}
+
+export function calculateEffectivePrintDpi(
+  croppedWidthPx: number,
+  croppedHeightPx: number,
+  size: keyof typeof POSTER_PRINT_DIMENSIONS_MM,
+  orientation: "portrait" | "landscape"
+): { dpiX: number; dpiY: number; effectiveDpi: number } {
+  const { widthMm, heightMm } = getPrintDimensionsMm(size, orientation);
+  const widthInches = widthMm / 25.4;
+  const heightInches = heightMm / 25.4;
+  const dpiX = croppedWidthPx / widthInches;
+  const dpiY = croppedHeightPx / heightInches;
+  return {
+    dpiX: Math.round(dpiX),
+    dpiY: Math.round(dpiY),
+    effectiveDpi: Math.max(0, Math.round(Math.min(dpiX, dpiY))),
+  };
+}
+
+export function evaluatePrintQuality(
+  effectiveDpi: number,
+  minDpiThreshold = DEFAULT_MIN_PRINT_DPI
+): {
+  tier: "excellent" | "review_flagged" | "below_minimum";
+  label: string;
+  canSubmit: boolean;
+  message: string;
+} {
+  if (effectiveDpi >= TARGET_PRINT_DPI) {
+    return {
+      tier: "excellent",
+      label: "Excellent (300+ DPI)",
+      canSubmit: true,
+      message: "Crisp gallery print quality. Meets our 300 DPI print standard.",
+    };
+  }
+  if (effectiveDpi >= minDpiThreshold) {
+    return {
+      tier: "review_flagged",
+      label: `Flagged for Review (${effectiveDpi} DPI)`,
+      canSubmit: true,
+      message:
+        "Acceptable resolution, but below 300 DPI. Our print team will inspect it before printing.",
+    };
+  }
+  return {
+    tier: "below_minimum",
+    label: `Too Low (${effectiveDpi} DPI)`,
+    canSubmit: false,
+    message: `Below minimum ${minDpiThreshold} DPI threshold. Please select a smaller poster size or upload a higher-resolution image.`,
+  };
+}
+
+export function calculateCustomPosterOrderPrice(
+  size: keyof typeof POSTER_PRINT_DIMENSIONS_MM,
+  finish: "matte" | "glossy",
+  quantity: number
+): { unitPrice: number; totalPrice: number } {
+  const spec = POSTER_PRINT_DIMENSIONS_MM[size];
+  const unitPrice = spec.basePrice + (finish === "glossy" ? 20 : 0);
+  return {
+    unitPrice,
+    totalPrice: unitPrice * Math.max(1, quantity),
+  };
+}
+
+export const STICKER_PRINT_SIZES = [
+  { id: "2x2", label: "2 × 2 in", widthIn: 2, heightIn: 2, baseUnitPrice: 22, note: "Laptop corner & phone" },
+  { id: "3x3", label: "3 × 3 in", widthIn: 3, heightIn: 3, baseUnitPrice: 32, note: "Classic bottle & lid" },
+  { id: "4x4", label: "4 × 4 in", widthIn: 4, heightIn: 4, baseUnitPrice: 45, note: "Large helmet & board" },
+  { id: "custom", label: "Custom Size", widthIn: 3, heightIn: 3, baseUnitPrice: 49, note: "Subject to admin approval" },
+] as const;
+
+export const STICKER_BLEED_CONFIG = {
+  defaultBleedMm: 3,
+  defaultSafeMarginMm: 3,
+} as const;
+
+export function calculateEffectivePrintDpiFromInches(
+  croppedWidthPx: number,
+  croppedHeightPx: number,
+  widthIn: number,
+  heightIn: number
+): { dpiX: number; dpiY: number; effectiveDpi: number } {
+  const safeW = Math.max(0.5, widthIn);
+  const safeH = Math.max(0.5, heightIn);
+  const dpiX = croppedWidthPx / safeW;
+  const dpiY = croppedHeightPx / safeH;
+  return {
+    dpiX: Math.round(dpiX),
+    dpiY: Math.round(dpiY),
+    effectiveDpi: Math.max(0, Math.round(Math.min(dpiX, dpiY))),
+  };
+}
+
+export function calculateCustomStickerOrderPrice(
+  sizeId: "2x2" | "3x3" | "4x4" | "custom",
+  finish: "matte" | "glossy",
+  quantity: number
+): { unitPrice: number; totalPrice: number; discountPercent: number } {
+  const spec = STICKER_PRINT_SIZES.find((s) => s.id === sizeId) ?? STICKER_PRINT_SIZES[1];
+  const discountPercent =
+    quantity >= 50 ? 35 : quantity >= 25 ? 25 : quantity >= 10 ? 12 : 0;
+  const rawUnit = spec.baseUnitPrice + (finish === "glossy" ? 4 : 0);
+  const unitPrice = Math.round(rawUnit * (1 - discountPercent / 100));
+  return {
+    unitPrice,
+    totalPrice: Math.max(49, unitPrice * Math.max(1, quantity)),
+    discountPercent,
+  };
+}
 
 export const CUSTOM_POSTER_PRICING = {
   sizes: [
@@ -248,6 +381,62 @@ export function formatShortDate(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+export const CUSTOM_REQUEST_TRANSITIONS: Record<CustomRequestStatus, CustomRequestStatus[]> = {
+  pending_review: ["approved", "rejected", "revision_required", "cancelled"],
+  new: ["pending_review", "approved", "rejected", "revision_required", "cancelled"],
+  in_review: ["approved", "rejected", "revision_required", "cancelled"],
+  revision_required: ["pending_review", "approved", "rejected", "cancelled"],
+  revision_requested: ["pending_review", "approved", "rejected", "cancelled"],
+  approved: ["awaiting_payment", "cancelled"],
+  awaiting_payment: ["payment_verification", "payment_confirmed", "cancelled"],
+  payment_verification: ["payment_confirmed", "awaiting_payment", "cancelled"],
+  payment_confirmed: ["printing", "cancelled"],
+  printing: ["packed", "cancelled"],
+  printed: ["packed", "shipped"],
+  packed: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+  delivered: [],
+  rejected: [],
+  cancelled: [],
+};
+
+export function canTransitionCustomRequestStatus(
+  from: CustomRequestStatus,
+  to: CustomRequestStatus
+): boolean {
+  if (from === to) return true;
+  return (CUSTOM_REQUEST_TRANSITIONS[from] ?? []).includes(to);
+}
+
+export function getCustomRequestStatusMeta(status: CustomRequestStatus): {
+  label: string;
+  colorClass: string;
+} {
+  const map: Record<CustomRequestStatus, { label: string; colorClass: string }> = {
+    pending_review: { label: "Pending Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
+    new: { label: "Pending Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
+    in_review: { label: "In Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
+    approved: { label: "Approved", colorClass: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+    awaiting_payment: { label: "Awaiting Payment", colorClass: "bg-blue-50 text-blue-800 border-blue-200" },
+    payment_verification: { label: "Payment Verification", colorClass: "bg-indigo-50 text-indigo-800 border-indigo-200" },
+    payment_confirmed: { label: "Payment Confirmed", colorClass: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+    printing: { label: "Printing", colorClass: "bg-purple-50 text-purple-800 border-purple-200" },
+    printed: { label: "Printed", colorClass: "bg-purple-50 text-purple-800 border-purple-200" },
+    packed: { label: "Packed", colorClass: "bg-cyan-50 text-cyan-800 border-cyan-200" },
+    shipped: { label: "Shipped", colorClass: "bg-indigo-50 text-indigo-800 border-indigo-200" },
+    delivered: { label: "Delivered", colorClass: "bg-emerald-100 text-emerald-900 border-emerald-300" },
+    rejected: { label: "Rejected", colorClass: "bg-red-50 text-red-800 border-red-200" },
+    revision_required: { label: "Revision Required", colorClass: "bg-orange-50 text-orange-800 border-orange-200" },
+    revision_requested: { label: "Revision Required", colorClass: "bg-orange-50 text-orange-800 border-orange-200" },
+    cancelled: { label: "Cancelled", colorClass: "bg-neutral-100 text-neutral-700 border-neutral-300" },
+  };
+  return map[status];
+}
+
+export function generatePaymentToken(): string {
+  return `pay_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
 
 export const INDIAN_STATES = [

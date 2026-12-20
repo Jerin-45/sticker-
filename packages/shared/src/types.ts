@@ -2,9 +2,11 @@ export type ProductType = "poster" | "sticker" | "wall_pack" | "accessory";
 
 export type ProductStatus = "active" | "draft" | "archived";
 
-export type PosterSize = "A5" | "A4" | "A3" | "13x19";
+export type PosterSize = "A5" | "A4" | "A3" | "A2" | "13x19";
+export type PosterPrintSize = "A5" | "A4" | "A3" | "A2";
+export type PosterOrientation = "portrait" | "landscape";
 export type StickerSize = "2in" | "3in" | "4in" | "5in";
-export type StickerShape = "die-cut" | "circle" | "rounded-square" | "retro-pill";
+export type StickerShape = "square" | "circle" | "rectangle" | "die-cut" | "rounded-square" | "retro-pill";
 export type StickerFinish = "matte" | "glossy" | "holographic";
 export type PosterFinish = "300gsm-matte" | "soft-touch" | "framed-matte-black";
 export type PosterBorder = "full-bleed" | "gallery-white" | "polaroid";
@@ -34,6 +36,7 @@ export interface Product {
   variants: ProductVariant[];
   sellingPrice: number;
   offerPrice: number;
+  productionCost?: number;
   basePrice: number;
   compareAtPrice?: number;
   inStock: boolean;
@@ -66,10 +69,30 @@ export interface Category {
   featured: boolean;
 }
 
+export interface CropCoordinates {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  zoom: number;
+  rotation: number;
+  aspectRatio: number;
+}
+
 export interface CustomDesignSpec {
   kind: "poster" | "sticker";
   imageUrl: string;
+  originalImageUrl?: string;
   fileName: string;
+  originalWidthPx?: number;
+  originalHeightPx?: number;
+  orientation?: PosterOrientation;
+  cropCoordinates?: CropCoordinates;
+  effectiveDpi?: number;
+  qualityTier?: "excellent" | "review_flagged" | "below_minimum";
+  customDimensionsIn?: { widthIn: number; heightIn: number };
+  bleedMm?: number;
+  safeMarginMm?: number;
   caption?: string;
   textColor?: string;
   backgroundColor?: string;
@@ -89,6 +112,8 @@ export interface CartItem {
   title: string;
   type: ProductType;
   variantLabel: string;
+  selectedSize?: string;
+  selectedFinish?: string;
   unitPrice: number;
   compareAtPrice?: number;
   quantity: number;
@@ -99,11 +124,14 @@ export interface CartItem {
 
 export interface Address {
   fullName: string;
-  email: string;
+  email?: string;
   phone: string;
+  whatsappNumber: string;
   line1: string;
+  area: string;
   line2?: string;
   city: string;
+  district: string;
   state: string;
   pinCode: string;
   country: string;
@@ -182,17 +210,42 @@ export interface Review {
   createdAt: string;
 }
 
+export type CustomRequestStatus =
+  | "pending_review"
+  | "approved"
+  | "awaiting_payment"
+  | "payment_verification"
+  | "payment_confirmed"
+  | "printing"
+  | "packed"
+  | "shipped"
+  | "delivered"
+  | "rejected"
+  | "revision_required"
+  | "cancelled"
+  | "new"
+  | "in_review"
+  | "revision_requested"
+  | "printed";
+
 export interface CustomRequest {
   id: string;
   requestNumber: string;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  whatsappNumber?: string;
   kind: "poster" | "sticker";
   spec: CustomDesignSpec;
   quantity: number;
   estimatedPrice: number;
-  status: "new" | "in_review" | "approved" | "revision_requested" | "printed";
+  finalPrice?: number;
+  shippingFee?: number;
+  totalPayable?: number;
+  paymentToken?: string;
+  paymentReference?: string;
+  rejectionReason?: string;
+  status: CustomRequestStatus;
   adminNotes?: string;
   createdAt: string;
   updatedAt: string;

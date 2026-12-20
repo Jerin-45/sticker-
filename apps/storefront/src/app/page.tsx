@@ -373,7 +373,7 @@ export default function HomePage() {
             </ul>
             <div className="pt-2">
               <Link
-                href="/customize?type=poster"
+                href="/customize/poster"
                 className={buttonClasses({ variant: "primary", size: "lg" })}
               >
                 Create Custom Poster <ArrowRight className="w-4 h-4" />
@@ -438,7 +438,7 @@ export default function HomePage() {
             </ul>
             <div className="pt-2">
               <Link
-                href="/customize?type=sticker"
+                href="/customize/sticker"
                 className={buttonClasses({ variant: "primary", size: "lg" })}
               >
                 Create Custom Stickers <ArrowRight className="w-4 h-4" />

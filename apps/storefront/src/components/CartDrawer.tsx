@@ -173,7 +173,14 @@ export function CartDrawer() {
                           >
                             {item.title}
                           </Link>
-                          <p className="text-xs text-muted mt-0.5">{item.variantLabel}</p>
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            <span className="rounded-md bg-background border border-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                              Size: {item.selectedSize ?? item.variantLabel.split("·")[0]?.trim()}
+                            </span>
+                            <span className="rounded-md bg-background border border-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                              {item.selectedFinish ?? "Matte"}
+                            </span>
+                          </div>
                           {item.customDesign?.caption && (
                             <p className="text-[11px] text-accent mt-0.5 truncate">
                               “{item.customDesign.caption}”

@@ -19,9 +19,11 @@ import {
   updateProfile,
 } from "firebase/auth";
 import {
+  canTransitionCustomRequestStatus,
   DEMO_CATEGORIES,
   DEMO_SETTINGS,
   generateOrderNumber,
+  generatePaymentToken,
   generateRequestNumber,
   slugify,
   type Category,
@@ -134,6 +136,27 @@ export function createFirestoreServices(): GenzServices {
       async deleteProduct(id) {
         await deleteDoc(doc(db, COLLECTIONS.products, id));
       },
+      async createCategory(data) {
+        const ref = await addDoc(collection(db, COLLECTIONS.categories), data);
+        return { id: ref.id, ...data };
+      },
+      async updateVariantStock(productId, variantId, stock) {
+        const snap = await getDoc(doc(db, COLLECTIONS.products, productId));
+        if (!snap.exists()) throw new Error("Product not found");
+        const prod = snap.data() as Omit<Product, "id">;
+        const nextVariants = prod.variants.map((v) =>
+          v.id === variantId ? { ...v, stock: Math.max(0, stock) } : v
+        );
+        const totalStock = nextVariants.reduce((sum, v) => sum + v.stock, 0);
+        await updateDoc(doc(db, COLLECTIONS.products, productId), {
+          variants: nextVariants,
+          stockCount: totalStock,
+          inStock: totalStock > 0,
+          updatedAt: new Date().toISOString(),
+        });
+        const updated = await getDoc(doc(db, COLLECTIONS.products, productId));
+        return { id: updated.id, ...(updated.data() as Omit<Product, "id">) };
+      },
     },
     orders: {
       async listOrders(userId) {
@@ -169,6 +192,14 @@ export function createFirestoreServices(): GenzServices {
         if (tracking?.courierName) patch.courierName = tracking.courierName;
         if (status === "delivered") patch.paymentStatus = "paid";
         await updateDoc(doc(db, COLLECTIONS.orders, id), patch);
+        const snap = await getDoc(doc(db, COLLECTIONS.orders, id));
+        return { id: snap.id, ...(snap.data() as Omit<Order, "id">) };
+      },
+      async updatePaymentStatus(id, paymentStatus) {
+        await updateDoc(doc(db, COLLECTIONS.orders, id), {
+          paymentStatus,
+          updatedAt: new Date().toISOString(),
+        });
         const snap = await getDoc(doc(db, COLLECTIONS.orders, id));
         return { id: snap.id, ...(snap.data() as Omit<Order, "id">) };
       },
@@ -231,6 +262,11 @@ export function createFirestoreServices(): GenzServices {
           ...(d.data() as Omit<CustomRequest, "id">),
         }));
       },
+      async getRequestById(id) {
+        const snap = await getDoc(doc(db, COLLECTIONS.customRequests, id));
+        if (!snap.exists()) return null;
+        return { id: snap.id, ...(snap.data() as Omit<CustomRequest, "id">) };
+      },
       async createRequest(data) {
         const now = new Date().toISOString();
         const payload = {
@@ -242,15 +278,32 @@ export function createFirestoreServices(): GenzServices {
         const ref = await addDoc(collection(db, COLLECTIONS.customRequests), payload);
         return { id: ref.id, ...payload };
       },
-      async updateRequestStatus(id, status, adminNotes) {
+      async updateRequestStatus(id, status, details) {
+        const snap = await getDoc(doc(db, COLLECTIONS.customRequests, id));
+        if (!snap.exists()) throw new Error("Custom request not found");
+        const current = { id: snap.id, ...(snap.data() as Omit<CustomRequest, "id">) };
+        if (!canTransitionCustomRequestStatus(current.status, status)) {
+          throw new Error(`Invalid status transition from ${current.status} to ${status}`);
+        }
+        const detailObj = typeof details === "string" ? { adminNotes: details } : details ?? {};
+        const finalPrice = detailObj.finalPrice ?? current.finalPrice ?? current.estimatedPrice;
+        const shippingFee = detailObj.shippingFee ?? current.shippingFee ?? 0;
         const patch: Record<string, unknown> = {
           status,
+          finalPrice,
+          shippingFee,
+          totalPayable: finalPrice + shippingFee,
           updatedAt: new Date().toISOString(),
         };
-        if (adminNotes !== undefined) patch.adminNotes = adminNotes;
+        if (detailObj.adminNotes !== undefined) patch.adminNotes = detailObj.adminNotes;
+        if (detailObj.rejectionReason !== undefined) patch.rejectionReason = detailObj.rejectionReason;
+        if (detailObj.paymentReference !== undefined) patch.paymentReference = detailObj.paymentReference;
+        if ((status === "approved" || status === "awaiting_payment") && !current.paymentToken) {
+          patch.paymentToken = detailObj.paymentToken ?? generatePaymentToken();
+        }
         await updateDoc(doc(db, COLLECTIONS.customRequests, id), patch);
-        const snap = await getDoc(doc(db, COLLECTIONS.customRequests, id));
-        return { id: snap.id, ...(snap.data() as Omit<CustomRequest, "id">) };
+        const updated = await getDoc(doc(db, COLLECTIONS.customRequests, id));
+        return { id: updated.id, ...(updated.data() as Omit<CustomRequest, "id">) };
       },
     },
     customers: {

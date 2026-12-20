@@ -17,5 +17,6 @@ export function getServices(): GenzServices {
 export * from "./config";
 export * from "./cloudinary";
 export * from "./contracts";
+export * from "./notifications";
 export { createMockServices } from "./mock";
 export { createFirestoreServices } from "./firestore";
