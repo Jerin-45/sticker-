@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@genz/firebase": "file:../../packages/firebase",
-    "@genz/shared": "file:../../packages/shared",
+    "@genz/firebase": "1.0.0",
+    "@genz/shared": "1.0.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
