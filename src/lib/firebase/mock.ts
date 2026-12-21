@@ -324,13 +324,17 @@ export function createMockServices(): GenzServices {
         const db = loadDb();
         const idx = db.orders.findIndex((o) => o.id === id);
         if (idx === -1) throw new Error("Order not found");
+        const current = db.orders[idx];
         const updated: Order = {
-          ...db.orders[idx],
+          ...current,
           status,
-          trackingNumber: tracking?.trackingNumber ?? db.orders[idx].trackingNumber,
-          courierName: tracking?.courierName ?? db.orders[idx].courierName,
+          trackingNumber: tracking?.trackingNumber ?? current.trackingNumber,
+          courierName: tracking?.courierName ?? current.courierName,
+          trackingUrl: tracking?.trackingUrl ?? current.trackingUrl,
           paymentStatus:
-            status === "delivered" ? "paid" : db.orders[idx].paymentStatus,
+            status === "delivered" && current.paymentMethod === "cod"
+              ? "paid"
+              : current.paymentStatus,
           updatedAt: new Date().toISOString(),
         };
         db.orders[idx] = updated;

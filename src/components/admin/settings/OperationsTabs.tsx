@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertTriangle, BellOff, Plus, Trash2 } from "lucide-react";
-import { generateId, type NotificationEventKey, type StoreSettings } from "@/lib/shared";
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, BellOff, CheckCircle2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  formatShortDate,
+  generateId,
+  type NotificationEventKey,
+  type StoreSettings,
+  type WhatsAppNotificationLog,
+} from "@/lib/shared";
 import { Field, inputClass, SectionCard, ToggleRow } from "./SettingsUI";
 
 interface TabProps {
@@ -410,8 +416,39 @@ const NOTIFICATION_LABELS: Array<{
   { key: "orderDelivered", title: "Order Delivered", desc: "Confirms successful doorstep delivery." },
 ];
 
-export function NotificationsTab({ settings, onChange }: TabProps) {
+export function NotificationsTab({ settings, errors, onChange }: TabProps) {
   const n = settings.notifications;
+  const [cloudConnected, setCloudConnected] = useState(false);
+  const [logs, setLogs] = useState<WhatsAppNotificationLog[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(true);
+  const [retryFeedback, setRetryFeedback] = useState<string | null>(null);
+
+  const loadLogs = async () => {
+    setLoadingLogs(true);
+    try {
+      const res = await fetch("/api/admin/notifications", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          cloudApiConfigured?: boolean;
+          logs?: WhatsAppNotificationLog[];
+        };
+        setCloudConnected(Boolean(data.cloudApiConfigured));
+        setLogs(data.logs ?? []);
+      }
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLogs();
+  }, []);
+
+  const setN = (patch: Partial<typeof n>) =>
+    onChange((prev) => ({
+      ...prev,
+      notifications: { ...prev.notifications, ...patch },
+    }));
 
   const toggleEvent = (
     key: NotificationEventKey,
@@ -435,30 +472,133 @@ export function NotificationsTab({ settings, onChange }: TabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
-        <BellOff className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-900 space-y-1">
+      <div
+        className={`rounded-xl border p-4 flex items-start gap-3 ${
+          cloudConnected
+            ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+            : "border-amber-300 bg-amber-50 text-amber-900"
+        }`}
+      >
+        {cloudConnected ? (
+          <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+        ) : (
+          <BellOff className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        )}
+        <div className="text-xs space-y-1">
           <p className="font-semibold">
-            Automatic Notifications Unavailable Until WhatsApp Business Cloud API Integration
+            {cloudConnected
+              ? "Meta WhatsApp Business Cloud API Connected"
+              : "WhatsApp Business Cloud API Not Configured — Manual Deep-Link Mode"}
           </p>
           <p>
-            Configure your Customer &amp; Seller preferences below. In Demo Mode, notifications are
-            dispatched manually via pre-filled WhatsApp (<code className="font-mono">wa.me</code>)
-            deep links in Custom Requests &amp; Orders until{" "}
-            <code className="font-mono">NEXT_PUBLIC_WHATSAPP_WEBHOOK_URL</code> and Cloud API
-            credentials are configured.
+            {cloudConnected
+              ? "Server-side transactional WhatsApp notifications are active using your configured Meta Cloud API credentials."
+              : "Automatic notifications are unavailable until WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are set server-side. Use the Send WhatsApp button in Admin → Orders for manual wa.me dispatch."}
           </p>
         </div>
       </div>
 
       <SectionCard
-        title="Notification Event Preferences"
-        subtitle="Choose which events notify the Customer and/or Seller."
+        title="WhatsApp Notification Configuration"
+        subtitle="Enable or disable WhatsApp updates and set your Business WhatsApp sender number."
         badge={
-          <span className="rounded-full bg-neutral-100 border border-hairline px-2.5 py-1 text-[10px] font-mono uppercase text-ink-muted">
-            {n.whatsappCloudApiConfigured ? "Cloud API Ready" : "Manual Demo Hooks"}
+          <span
+            className={`rounded-full px-2.5 py-1 text-[10px] font-mono uppercase ${
+              cloudConnected
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-neutral-100 border border-hairline text-ink-muted"
+            }`}
+          >
+            {cloudConnected ? "Cloud API Connected" : "Not Configured"}
           </span>
         }
+      >
+        <ToggleRow
+          label="Enable WhatsApp Order Notifications"
+          description="Master toggle for transactional customer and seller WhatsApp notifications."
+          checked={n.enabled}
+          onChange={(enabled) => setN({ enabled })}
+        />
+        <Field
+          label="Business WhatsApp Number"
+          required
+          error={errors["notifications.businessWhatsAppNumber"]}
+          hint="Include country code, e.g. +91 90000 12345"
+        >
+          <input
+            type="tel"
+            value={n.businessWhatsAppNumber}
+            onChange={(e) => setN({ businessWhatsAppNumber: e.target.value })}
+            className={`${inputClass} font-mono`}
+          />
+        </Field>
+      </SectionCard>
+
+      <SectionCard
+        title="Approved Message Templates"
+        subtitle="Variables supported: {{customerName}}, {{orderNumber}}, {{itemsSummary}}, {{shippingFee}}, {{total}}, {{paymentStatus}}, {{orderStatus}}, {{courierName}}, {{trackingNumber}}, {{trackingUrl}}"
+      >
+        <Field
+          label="Order Confirmation Template"
+          required
+          error={errors["notifications.templates.orderConfirmation"]}
+        >
+          <textarea
+            rows={3}
+            value={n.templates.orderConfirmation}
+            onChange={(e) =>
+              setN({ templates: { ...n.templates, orderConfirmation: e.target.value } })
+            }
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Payment Confirmation Template"
+          required
+          error={errors["notifications.templates.paymentConfirmation"]}
+        >
+          <textarea
+            rows={2}
+            value={n.templates.paymentConfirmation}
+            onChange={(e) =>
+              setN({ templates: { ...n.templates, paymentConfirmation: e.target.value } })
+            }
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Shipping Notification Template"
+          required
+          error={errors["notifications.templates.shippingNotification"]}
+        >
+          <textarea
+            rows={2}
+            value={n.templates.shippingNotification}
+            onChange={(e) =>
+              setN({ templates: { ...n.templates, shippingNotification: e.target.value } })
+            }
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Delivery Confirmation Template"
+          required
+          error={errors["notifications.templates.deliveryConfirmation"]}
+        >
+          <textarea
+            rows={2}
+            value={n.templates.deliveryConfirmation}
+            onChange={(e) =>
+              setN({ templates: { ...n.templates, deliveryConfirmation: e.target.value } })
+            }
+            className={inputClass}
+          />
+        </Field>
+      </SectionCard>
+
+      <SectionCard
+        title="Notification Event Preferences"
+        subtitle="Choose which events notify the Customer and/or Seller."
       >
         <div className="space-y-3">
           {NOTIFICATION_LABELS.map((ev) => {
@@ -496,6 +636,84 @@ export function NotificationsTab({ settings, onChange }: TabProps) {
             );
           })}
         </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Notification Delivery History"
+        subtitle="Recent WhatsApp dispatch logs and failed message retries."
+        badge={
+          <button
+            type="button"
+            onClick={loadLogs}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-xs font-semibold hover:border-ink"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? "animate-spin" : ""}`} /> Refresh
+          </button>
+        }
+      >
+        {retryFeedback && (
+          <p className="text-xs text-ink-muted bg-canvas border border-hairline rounded-lg p-2.5">
+            {retryFeedback}
+          </p>
+        )}
+        {logs.length === 0 ? (
+          <p className="text-xs text-ink-muted py-4 text-center">
+            No WhatsApp notification logs recorded yet.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {logs.slice(0, 20).map((log) => (
+              <div
+                key={log.id}
+                className="rounded-xl border border-hairline bg-canvas/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-ink">
+                      {log.orderNumber || log.requestNumber || "Order"}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded-full border border-hairline bg-surface">
+                      {log.event}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded-full font-semibold ${
+                        log.status === "sent"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : log.status === "failed"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {log.status === "manual_ready" ? "Manual wa.me" : log.status}
+                    </span>
+                  </div>
+                  <p className="text-ink-muted truncate">
+                    To: +{log.recipientPhone} · {formatShortDate(log.createdAt)}
+                  </p>
+                  {log.error && <p className="text-red-600 font-medium">{log.error}</p>}
+                </div>
+
+                {log.status === "failed" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `https://wa.me/${log.recipientPhone}?text=${encodeURIComponent(
+                        log.messageBody
+                      )}`;
+                      window.open(url, "_blank", "noopener,noreferrer");
+                      setRetryFeedback(
+                        `Opened manual WhatsApp retry for ${log.orderNumber || log.recipientPhone}.`
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-ink text-white px-3 py-1.5 text-xs font-semibold hover:bg-vermilion shrink-0"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry via WhatsApp
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </SectionCard>
     </div>
   );

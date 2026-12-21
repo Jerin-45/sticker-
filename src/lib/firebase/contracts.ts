@@ -49,7 +49,7 @@ export interface OrderService {
   updateOrderStatus(
     id: string,
     status: OrderStatus,
-    tracking?: { trackingNumber?: string; courierName?: string }
+    tracking?: { trackingNumber?: string; courierName?: string; trackingUrl?: string }
   ): Promise<Order>;
   updatePaymentStatus(id: string, paymentStatus: Order["paymentStatus"]): Promise<Order>;
 }

@@ -1452,7 +1452,19 @@ export const DEMO_SETTINGS: StoreSettings = {
   },
 
   notifications: {
+    enabled: true,
+    businessWhatsAppNumber: "+91 90000 12345",
     whatsappCloudApiConfigured: false,
+    templates: {
+      orderConfirmation:
+        "Hi {{customerName}}! Thanks for your GENZ POSTERS order ({{orderNumber}}). Items: {{itemsSummary}}. Shipping: {{shippingFee}}. Total: {{total}}. Payment: {{paymentStatus}} · Status: {{orderStatus}}. We'll update you right here on WhatsApp!",
+      paymentConfirmation:
+        "Hi {{customerName}}! Payment of {{total}} for your GENZ POSTERS order ({{orderNumber}}) is VERIFIED. Your order is now confirmed for printing!",
+      shippingNotification:
+        "Hi {{customerName}}! Your GENZ POSTERS order ({{orderNumber}}) has been SHIPPED via {{courierName}}. AWB: {{trackingNumber}}. Track here: {{trackingUrl}}",
+      deliveryConfirmation:
+        "Hi {{customerName}}! Your GENZ POSTERS order ({{orderNumber}}) has been DELIVERED. Enjoy your space! Reply anytime if you need help.",
+    },
     events: {
       newOrder: { customer: true, seller: true },
       newCustomRequest: { customer: true, seller: true },

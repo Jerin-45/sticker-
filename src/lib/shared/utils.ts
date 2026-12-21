@@ -380,8 +380,9 @@ export function getOrderStatusMeta(status: OrderStatus): {
     pending: { label: "Pending", colorClass: "bg-amber-100 text-amber-800 border-amber-200", step: 0 },
     confirmed: { label: "Confirmed", colorClass: "bg-blue-100 text-blue-800 border-blue-200", step: 1 },
     printing: { label: "Printing", colorClass: "bg-purple-100 text-purple-800 border-purple-200", step: 2 },
-    shipped: { label: "Shipped", colorClass: "bg-indigo-100 text-indigo-800 border-indigo-200", step: 3 },
-    delivered: { label: "Delivered", colorClass: "bg-emerald-100 text-emerald-800 border-emerald-200", step: 4 },
+    packed: { label: "Packed", colorClass: "bg-cyan-100 text-cyan-800 border-cyan-200", step: 3 },
+    shipped: { label: "Shipped", colorClass: "bg-indigo-100 text-indigo-800 border-indigo-200", step: 4 },
+    delivered: { label: "Delivered", colorClass: "bg-emerald-100 text-emerald-800 border-emerald-200", step: 5 },
     cancelled: { label: "Cancelled", colorClass: "bg-red-100 text-red-800 border-red-200", step: -1 },
   };
   return map[status];

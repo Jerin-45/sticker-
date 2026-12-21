@@ -73,7 +73,7 @@ export default function AccountPage() {
               {authMode === "login" ? "Sign In" : "Create Account"}
             </h1>
             <p className="text-xs text-muted mt-1">
-              Track orders, manage saved walls, and speed through checkout.
+              View order history, manage saved walls, and speed through checkout.
             </p>
           </div>
 

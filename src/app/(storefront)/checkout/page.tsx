@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   CheckCircle2,
   CreditCard,
   ImagePlus,
+  MessageCircle,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -38,6 +40,7 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [sameAsMobile, setSameAsMobile] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState(user?.phone ?? "");
+  const [whatsappConsent, setWhatsappConsent] = useState(true);
   const [email, setEmail] = useState(user?.email ?? "");
 
   // Address fields
@@ -62,58 +65,111 @@ export default function CheckoutPage() {
   const totals = getTotalsForPayment(paymentMethod);
 
   if (placedOrder) {
+    const waStatus = placedOrder.whatsappNotificationStatus ?? "pending_manual";
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:py-20 text-center space-y-6">
-        <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-white shadow-card">
-          <CheckCircle2 className="w-8 h-8" />
-        </div>
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:py-20 text-center space-y-6">
+        <motion.div
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18 }}
+          className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-card"
+        >
+          <CheckCircle2 className="w-9 h-9" />
+        </motion.div>
+
         <div className="space-y-2">
-          <Badge variant="dark">Demo Order Confirmed · No Payment Charged</Badge>
-          <h1 className="font-display font-bold text-4xl text-primary pt-1">
-            Order Reference: {placedOrder.orderNumber}
+          <Badge variant="dark">Order Placed · Payment Verification Pending</Badge>
+          <h1 className="font-display font-bold text-3xl sm:text-4xl text-primary pt-1">
+            Thank you for your order!
           </h1>
-          <p className="text-sm text-muted">
-            Thank you, <strong className="text-primary">{placedOrder.customerName}</strong>!
-            Updates will be sent to your WhatsApp ({placedOrder.shippingAddress.whatsappNumber}).
+          <p className="text-sm font-mono font-semibold text-primary">
+            Order ID: {placedOrder.orderNumber}
+          </p>
+          <p className="text-sm text-muted max-w-lg mx-auto">
+            Thank you, <strong className="text-primary">{placedOrder.customerName}</strong>. All
+            production, shipping, and delivery updates will be sent directly to your WhatsApp (
+            <span className="font-mono text-primary">
+              {placedOrder.shippingAddress.whatsappNumber}
+            </span>
+            ).
           </p>
         </div>
 
-        <div className="rounded-2xl border border-secondary bg-surface p-6 text-left text-sm space-y-4 shadow-subtle">
+        <div className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 text-left text-sm space-y-4 shadow-subtle">
           <div className="flex items-center justify-between border-b border-secondary pb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Delivery Summary
+              Order Summary
             </span>
             <span className="font-display font-bold text-lg text-primary">
               {formatINR(placedOrder.total)}
             </span>
           </div>
-          <div className="space-y-1 text-xs text-muted">
-            <p className="font-semibold text-primary text-sm">
-              {placedOrder.shippingAddress.fullName} · {placedOrder.shippingAddress.phone}
+
+          <div className="space-y-2 border-b border-secondary pb-3">
+            {placedOrder.items.map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-3 text-xs">
+                <span className="text-primary font-medium truncate">
+                  {item.title} ({item.variantLabel}) × {item.quantity}
+                </span>
+                <span className="font-mono font-semibold shrink-0">
+                  {formatINR(item.unitPrice * item.quantity)}
+                </span>
+              </div>
+            ))}
+            <div className="flex items-center justify-between text-xs text-muted pt-1">
+              <span>Shipping</span>
+              <span className="font-mono">
+                {placedOrder.shippingFee === 0 ? "FREE" : formatINR(placedOrder.shippingFee)}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-xl bg-background border border-secondary p-3 space-y-1">
+              <p className="font-semibold text-primary">Payment Status</p>
+              <p className="text-muted capitalize">
+                {placedOrder.paymentMethod.replace("_", " ")} ·{" "}
+                <strong className="text-amber-700 uppercase">
+                  {placedOrder.paymentStatus === "pending"
+                    ? "Pending Verification"
+                    : placedOrder.paymentStatus}
+                </strong>
+              </p>
+            </div>
+            <div className="rounded-xl bg-background border border-secondary p-3 space-y-1">
+              <p className="font-semibold text-primary flex items-center gap-1.5">
+                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                WhatsApp Notification Status
+              </p>
+              <p className="text-muted">
+                {waStatus === "sent"
+                  ? "Automatic confirmation dispatched via WhatsApp."
+                  : waStatus === "disabled"
+                  ? "WhatsApp notifications are currently paused by store settings."
+                  : "Queued for manual WhatsApp confirmation by our team (Cloud API not configured)."}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1 text-xs text-muted pt-1">
+            <p className="font-semibold text-primary">
+              Delivering to: {placedOrder.shippingAddress.fullName} ·{" "}
+              {placedOrder.shippingAddress.phone}
             </p>
             <p>
-              {placedOrder.shippingAddress.line1}, {placedOrder.shippingAddress.area}
-            </p>
-            <p>
-              {placedOrder.shippingAddress.city}, {placedOrder.shippingAddress.district},{" "}
-              {placedOrder.shippingAddress.state} — {placedOrder.shippingAddress.pinCode}
-            </p>
-            <p className="pt-1">
-              Payment:{" "}
-              <strong className="text-primary uppercase">
-                {placedOrder.paymentMethod.replace("_", " ")}
-              </strong>{" "}
-              ({placedOrder.paymentStatus})
+              {placedOrder.shippingAddress.line1}, {placedOrder.shippingAddress.area},{" "}
+              {placedOrder.shippingAddress.city}, {placedOrder.shippingAddress.state} —{" "}
+              {placedOrder.shippingAddress.pinCode}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/track-order" className={buttonClasses({ variant: "primary", size: "lg" })}>
-            Track Order ({placedOrder.orderNumber})
-          </Link>
-          <Link href="/posters" className={buttonClasses({ variant: "outline", size: "lg" })}>
+          <Link href="/posters" className={buttonClasses({ variant: "primary", size: "lg" })}>
             Continue Shopping
+          </Link>
+          <Link href="/contact" className={buttonClasses({ variant: "outline", size: "lg" })}>
+            Contact Support
           </Link>
         </div>
       </div>
@@ -153,6 +209,7 @@ export default function CheckoutPage() {
       upiId: paymentMethod === "prepaid_upi" ? upiId : undefined,
       couponCode: coupon?.code,
       notes,
+      whatsappConsent,
       items: items.map((i) => ({
         productId: i.productId,
         variantId: i.variantId,
@@ -216,6 +273,8 @@ export default function CheckoutPage() {
         paymentMethod: data.order.paymentMethod,
         paymentStatus: data.order.paymentStatus,
         status: data.order.status,
+        whatsappConsent: data.order.whatsappConsent,
+        whatsappNotificationStatus: data.order.whatsappNotificationStatus,
         notes: data.order.notes,
       });
 
@@ -309,6 +368,25 @@ export default function CheckoutPage() {
               hint="Optional — receive an invoice copy if provided."
               placeholder="you@example.com"
             />
+            <div className="rounded-xl border border-secondary bg-background p-3.5 space-y-1">
+              <label className="flex items-start gap-2.5 text-xs text-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={whatsappConsent}
+                  onChange={(e) => setWhatsappConsent(e.target.checked)}
+                  className="accent-accent mt-0.5 h-4 w-4 rounded shrink-0"
+                />
+                <span>
+                  I consent to receive transactional order confirmation, printing, and delivery
+                  updates via <strong>WhatsApp</strong> on the number provided above.
+                </span>
+              </label>
+              {fieldErrors.whatsappConsent && (
+                <p className="text-xs font-medium text-accent pl-6">
+                  {fieldErrors.whatsappConsent}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* 2. Delivery Address */}

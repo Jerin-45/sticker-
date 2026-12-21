@@ -143,6 +143,7 @@ export type OrderStatus =
   | "pending"
   | "confirmed"
   | "printing"
+  | "packed"
   | "shipped"
   | "delivered"
   | "cancelled";
@@ -180,9 +181,39 @@ export interface Order {
   status: OrderStatus;
   trackingNumber?: string;
   courierName?: string;
+  trackingUrl?: string;
+  whatsappConsent?: boolean;
+  whatsappNotificationStatus?: "sent" | "pending_manual" | "failed" | "disabled";
   notes?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type WhatsAppOrderEvent =
+  | "new_order"
+  | "payment_verified"
+  | "order_confirmed"
+  | "printing_started"
+  | "order_packed"
+  | "order_shipped"
+  | "order_delivered"
+  | "order_cancelled";
+
+export interface WhatsAppNotificationLog {
+  id: string;
+  orderId?: string;
+  orderNumber?: string;
+  requestId?: string;
+  requestNumber?: string;
+  event: string;
+  recipientPhone: string;
+  templateName?: string;
+  messageBody: string;
+  channel: "whatsapp_cloud_api" | "wa_me_manual";
+  status: "sent" | "failed" | "manual_ready";
+  error?: string;
+  dedupeKey: string;
+  createdAt: string;
 }
 
 export interface Coupon {
@@ -423,8 +454,18 @@ export interface StoreSettingsCustomPrinting {
   requireCustomApproval: boolean;
 }
 
+export interface StoreSettingsNotificationTemplates {
+  orderConfirmation: string;
+  paymentConfirmation: string;
+  shippingNotification: string;
+  deliveryConfirmation: string;
+}
+
 export interface StoreSettingsNotifications {
+  enabled: boolean;
+  businessWhatsAppNumber: string;
   whatsappCloudApiConfigured: boolean;
+  templates: StoreSettingsNotificationTemplates;
   events: Record<NotificationEventKey, NotificationChannelPreference>;
 }
 

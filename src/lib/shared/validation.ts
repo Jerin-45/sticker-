@@ -15,7 +15,7 @@ export const addressSchema = z.object({
   whatsappNumber: z
     .string()
     .trim()
-    .regex(/^[+]?[\d\s-]{10,14}$/, "Enter a valid 10-digit WhatsApp number"),
+    .regex(/^\+\d{1,3}[\s-]?\d{6,14}$|^[+]?[\d\s-]{10,15}$/, "Enter a valid WhatsApp number with country code (e.g. +91 9876543210)"),
   line1: z.string().trim().min(4, "Enter house number and street").max(160),
   area: z.string().trim().min(2, "Enter area or locality").max(100),
   line2: z.string().trim().max(120).optional().or(z.literal("")),
@@ -46,6 +46,9 @@ export const checkoutSchema = z.object({
   upiId: z.string().trim().max(80).optional(),
   couponCode: z.string().trim().max(30).optional(),
   notes: z.string().trim().max(300).optional(),
+  whatsappConsent: z
+    .boolean()
+    .refine((val) => val === true, "Please consent to receive transactional WhatsApp order updates"),
   items: z.array(checkoutItemInputSchema).min(1, "Cart cannot be empty").optional(),
 });
 
@@ -147,7 +150,7 @@ export const posterCustomRequestSchema = z.object({
   whatsappNumber: z
     .string()
     .trim()
-    .regex(/^[+]?[\d\s-]{10,14}$/, "Enter a valid 10-digit WhatsApp number"),
+    .regex(/^\+\d{1,3}[\s-]?\d{6,14}$|^[+]?[\d\s-]{10,15}$/, "Enter a valid WhatsApp number with country code (e.g. +91 9876543210)"),
   customerEmail: z
     .string()
     .trim()
@@ -166,7 +169,7 @@ export const stickerCustomRequestSchema = z.object({
   whatsappNumber: z
     .string()
     .trim()
-    .regex(/^[+]?[\d\s-]{10,14}$/, "Enter a valid 10-digit WhatsApp number"),
+    .regex(/^\+\d{1,3}[\s-]?\d{6,14}$|^[+]?[\d\s-]{10,15}$/, "Enter a valid WhatsApp number with country code (e.g. +91 9876543210)"),
   customerEmail: z
     .string()
     .trim()
@@ -404,7 +407,18 @@ export const storeSettingsSchema = z.object({
     }),
 
   notifications: z.object({
+    enabled: z.boolean(),
+    businessWhatsAppNumber: z
+      .string()
+      .trim()
+      .refine(isValidPhone, "Enter a valid Business WhatsApp number"),
     whatsappCloudApiConfigured: z.boolean(),
+    templates: z.object({
+      orderConfirmation: z.string().trim().min(10, "Order confirmation template is required"),
+      paymentConfirmation: z.string().trim().min(10, "Payment confirmation template is required"),
+      shippingNotification: z.string().trim().min(10, "Shipping notification template is required"),
+      deliveryConfirmation: z.string().trim().min(10, "Delivery confirmation template is required"),
+    }),
     events: z.object({
       newOrder: z.object({ customer: z.boolean(), seller: z.boolean() }),
       newCustomRequest: z.object({ customer: z.boolean(), seller: z.boolean() }),

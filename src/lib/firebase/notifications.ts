@@ -1,4 +1,11 @@
-import { formatINR, type CustomRequest } from "@/lib/shared";
+import {
+  formatINR,
+  formatPhoneForWaMe,
+  type CustomRequest,
+  type Order,
+  type OrderStatus,
+  type WhatsAppOrderEvent,
+} from "@/lib/shared";
 
 export type WhatsAppNotificationEvent =
   | "custom_approved"
@@ -10,6 +17,48 @@ export interface WhatsAppNotificationResult {
   dispatchedVia: "whatsapp_cloud_api" | "wa_me_deep_link";
   deepLinkUrl: string;
   messageBody: string;
+}
+
+export function mapOrderStatusToWhatsAppEvent(status: OrderStatus): WhatsAppOrderEvent {
+  switch (status) {
+    case "pending":
+      return "new_order";
+    case "confirmed":
+      return "order_confirmed";
+    case "printing":
+      return "printing_started";
+    case "packed":
+      return "order_packed";
+    case "shipped":
+      return "order_shipped";
+    case "delivered":
+      return "order_delivered";
+    case "cancelled":
+      return "order_cancelled";
+  }
+}
+
+export function buildOrderWhatsAppDeepLink(order: Order, messageBody: string): string {
+  const raw = order.shippingAddress?.whatsappNumber || order.customerPhone;
+  const phone = formatPhoneForWaMe(raw);
+  return `https://wa.me/${phone}?text=${encodeURIComponent(messageBody)}`;
+}
+
+export function buildOrderConfirmationPreviewMessage(order: Order): string {
+  const itemsText = order.items
+    .map((i) => `${i.title} (${i.variantLabel}) x${i.quantity} = ${formatINR(i.unitPrice * i.quantity)}`)
+    .join("\n• ");
+  const shippingText = order.shippingFee === 0 ? "FREE" : formatINR(order.shippingFee);
+  return [
+    `Hi ${order.customerName}! Thank you for your GENZ POSTERS order.`,
+    `Order ID: ${order.orderNumber}`,
+    `Items:\n• ${itemsText}`,
+    `Shipping: ${shippingText}`,
+    `Total: ${formatINR(order.total)}`,
+    `Payment Status: ${order.paymentStatus.toUpperCase()}`,
+    `Order Status: ${order.status.toUpperCase()}`,
+    `We will send your production & shipping updates right here on WhatsApp!`,
+  ].join("\n");
 }
 
 export function buildCustomPaymentLink(
@@ -29,7 +78,9 @@ export function buildCustomWhatsAppMessage(
   storefrontBaseUrl?: string
 ): string {
   const paymentLink = buildCustomPaymentLink(request, storefrontBaseUrl);
-  const total = request.totalPayable ?? (request.finalPrice ?? request.estimatedPrice) + (request.shippingFee ?? 0);
+  const total =
+    request.totalPayable ??
+    (request.finalPrice ?? request.estimatedPrice) + (request.shippingFee ?? 0);
 
   switch (event) {
     case "custom_approved":
@@ -43,13 +94,6 @@ export function buildCustomWhatsAppMessage(
   }
 }
 
-/**
- * Notification hook for WhatsApp Business API integration.
- * - When `NEXT_PUBLIC_WHATSAPP_WEBHOOK_URL` is configured, posts structured
- *   event payloads to your backend/WhatsApp Cloud API relay.
- * - In Demo Mode, returns a `wa.me` deep-link URL so the admin can send the
- *   pre-filled notification directly.
- */
 export async function sendWhatsAppNotification(
   event: WhatsAppNotificationEvent,
   request: CustomRequest,

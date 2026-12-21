@@ -189,9 +189,9 @@ export function createFirestoreServices(): GenzServices {
           status,
           updatedAt: new Date().toISOString(),
         };
-        if (tracking?.trackingNumber) patch.trackingNumber = tracking.trackingNumber;
-        if (tracking?.courierName) patch.courierName = tracking.courierName;
-        if (status === "delivered") patch.paymentStatus = "paid";
+        if (tracking?.trackingNumber !== undefined) patch.trackingNumber = tracking.trackingNumber;
+        if (tracking?.courierName !== undefined) patch.courierName = tracking.courierName;
+        if (tracking?.trackingUrl !== undefined) patch.trackingUrl = tracking.trackingUrl;
         await updateDoc(doc(db, COLLECTIONS.orders, id), patch);
         const snap = await getDoc(doc(db, COLLECTIONS.orders, id));
         return { id: snap.id, ...(snap.data() as Omit<Order, "id">) };

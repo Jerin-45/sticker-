@@ -13,6 +13,7 @@ import {
   type OrderItem,
 } from "@/lib/shared";
 import { readSharedStoreSettingsServer } from "@/lib/server/settingsStore";
+import { dispatchOrderWhatsAppNotification } from "@/lib/server/whatsapp";
 
 /**
  * Server-Side Order Creation Endpoint
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { shippingAddress, paymentMethod, couponCode, notes, items } = parsed.data;
+    const { shippingAddress, paymentMethod, couponCode, notes, whatsappConsent, items } = parsed.data;
     const storeSettings = readSharedStoreSettingsServer();
     if (paymentMethod === "cod" && !storeSettings.shipping.codEnabled) {
       return NextResponse.json(
@@ -210,14 +211,31 @@ export async function POST(req: NextRequest) {
       codFee: totals.codFee,
       total: totals.total,
       paymentMethod,
-      paymentStatus: paymentMethod === "cod" ? "pending" : "paid",
-      status: "confirmed",
+      paymentStatus: "pending",
+      status: "pending",
+      whatsappConsent,
       notes,
       createdAt: now,
       updatedAt: now,
     };
 
-    return NextResponse.json({ ok: true, order }, { status: 201 });
+    const waResult = await dispatchOrderWhatsAppNotification({
+      order,
+      event: "new_order",
+    });
+    order.whatsappNotificationStatus = waResult.status;
+
+    return NextResponse.json(
+      {
+        ok: true,
+        order,
+        whatsappNotification: {
+          status: waResult.status,
+          messageBody: waResult.messageBody,
+        },
+      },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Failed to process order on server." },

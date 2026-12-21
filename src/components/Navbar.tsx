@@ -23,7 +23,6 @@ const NAV_LINKS = [
   { href: "/posters", label: "Posters" },
   { href: "/stickers", label: "Stickers" },
   { href: "/customize", label: "Customize", highlight: true },
-  { href: "/track-order", label: "Track Order" },
 ];
 
 export function Navbar() {

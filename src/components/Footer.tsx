@@ -87,7 +87,6 @@ export function Footer() {
               Policies &amp; Support
             </h4>
             <ul className="space-y-2.5 text-sm text-background/75">
-              <li><Link href="/track-order" className="hover:text-white transition-colors">Track Your Order</Link></li>
               <li><Link href="/policies#shipping" className="hover:text-white transition-colors">Shipping Policy</Link></li>
               <li><Link href="/policies#returns" className="hover:text-white transition-colors">Refund &amp; Cancellation</Link></li>
               <li><Link href="/policies#custom-returns" className="hover:text-white transition-colors">Custom Print Returns</Link></li>
