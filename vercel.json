@@ -3,11 +3,15 @@
   "services": {
     "storefront": {
       "root": "apps/storefront",
-      "framework": "nextjs"
+      "framework": "nextjs",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "cd ../.. && npm run build --workspace=@genz/storefront"
     },
     "admin": {
       "root": "apps/admin",
-      "framework": "nextjs"
+      "framework": "nextjs",
+      "installCommand": "cd ../.. && npm ci",
+      "buildCommand": "cd ../.. && npm run build --workspace=@genz/admin"
     }
   },
   "rewrites": [

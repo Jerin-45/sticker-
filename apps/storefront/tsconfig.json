@@ -3,7 +3,9 @@
   "compilerOptions": {
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@genz/shared": ["../../packages/shared/src/index.ts"],
+      "@genz/firebase": ["../../packages/firebase/src/index.ts"]
     },
     "noEmit": true,
     "incremental": true
