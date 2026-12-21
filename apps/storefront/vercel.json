@@ -1,6 +1,0 @@
-{
-  "framework": "nextjs",
-  "buildCommand": "cd ../.. && npm run build:packages && npm run build:storefront",
-  "installCommand": "cd ../.. && npm install",
-  "outputDirectory": ".next"
-}
