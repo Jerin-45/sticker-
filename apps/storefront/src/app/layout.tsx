@@ -1,13 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { CartProvider } from "@/components/CartProvider";
+import { SettingsProvider } from "@/components/SettingsProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
 import { PageTransition } from "@/components/PageTransition";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { readPublicStoreSettingsServer } from "@/lib/settingsStore";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "GENZ POSTERS — Your Space. Your Vibe.",
@@ -20,6 +28,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const initialSettings = readPublicStoreSettingsServer();
   return (
     <html lang="en">
       <head>
@@ -32,17 +41,19 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col bg-background text-primary">
         <ToastProvider>
-          <AuthProvider>
-            <CartProvider>
-              <Navbar />
-              <main className="flex-1">
-                <PageTransition>{children}</PageTransition>
-              </main>
-              <Footer />
-              <CartDrawer />
-              <WhatsAppButton />
-            </CartProvider>
-          </AuthProvider>
+          <SettingsProvider initialSettings={initialSettings}>
+            <AuthProvider>
+              <CartProvider>
+                <Navbar />
+                <main className="flex-1 w-full min-w-0">
+                  <PageTransition>{children}</PageTransition>
+                </main>
+                <Footer />
+                <CartDrawer />
+                <WhatsAppButton />
+              </CartProvider>
+            </AuthProvider>
+          </SettingsProvider>
         </ToastProvider>
       </body>
     </html>

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  basePath: "/admin",
   transpilePackages: ["@genz/shared", "@genz/firebase"],
   images: {
     unoptimized: true,

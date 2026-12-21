@@ -12,6 +12,7 @@ import {
   type Order,
   type OrderItem,
 } from "@genz/shared";
+import { readSharedStoreSettingsServer } from "@/lib/settingsStore";
 
 /**
  * Server-Side Order Creation Endpoint
@@ -23,6 +24,18 @@ import {
  *   to atomically verify stock, decrement variant counts, and write to `orders`.
  */
 export async function POST(req: NextRequest) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PUBLIC_USE_MOCK_DATA !== "false"
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Live order submission is disabled in Demo Mode until persistent Firebase backend services are configured.",
+      },
+      { status: 503 }
+    );
+  }
   try {
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
@@ -38,6 +51,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { shippingAddress, paymentMethod, couponCode, notes, items } = parsed.data;
+    const storeSettings = readSharedStoreSettingsServer();
+    if (paymentMethod === "cod" && !storeSettings.shipping.codEnabled) {
+      return NextResponse.json(
+        { error: "Cash on Delivery is currently disabled by store settings." },
+        { status: 400 }
+      );
+    }
     if (!items || items.length === 0) {
       return NextResponse.json(
         { error: "Your cart is empty." },
@@ -145,8 +165,18 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 2. Server-side coupon validation
-    const initialTotals = calculateCartTotals(verifiedCartItems, { paymentMethod });
+    // 2. Server-side coupon validation using configured shipping & bundle rules
+    const settingsTotalsOpts = {
+      paymentMethod,
+      freeShippingEnabled: storeSettings.shipping.freeShippingEnabled,
+      freeShippingThreshold: storeSettings.shipping.freeShippingThreshold,
+      standardShippingFee: storeSettings.shipping.standardShippingFee,
+      codFeeAmount: storeSettings.shipping.codFee,
+      bundleOfferEnabled: storeSettings.storefront.bundleOfferEnabled,
+      bundleOfferMinQty: storeSettings.storefront.bundleOfferMinQty,
+      bundleOfferDiscountPercent: storeSettings.storefront.bundleOfferDiscountPercent,
+    };
+    const initialTotals = calculateCartTotals(verifiedCartItems, settingsTotalsOpts);
     const afterBundle = Math.max(0, initialTotals.subtotal - initialTotals.bundleDiscount);
     const validCoupon = couponCode
       ? DEMO_COUPONS.find(
@@ -158,8 +188,8 @@ export async function POST(req: NextRequest) {
       : null;
 
     const totals = calculateCartTotals(verifiedCartItems, {
+      ...settingsTotalsOpts,
       coupon: validCoupon,
-      paymentMethod,
     });
 
     // 3. Construct authoritative Order record

@@ -54,7 +54,37 @@ export default function AdminInventoryPage() {
         </button>
       </div>
 
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-3">
+        {visible.map(({ product, variant }) => (
+          <div
+            key={`mob_${product.id}_${variant.id}`}
+            className="rounded-2xl border border-[#E5E5E5] bg-white p-4 flex items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-sm truncate">{product.title}</p>
+              <p className="text-xs text-[#6B6B6B]">{variant.label} · {variant.stock} units</p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => updateStock(product.id, variant.id, variant.stock - 1)}
+                className="h-9 w-9 rounded-lg border border-[#E5E5E5] flex items-center justify-center"
+                aria-label="Decrease stock"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => updateStock(product.id, variant.id, variant.stock + 10)}
+                className="h-9 px-3 rounded-lg bg-[#111111] text-white text-xs font-semibold"
+              >
+                +10
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>

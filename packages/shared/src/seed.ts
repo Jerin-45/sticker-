@@ -1326,4 +1326,165 @@ export const DEMO_SETTINGS: StoreSettings = {
   bundleOfferEnabled: true,
   bundleOfferMinQty: 4,
   bundleOfferDiscountPercent: 20,
+
+  general: {
+    storeName: "GENZ POSTERS",
+    tagline: "Your Space. Your Vibe.",
+    ownerName: "Aarav Sharma (Demo Owner)",
+    businessAddress: "42, Indiranagar 100 Feet Road, HAL 2nd Stage",
+    city: "Bengaluru",
+    district: "Bengaluru Urban",
+    state: "Karnataka",
+    pinCode: "560038",
+    gstin: "",
+    logoUrl: "",
+    faviconUrl: "",
+  },
+
+  contact: {
+    primaryPhone: "+91 90000 12345",
+    alternativePhone: "",
+    whatsappNumber: "+91 90000 12345",
+    supportEmail: "hello@genzposters.in",
+    orderNotificationEmail: "orders@genzposters.in",
+    sellerWhatsAppNumber: "+91 90000 12345",
+    operatingHours: "Mon–Sat, 10:00 AM – 7:00 PM IST",
+    googleMapsUrl: "https://maps.google.com/?q=Indiranagar+Bengaluru",
+  },
+
+  social: {
+    instagram: {
+      url: "https://www.instagram.com/_genz_posters_/",
+      enabled: true,
+    },
+    facebook: {
+      url: "",
+      enabled: false,
+    },
+    youtube: {
+      url: "",
+      enabled: false,
+    },
+    otherLinks: [],
+  },
+
+  shipping: {
+    standardShippingFee: 59,
+    freeShippingEnabled: true,
+    freeShippingThreshold: 499,
+    codEnabled: false,
+    codFee: 49,
+    estimatedDeliveryMinDays: 3,
+    estimatedDeliveryMaxDays: 6,
+    orderProcessingTime: "24–48 business hours",
+    deliveryLocations: "Pan-India Express Delivery (28 States & 8 UTs)",
+    shippingInstructions:
+      "All posters ship in rigid, bend-proof kraft mailers. Stickers ship in moisture-sealed sleeves.",
+  },
+
+  payment: {
+    upiEnabled: true,
+    upiId: "genzposters.demo@okicici",
+    accountHolderName: "GENZ POSTERS STUDIO (DEMO)",
+    gpayQrUrl: "",
+    paymentInstructions:
+      "Scan the demo QR or pay to the UPI ID above. Upload your payment screenshot for manual seller verification.",
+    requirePaymentScreenshot: true,
+    manualVerificationRequired: true,
+    isDemoPayment: true,
+  },
+
+  storefront: {
+    announcementEnabled: true,
+    announcementText:
+      "Free Pan-India Shipping over ₹499 · Buy 4+ Posters & Save 20% · Use Code GENZ10",
+    promotionalMessage: "Buy 4+ Posters & Save 20% Automatically",
+    promoCouponCode: "GENZ10",
+    heroBannerImageUrl: "/images/hero-wall.svg",
+    heroHeading: "Art that owns the room.",
+    heroDescription:
+      "300 GSM archival matte posters, weatherproof die-cut vinyl stickers, and a live custom print studio.",
+    featuredCollectionTitle: "Featured Drops",
+    featuredCollectionCategory: "all",
+    instagramSectionEnabled: true,
+    whatsappButtonEnabled: true,
+    footerCopyrightText: "© 2026 GENZ POSTERS. Your Space. Your Vibe.",
+    maintenanceMode: false,
+    bundleOfferEnabled: true,
+    bundleOfferMinQty: 4,
+    bundleOfferDiscountPercent: 20,
+  },
+
+  customPrinting: {
+    posterSizes: [
+      { id: "A5", label: "A5", widthMm: 148, heightMm: 210, price: 129, note: "148 × 210 mm · Desk & collage", enabled: true },
+      { id: "A4", label: "A4", widthMm: 210, heightMm: 297, price: 179, note: "210 × 297 mm · Standard wall", enabled: true },
+      { id: "A3", label: "A3", widthMm: 297, heightMm: 420, price: 299, note: "297 × 420 mm · Statement print", enabled: true },
+      { id: "A2", label: "A2", widthMm: 420, heightMm: 594, price: 499, note: "420 × 594 mm · Large gallery", enabled: true },
+    ],
+    stickerSizes: [
+      { id: "2x2", label: "2 × 2 in", widthIn: 2, heightIn: 2, baseUnitPrice: 22, note: "Laptop corner & phone", enabled: true },
+      { id: "3x3", label: "3 × 3 in", widthIn: 3, heightIn: 3, baseUnitPrice: 32, note: "Classic bottle & lid", enabled: true },
+      { id: "4x4", label: "4 × 4 in", widthIn: 4, heightIn: 4, baseUnitPrice: 45, note: "Large helmet & board", enabled: true },
+      { id: "custom", label: "Custom Size", widthIn: 3, heightIn: 3, baseUnitPrice: 49, note: "Subject to admin approval", enabled: true },
+    ],
+    allowPortrait: true,
+    allowLandscape: true,
+    paperMaterials: [
+      "300 GSM Archival Matte Art Board",
+      "260 GSM Glossy Photo Art Paper",
+      "120-Micron Waterproof PVC Vinyl",
+    ],
+    enableMatteFinish: true,
+    enableGlossyFinish: true,
+    matteSurcharge: 0,
+    glossySurcharge: 20,
+    frameOptions: [
+      { id: "unframed", label: "Unframed Print", surcharge: 0, enabled: true },
+      { id: "matte-black", label: "Matte Black Frame", surcharge: 349, enabled: true },
+    ],
+    minOrderQuantityPoster: 1,
+    minOrderQuantitySticker: 5,
+    maxUploadSizeMb: 25,
+    recommendedPrintDpi: 300,
+    minAcceptedPrintDpi: 150,
+    requireCustomApproval: true,
+  },
+
+  notifications: {
+    whatsappCloudApiConfigured: false,
+    events: {
+      newOrder: { customer: true, seller: true },
+      newCustomRequest: { customer: true, seller: true },
+      customRequestApproved: { customer: true, seller: false },
+      customRequestRejected: { customer: true, seller: false },
+      paymentSubmitted: { customer: false, seller: true },
+      paymentConfirmed: { customer: true, seller: true },
+      orderShipped: { customer: true, seller: false },
+      orderDelivered: { customer: true, seller: false },
+    },
+  },
+
+  policies: {
+    isDraftPlaceholder: true,
+    privacyPolicy:
+      "DEMO DRAFT POLICY — Replace with your reviewed legal Privacy Policy before launch. GENZ POSTERS collects shipping, contact, and order details solely to fulfill print orders and send delivery updates. Custom artwork uploads are kept private for printing only and are never sold or shared.",
+    termsAndConditions:
+      "DEMO DRAFT POLICY — Replace with your reviewed legal Terms & Conditions before launch. By placing an order on GENZ POSTERS, you confirm you hold the rights or personal license to print any artwork uploaded through the Custom Studio. Promotional codes and bundle discounts apply according to active store rules.",
+    shippingPolicy:
+      "DEMO DRAFT POLICY — All orders are packed in rigid, bend-proof kraft mailers and dispatched within 24–48 business hours. Free Pan-India express shipping applies on eligible orders above the configured threshold. Delivery typically takes 3–6 business days.",
+    refundAndCancellationPolicy:
+      "DEMO DRAFT POLICY — Orders can be cancelled before they enter printing. If a standard poster or sticker pack arrives damaged or misprinted, share an unboxing photo within 48 hours of delivery for a free replacement or refund.",
+    customProductReturnPolicy:
+      "DEMO DRAFT POLICY — Custom-uploaded posters and stickers are made to order and approved prior to printing, so they are non-returnable for change of mind. However, any transit damage or verified print defect is replaced free of charge within 48 hours of delivery.",
+  },
+
+  security: {
+    adminName: "GENZ Admin",
+    adminEmail: "admin@genzposters.in",
+    roleLabel: "Store Owner (Demo Mode)",
+    sessionTimeoutMinutes: 120,
+    lastPasswordChangedAt: "2026-12-01T10:00:00.000Z",
+    staffAccountsEnabled: false,
+  },
 };

@@ -19,14 +19,14 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
       </span>
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display font-bold tracking-tight text-base uppercase ${
+          className={`font-display font-bold tracking-tight text-sm sm:text-base uppercase whitespace-nowrap ${
             dark ? "text-surface" : "text-primary"
           }`}
         >
           GENZ POSTERS
         </span>
         <span
-          className={`text-[10px] tracking-wide mt-0.5 ${
+          className={`text-[9px] sm:text-[10px] tracking-wide mt-0.5 whitespace-nowrap ${
             dark ? "text-surface/65" : "text-muted"
           }`}
         >

@@ -5,6 +5,8 @@ import type {
   CustomRequestStatus,
   OrderStatus,
   PaymentMethod,
+  PublicStoreSettings,
+  StoreSettings,
 } from "./types";
 
 export function formatINR(amount: number): string {
@@ -273,14 +275,22 @@ export function calculateCartTotals(
   options?: {
     coupon?: Coupon | null;
     paymentMethod?: PaymentMethod;
+    freeShippingEnabled?: boolean;
     freeShippingThreshold?: number;
     standardShippingFee?: number;
     codFeeAmount?: number;
+    bundleOfferEnabled?: boolean;
+    bundleOfferMinQty?: number;
+    bundleOfferDiscountPercent?: number;
   }
 ): CartTotals {
+  const freeShippingEnabled = options?.freeShippingEnabled ?? true;
   const freeThreshold = options?.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD;
   const baseShippingFee = options?.standardShippingFee ?? STANDARD_SHIPPING_FEE;
   const baseCodFee = options?.codFeeAmount ?? COD_FEE;
+  const bundleOfferEnabled = options?.bundleOfferEnabled ?? true;
+  const bundleOfferMinQty = options?.bundleOfferMinQty ?? 4;
+  const bundleOfferDiscountPercent = options?.bundleOfferDiscountPercent ?? 20;
 
   let subtotal = 0;
   let itemCount = 0;
@@ -300,18 +310,21 @@ export function calculateCartTotals(
     }
   }
 
-  // Automatic Bundle Offer engine (inspired by wall-poster multi-buy promos)
+  // Automatic Bundle Offer engine (respects configured StoreSettings)
   let bundleDiscount = 0;
   let bundleLabel: string | null = null;
-  if (posterCount >= 6) {
-    bundleDiscount = Math.round(posterSubtotal * 0.25);
-    bundleLabel = "Mega Drop: 25% off 6+ posters";
-  } else if (posterCount >= 4) {
-    bundleDiscount = Math.round(posterSubtotal * 0.2);
-    bundleLabel = "Wall Builder: 20% off 4+ posters";
-  } else if (posterCount >= 3) {
-    bundleDiscount = Math.round(posterSubtotal * 0.12);
-    bundleLabel = "Trio Bundle: 12% off 3+ posters";
+  if (bundleOfferEnabled && posterCount > 0) {
+    if (posterCount >= 6) {
+      const pct = Math.max(bundleOfferDiscountPercent, 25);
+      bundleDiscount = Math.round((posterSubtotal * pct) / 100);
+      bundleLabel = `Mega Drop: ${pct}% off 6+ posters`;
+    } else if (posterCount >= bundleOfferMinQty) {
+      bundleDiscount = Math.round((posterSubtotal * bundleOfferDiscountPercent) / 100);
+      bundleLabel = `Wall Builder: ${bundleOfferDiscountPercent}% off ${bundleOfferMinQty}+ posters`;
+    } else if (posterCount >= 3 && bundleOfferMinQty > 3) {
+      bundleDiscount = Math.round(posterSubtotal * 0.12);
+      bundleLabel = "Trio Bundle: 12% off 3+ posters";
+    }
   }
 
   const afterBundle = Math.max(0, subtotal - bundleDiscount);
@@ -334,8 +347,9 @@ export function calculateCartTotals(
   }
 
   const discountedSubtotal = Math.max(0, afterBundle - couponDiscount);
+  const qualifiesForFreeShipping = freeShippingEnabled && discountedSubtotal >= freeThreshold;
   const shippingFee =
-    items.length === 0 || discountedSubtotal >= freeThreshold ? 0 : baseShippingFee;
+    items.length === 0 || qualifiesForFreeShipping ? 0 : baseShippingFee;
   const codFee =
     items.length > 0 && options?.paymentMethod === "cod" ? baseCodFee : 0;
 
@@ -351,7 +365,9 @@ export function calculateCartTotals(
     shippingFee,
     codFee,
     total: discountedSubtotal + shippingFee + codFee,
-    freeShippingRemaining: Math.max(0, freeThreshold - discountedSubtotal),
+    freeShippingRemaining: freeShippingEnabled
+      ? Math.max(0, freeThreshold - discountedSubtotal)
+      : 0,
   };
 }
 
@@ -465,3 +481,62 @@ export const INDIAN_STATES = [
   "Uttarakhand",
   "West Bengal",
 ] as const;
+
+export function formatPhoneForWaMe(phone: string): string {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  return digits || "919000012345";
+}
+
+export function syncTopLevelStoreSettings(settings: StoreSettings): StoreSettings {
+  return {
+    ...settings,
+    storeName: settings.general.storeName,
+    tagline: settings.general.tagline,
+    instagramUrl: settings.social.instagram.url,
+    supportEmail: settings.contact.supportEmail,
+    supportPhone: settings.contact.primaryPhone,
+    freeShippingThreshold: settings.shipping.freeShippingThreshold,
+    standardShippingFee: settings.shipping.standardShippingFee,
+    codFee: settings.shipping.codFee,
+    announcementText: settings.storefront.announcementText,
+    bundleOfferEnabled: settings.storefront.bundleOfferEnabled,
+    bundleOfferMinQty: settings.storefront.bundleOfferMinQty,
+    bundleOfferDiscountPercent: settings.storefront.bundleOfferDiscountPercent,
+  };
+}
+
+export function toPublicStoreSettings(settings: StoreSettings): PublicStoreSettings {
+  const synced = syncTopLevelStoreSettings(settings);
+  const { ownerName: _owner, ...publicGeneral } = synced.general;
+  const {
+    orderNotificationEmail: _orderEmail,
+    sellerWhatsAppNumber: _sellerWa,
+    ...publicContact
+  } = synced.contact;
+  const { manualVerificationRequired: _manual, ...publicPayment } = synced.payment;
+
+  return {
+    storeName: synced.storeName,
+    tagline: synced.tagline,
+    instagramUrl: synced.instagramUrl,
+    supportEmail: synced.supportEmail,
+    supportPhone: synced.supportPhone,
+    freeShippingThreshold: synced.freeShippingThreshold,
+    standardShippingFee: synced.standardShippingFee,
+    codFee: synced.codFee,
+    announcementText: synced.announcementText,
+    bundleOfferEnabled: synced.bundleOfferEnabled,
+    bundleOfferMinQty: synced.bundleOfferMinQty,
+    bundleOfferDiscountPercent: synced.bundleOfferDiscountPercent,
+    general: publicGeneral,
+    contact: publicContact,
+    social: synced.social,
+    shipping: synced.shipping,
+    payment: publicPayment,
+    storefront: synced.storefront,
+    customPrinting: synced.customPrinting,
+    policies: synced.policies,
+    updatedAt: synced.updatedAt,
+  };
+}

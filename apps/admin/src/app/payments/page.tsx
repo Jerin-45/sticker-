@@ -79,7 +79,31 @@ export default function AdminPaymentsPage() {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-3">
+        {visible.map((o) => (
+          <div key={`mob_${o.id}`} className="rounded-2xl border border-[#E5E5E5] bg-white p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-mono font-bold text-xs">{o.orderNumber}</span>
+              <span className="font-display font-bold text-sm">{formatINR(o.total)}</span>
+            </div>
+            <p className="text-sm font-medium">{o.customerName}</p>
+            <div className="flex items-center justify-between text-xs text-[#6B6B6B]">
+              <span className="uppercase">{o.paymentMethod.replace("_", " ")} · {o.paymentStatus}</span>
+              {o.paymentStatus !== "paid" && (
+                <button
+                  onClick={() => markStatus(o.id, "paid")}
+                  className="rounded-lg bg-[#111111] text-white px-3 py-1.5 text-xs font-semibold"
+                >
+                  Verify Paid
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>

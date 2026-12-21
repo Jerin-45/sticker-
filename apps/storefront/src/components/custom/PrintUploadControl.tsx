@@ -140,13 +140,13 @@ export function PrintUploadControl({
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
           }}
-          className="rounded-2xl border-2 border-dashed border-secondary hover:border-primary bg-background p-10 sm:p-14 text-center cursor-pointer transition-colors space-y-2.5"
+          className="w-full max-w-full rounded-2xl border-2 border-dashed border-secondary hover:border-primary bg-background p-5 sm:p-10 text-center cursor-pointer transition-colors space-y-2.5 flex flex-col items-center justify-center"
         >
-          <ImagePlus className="w-9 h-9 text-accent mx-auto" />
-          <p className="font-display font-bold text-lg text-primary">
+          <ImagePlus className="w-9 h-9 text-accent mx-auto shrink-0" />
+          <p className="font-display font-bold text-base sm:text-lg text-primary break-words max-w-full">
             {uploading ? "Reading image..." : "Drag & drop your design or tap to browse"}
           </p>
-          <p className="text-xs text-muted max-w-sm mx-auto">
+          <p className="text-xs text-muted max-w-sm mx-auto break-words">
             {helperText ??
               `Supports JPG, transparent PNG & WebP up to ${MAX_PRINT_UPLOAD_MB} MB. Original resolution is preserved without upscaling.`}
           </p>

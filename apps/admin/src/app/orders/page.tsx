@@ -79,7 +79,34 @@ export default function AdminOrdersPage() {
         ))}
       </div>
 
-      <div className="border border-hairline bg-surface overflow-x-auto">
+      {/* Mobile Cards */}
+      <div className="md:hidden space-y-3">
+        {visible.map((order) => {
+          const meta = getOrderStatusMeta(order.status);
+          return (
+            <button
+              type="button"
+              key={`mob_${order.id}`}
+              onClick={() => openOrder(order)}
+              className="w-full text-left rounded-2xl border border-[#E5E5E5] bg-white p-4 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-bold text-xs">{order.orderNumber}</span>
+                <span className={`rounded-full text-[11px] font-medium px-2.5 py-0.5 border ${meta.colorClass}`}>
+                  {meta.label}
+                </span>
+              </div>
+              <p className="font-semibold text-sm">{order.customerName}</p>
+              <div className="flex items-center justify-between text-xs text-[#6B6B6B]">
+                <span>{order.items.length} item(s) · {formatShortDate(order.createdAt)}</span>
+                <strong className="text-[#111111] text-sm">{formatINR(order.total)}</strong>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="hidden md:block border border-hairline bg-surface overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-sm">
           <thead className="bg-canvas border-b border-hairline font-mono text-[10px] uppercase tracking-widest text-ink-muted">
             <tr>

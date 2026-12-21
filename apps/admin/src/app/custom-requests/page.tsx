@@ -263,8 +263,48 @@ export default function AdminCustomRequestsPage() {
         ))}
       </div>
 
-      {/* Requests Table */}
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
+      {/* Mobile Card List */}
+      <div className="md:hidden space-y-3">
+        {visible.map((req) => {
+          const meta = getCustomRequestStatusMeta(req.status);
+          return (
+            <div
+              key={`mob_${req.id}`}
+              className="rounded-2xl border border-[#E5E5E5] bg-white p-4 space-y-3"
+            >
+              <div className="flex items-start gap-3">
+                <img
+                  src={req.spec.imageUrl}
+                  alt={req.requestNumber}
+                  className="h-16 w-12 rounded-lg object-cover border border-[#E5E5E5] shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-xs">{req.requestNumber}</span>
+                    <span className={`rounded-full text-[10px] font-semibold px-2 py-0.5 border ${meta.colorClass}`}>
+                      {meta.label}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-sm mt-0.5 truncate">{req.customerName}</p>
+                  <p className="text-xs text-[#6B6B6B] capitalize">
+                    {req.kind} · {req.spec.size} · {req.spec.effectiveDpi ?? 300} DPI
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openDetail(req)}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2.5 text-xs font-semibold"
+              >
+                <Eye className="w-3.5 h-3.5" /> Inspect &amp; Review
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop Requests Table */}
+      <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>

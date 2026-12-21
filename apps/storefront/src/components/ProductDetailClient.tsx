@@ -28,12 +28,14 @@ import {
   computeDiscountPercent,
   DEMO_REVIEWS,
   formatINR,
+  formatPhoneForWaMe,
   formatShortDate,
   reviewInputSchema,
   type Product,
   type Review,
 } from "@genz/shared";
 import { useCart } from "@/components/CartProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { useToast } from "@/components/ToastProvider";
 import { ProductCard } from "@/components/ProductCard";
 import {
@@ -71,6 +73,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   const router = useRouter();
   const { addItem, toggleWishlist, isWishlisted } = useCart();
   const { showToast } = useToast();
+  const settings = useStoreSettings();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
@@ -254,9 +257,11 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   };
 
   const whatsappText = encodeURIComponent(
-    `Hi GENZ POSTERS! I'm interested in "${product.title}" (${variant.label}, ${finishObj.label}, Qty: ${qty}). Is this available?`
+    `Hi ${settings.general.storeName}! I'm interested in "${product.title}" (${variant.label}, ${finishObj.label}, Qty: ${qty}). Is this available?`
   );
-  const whatsappUrl = `https://wa.me/919000012345?text=${whatsappText}`;
+  const whatsappUrl = `https://wa.me/${formatPhoneForWaMe(
+    settings.contact.whatsappNumber
+  )}?text=${whatsappText}`;
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -942,7 +947,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
       )}
 
       {/* Mobile Sticky Add to Cart Bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-secondary px-4 py-3 shadow-elevated flex items-center justify-between gap-3">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-secondary px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-elevated flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] text-muted truncate">
             {variant.size} · {finishObj.label.replace(" Finish", "")}

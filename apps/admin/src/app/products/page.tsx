@@ -275,8 +275,74 @@ export default function AdminProductsPage() {
         </select>
       </div>
 
-      {/* Product Table */}
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
+      {/* Mobile Card View */}
+      <div className="md:hidden space-y-3">
+        {filtered.map((p) => (
+          <div
+            key={`mob_${p.id}`}
+            className="rounded-2xl border border-[#E5E5E5] bg-white p-4 space-y-3"
+          >
+            <div className="flex items-start gap-3">
+              <img
+                src={p.images[0]}
+                alt={p.title}
+                className="h-16 w-14 rounded-lg object-cover border border-[#E5E5E5] shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm truncate">{p.title}</p>
+                <p className="text-xs text-[#6B6B6B] capitalize">
+                  {p.type} · {p.category.replace(/-/g, " ")}
+                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="font-bold text-sm">{formatINR(p.offerPrice)}</span>
+                  <span className="text-xs text-[#6B6B6B]">· {p.stockCount} in stock</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5E5E5]">
+              <button
+                type="button"
+                onClick={() => handleTogglePublish(p)}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold border ${
+                  p.published
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-amber-50 text-amber-700 border-amber-200"
+                }`}
+              >
+                {p.published ? "Published" : "Draft"}
+              </button>
+              <div className="flex gap-1.5">
+                <Link
+                  href={`/products/${p.id}/edit`}
+                  className="rounded-lg p-2 border border-[#E5E5E5]"
+                  aria-label="Edit"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDuplicate(p)}
+                  className="rounded-lg p-2 border border-[#E5E5E5]"
+                  aria-label="Duplicate"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(p)}
+                  className="rounded-lg p-2 border border-[#E5E5E5] text-[#FF5722]"
+                  aria-label="Delete"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop/Tablet Product Table */}
+      <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>

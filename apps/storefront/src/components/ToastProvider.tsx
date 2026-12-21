@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="fixed bottom-5 right-5 z-[95] flex flex-col gap-2.5 pointer-events-none"
+        className="fixed bottom-4 right-4 left-4 sm:left-auto z-[95] flex flex-col items-end gap-2.5 pointer-events-none"
       >
         <AnimatePresence>
           {toasts.map((toast) => (
@@ -50,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 bg-primary text-surface border border-primary/10 shadow-elevated text-sm font-medium min-w-[260px] max-w-[380px]"
+              className="pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3 bg-primary text-surface border border-primary/10 shadow-elevated text-sm font-medium w-full sm:w-auto sm:min-w-[260px] max-w-[380px]"
             >
               {toast.kind === "success" ? (
                 <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />

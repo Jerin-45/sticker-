@@ -8,7 +8,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n \"STORE,ADMIN\" -c \"#FF3B1D,#C8FF00\" \"npm run dev:storefront\" \"npm run dev:admin\"",
+    "dev": "node scripts/dev.mjs",
     "dev:storefront": "npm run dev --workspace=@genz/storefront",
     "dev:admin": "npm run dev --workspace=@genz/admin",
     "build": "npm run build --workspace=@genz/shared && npm run build --workspace=@genz/firebase && npm run build --workspace=@genz/storefront && npm run build --workspace=@genz/admin",

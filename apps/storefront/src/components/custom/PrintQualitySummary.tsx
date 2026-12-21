@@ -26,9 +26,9 @@ export function PrintQualitySummary({
   } | null;
 }) {
   return (
-    <div className="rounded-xl border border-secondary bg-background p-4 space-y-2.5 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-muted">
+    <div className="w-full max-w-full min-w-0 rounded-xl border border-secondary bg-background p-3.5 sm:p-4 space-y-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <span className="text-muted break-words">
           Original:{" "}
           <strong className="font-mono text-primary">
             {naturalDims.width} × {naturalDims.height} px

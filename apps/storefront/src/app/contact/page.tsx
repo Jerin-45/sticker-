@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Instagram, Mail, MapPin, Send } from "lucide-react";
+import { CheckCircle2, Clock, Instagram, Mail, MapPin, Phone, Send } from "lucide-react";
 import { getServices } from "@genz/firebase";
 import { contactInquirySchema } from "@genz/shared";
 import { useToast } from "@/components/ToastProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 
 export default function ContactPage() {
   const { showToast } = useToast();
+  const settings = useStoreSettings();
+  const { contact, general, social } = settings;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -45,18 +48,41 @@ export default function ContactPage() {
         </p>
         <div className="space-y-4 pt-4 border-t border-secondary text-sm">
           <p className="flex items-center gap-3 text-xs font-medium">
-            <Mail className="w-4 h-4 text-accent" /> hello@genzposters.in
+            <Mail className="w-4 h-4 text-accent shrink-0" /> {contact.supportEmail}
           </p>
-          <a
-            href="https://www.instagram.com/_genz_posters_/"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-3 text-xs font-medium hover:text-accent"
-          >
-            <Instagram className="w-4 h-4 text-accent" /> @_genz_posters_
-          </a>
           <p className="flex items-center gap-3 text-xs font-medium">
-            <MapPin className="w-4 h-4 text-accent" /> Pan-India Fulfillment Studio
+            <Phone className="w-4 h-4 text-accent shrink-0" /> {contact.primaryPhone}
+            {contact.alternativePhone ? ` · ${contact.alternativePhone}` : ""}
+          </p>
+          <p className="flex items-center gap-3 text-xs font-medium">
+            <Clock className="w-4 h-4 text-accent shrink-0" /> {contact.operatingHours}
+          </p>
+          {social.instagram.enabled && social.instagram.url.trim() && (
+            <a
+              href={social.instagram.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 text-xs font-medium hover:text-accent"
+            >
+              <Instagram className="w-4 h-4 text-accent shrink-0" /> Instagram
+            </a>
+          )}
+          <p className="flex items-center gap-3 text-xs font-medium">
+            <MapPin className="w-4 h-4 text-accent shrink-0" />
+            {contact.googleMapsUrl ? (
+              <a
+                href={contact.googleMapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-accent underline underline-offset-2"
+              >
+                {general.city}, {general.state} — View on Google Maps
+              </a>
+            ) : (
+              <span>
+                {general.city}, {general.state}
+              </span>
+            )}
           </p>
         </div>
       </div>

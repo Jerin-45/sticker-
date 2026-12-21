@@ -14,10 +14,13 @@ export interface WhatsAppNotificationResult {
 
 export function buildCustomPaymentLink(
   request: CustomRequest,
-  storefrontBaseUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3000"
+  storefrontBaseUrl = process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_STOREFRONT_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "")
 ): string {
   const token = request.paymentToken ?? "";
-  return `${storefrontBaseUrl}/custom-pay/${request.id}?token=${encodeURIComponent(token)}`;
+  const base = storefrontBaseUrl.replace(/\/+$/, "");
+  return `${base}/custom-pay/${request.id}?token=${encodeURIComponent(token)}`;
 }
 
 export function buildCustomWhatsAppMessage(

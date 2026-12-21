@@ -35,6 +35,7 @@ import {
   type PosterPrintSize,
 } from "@genz/shared";
 import { useToast } from "@/components/ToastProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { Badge, Button, buttonClasses, Input, Textarea } from "@/components/ui";
 
 const ACCEPTED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -50,6 +51,14 @@ const SAMPLE_HIGHRES_PRESET = {
 
 export default function CustomizePosterPage() {
   const { showToast } = useToast();
+  const settings = useStoreSettings();
+  const cp = settings.customPrinting;
+  const maxUploadMb = cp.maxUploadSizeMb || MAX_UPLOAD_MB;
+  const minPrintDpi = cp.minAcceptedPrintDpi || MIN_PRINT_DPI;
+  const enabledPosterSizes = useMemo(() => {
+    const active = cp.posterSizes.filter((s) => s.enabled);
+    return active.length > 0 ? active : cp.posterSizes;
+  }, [cp.posterSizes]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -88,10 +97,13 @@ export default function CustomizePosterPage() {
   const dimsMm = getPrintDimensionsMm(size, orientation);
   const targetAspect = dimsMm.widthMm / dimsMm.heightMm;
 
-  const pricing = useMemo(
-    () => calculateCustomPosterOrderPrice(size, finish, quantity),
-    [size, finish, quantity]
-  );
+  const pricing = useMemo(() => {
+    const sizeCfg = cp.posterSizes.find((s) => s.id === size);
+    const base = sizeCfg ? sizeCfg.price : calculateCustomPosterOrderPrice(size, finish, 1).unitPrice;
+    const surcharge = finish === "glossy" ? cp.glossySurcharge : cp.matteSurcharge;
+    const unitPrice = base + surcharge;
+    return { unitPrice, totalPrice: unitPrice * Math.max(1, quantity) };
+  }, [cp.posterSizes, cp.glossySurcharge, cp.matteSurcharge, size, finish, quantity]);
 
   // Detect natural pixel dimensions without upscaling
   const detectImagePixels = (src: string): Promise<{ width: number; height: number }> =>
@@ -116,9 +128,9 @@ export default function CustomizePosterPage() {
     }
 
     const sizeMb = file.size / (1024 * 1024);
-    if (sizeMb > MAX_UPLOAD_MB) {
+    if (sizeMb > maxUploadMb) {
       setUploadError(
-        `File size (${sizeMb.toFixed(1)} MB) exceeds the ${MAX_UPLOAD_MB} MB limit.`
+        `File size (${sizeMb.toFixed(1)} MB) exceeds the ${maxUploadMb} MB limit.`
       );
       return;
     }
@@ -202,9 +214,9 @@ export default function CustomizePosterPage() {
       size,
       orientation
     );
-    const quality = evaluatePrintQuality(effectiveDpi, MIN_PRINT_DPI);
+    const quality = evaluatePrintQuality(effectiveDpi, minPrintDpi);
     return { dpiX, dpiY, effectiveDpi, ...quality };
-  }, [croppedAreaPixels, naturalDims, size, orientation]);
+  }, [croppedAreaPixels, naturalDims, size, orientation, minPrintDpi]);
 
   // Render real-time cropped poster preview onto HTML5 canvas
   useEffect(() => {
@@ -406,10 +418,10 @@ export default function CustomizePosterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 lg:py-14 space-y-10">
+    <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-10 py-6 sm:py-10 lg:py-14 pb-24 sm:pb-14 space-y-6 sm:space-y-10">
       {/* Header */}
-      <div className="border-b border-secondary pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
+      <div className="border-b border-secondary pb-6 sm:pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
+        <div className="space-y-2 min-w-0">
           <Link
             href="/customize"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-primary"
@@ -433,7 +445,7 @@ export default function CustomizePosterPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-secondary bg-surface px-5 py-3.5 text-right shrink-0">
+        <div className="rounded-2xl border border-secondary bg-surface px-4 sm:px-5 py-3 sm:py-3.5 text-left md:text-right shrink-0 w-full md:w-auto">
           <p className="text-xs text-muted">Estimated Quote (Pay after approval)</p>
           <p className="font-display font-bold text-2xl text-primary">
             {formatINR(pricing.totalPrice)}
@@ -441,11 +453,11 @@ export default function CustomizePosterPage() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         {/* LEFT COLUMN: CROPPER + REAL-TIME PREVIEW */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 w-full max-w-full space-y-6">
           {/* Upload & Cropper Stage */}
-          <div className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 space-y-5 shadow-subtle">
+          <div className="w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-subtle">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display font-bold text-lg text-primary">
@@ -501,13 +513,13 @@ export default function CustomizePosterPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
                 }}
-                className="rounded-2xl border-2 border-dashed border-secondary hover:border-primary bg-background p-12 sm:p-16 text-center cursor-pointer transition-colors space-y-3"
+                className="w-full max-w-full rounded-2xl border-2 border-dashed border-secondary hover:border-primary bg-background p-6 sm:p-12 text-center cursor-pointer transition-colors space-y-3 flex flex-col items-center justify-center"
               >
-                <ImagePlus className="w-10 h-10 text-accent mx-auto" />
-                <p className="font-display font-bold text-lg text-primary">
+                <ImagePlus className="w-10 h-10 text-accent mx-auto shrink-0" />
+                <p className="font-display font-bold text-base sm:text-lg text-primary break-words max-w-full">
                   {uploading ? "Reading image..." : "Drag & drop your photo or tap to browse"}
                 </p>
-                <p className="text-xs text-muted max-w-sm mx-auto">
+                <p className="text-xs text-muted max-w-sm mx-auto break-words">
                   Supports mobile gallery &amp; desktop files (JPG, PNG, WebP up to{" "}
                   {MAX_UPLOAD_MB} MB). Original resolution is preserved without upscaling.
                 </p>
@@ -515,7 +527,7 @@ export default function CustomizePosterPage() {
             ) : (
               <>
                 {/* Locked Aspect-Ratio Cropper */}
-                <div className="relative h-[380px] sm:h-[440px] w-full rounded-2xl overflow-hidden bg-primary">
+                <div className="relative h-[260px] min-[375px]:h-[320px] sm:h-[420px] w-full max-w-full rounded-2xl overflow-hidden bg-primary touch-none">
                   <Cropper
                     image={originalImageUrl}
                     crop={crop}
@@ -647,18 +659,18 @@ export default function CustomizePosterPage() {
 
           {/* 7. Real-Time Final Poster Preview */}
           {originalImageUrl && (
-            <div className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 space-y-4 shadow-subtle">
-              <div className="flex items-center justify-between">
-                <div>
+            <div className="w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-4 shadow-subtle">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <h2 className="font-display font-bold text-lg text-primary">
                     7. Real-Time Final Poster Preview
                   </h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted break-words">
                     {finish === "matte" ? "300 GSM Matte Finish" : "Glossy UV-Coated Finish"} ·{" "}
                     {dimsMm.widthMm} × {dimsMm.heightMm} mm
                   </p>
                 </div>
-                <div className="inline-flex rounded-lg border border-secondary bg-background p-0.5">
+                <div className="inline-flex rounded-lg border border-secondary bg-background p-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setPreviewWall("light")}
@@ -681,11 +693,11 @@ export default function CustomizePosterPage() {
               </div>
 
               <div
-                className={`rounded-2xl p-8 flex items-center justify-center transition-colors ${
+                className={`rounded-2xl p-4 sm:p-8 flex items-center justify-center overflow-hidden transition-colors ${
                   previewWall === "dark" ? "bg-primary" : "bg-[#ECE9E2]"
                 }`}
               >
-                <div className="relative bg-white p-3 rounded-lg shadow-elevated overflow-hidden">
+                <div className="relative max-w-full bg-white p-2.5 sm:p-3 rounded-lg shadow-elevated overflow-hidden">
                   <canvas
                     ref={previewCanvasRef}
                     className="block max-w-full h-auto rounded-sm"
@@ -706,35 +718,34 @@ export default function CustomizePosterPage() {
         <form
           onSubmit={handleSubmitForApproval}
           noValidate
-          className="lg:col-span-5 rounded-2xl border border-secondary bg-surface p-6 space-y-6 shadow-subtle"
+          className="lg:col-span-5 min-w-0 w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-subtle"
         >
           {/* 1. Poster Size */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               1. Poster Size
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(Object.keys(POSTER_PRINT_DIMENSIONS_MM) as PosterPrintSize[]).map((key) => {
-                const spec = POSTER_PRINT_DIMENSIONS_MM[key];
-                const active = size === key;
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
+              {enabledPosterSizes.map((spec) => {
+                const active = size === spec.id;
                 return (
                   <button
                     type="button"
-                    key={key}
-                    onClick={() => setSize(key)}
-                    className={`rounded-xl p-3 border text-left transition-colors ${
+                    key={spec.id}
+                    onClick={() => setSize(spec.id)}
+                    className={`w-full min-w-0 min-h-[44px] rounded-xl p-3 border text-left transition-colors ${
                       active
                         ? "border-primary bg-primary text-surface"
                         : "border-secondary bg-background hover:border-primary/40"
                     }`}
                   >
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-center gap-2">
                       <span className="text-xs font-bold">{spec.label}</span>
-                      <span className={`text-xs font-bold ${active ? "text-accent" : "text-primary"}`}>
-                        {formatINR(spec.basePrice)}
+                      <span className={`text-xs font-bold shrink-0 ${active ? "text-accent" : "text-primary"}`}>
+                        {formatINR(spec.price)}
                       </span>
                     </div>
-                    <p className={`text-[11px] mt-0.5 ${active ? "text-surface/75" : "text-muted"}`}>
+                    <p className={`text-[11px] mt-0.5 break-words ${active ? "text-surface/75" : "text-muted"}`}>
                       {spec.widthMm} × {spec.heightMm} mm
                     </p>
                   </button>
@@ -744,17 +755,17 @@ export default function CustomizePosterPage() {
           </div>
 
           {/* 2. Orientation */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               2. Orientation
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
               {(["portrait", "landscape"] as const).map((ori) => (
                 <button
                   type="button"
                   key={ori}
                   onClick={() => setOrientation(ori)}
-                  className={`rounded-xl py-2.5 px-3 border text-xs font-semibold capitalize transition-colors ${
+                  className={`w-full min-w-0 min-h-[44px] rounded-xl py-2.5 px-3 border text-xs font-semibold capitalize transition-colors ${
                     orientation === ori
                       ? "border-primary bg-primary text-surface"
                       : "border-secondary bg-background text-primary hover:border-primary/40"
@@ -767,8 +778,8 @@ export default function CustomizePosterPage() {
           </div>
 
           {/* 3. Finish & 4. Quantity */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2 space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
+            <div className="sm:col-span-2 space-y-2 min-w-0">
               <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
                 3. Finish
               </label>
@@ -783,7 +794,7 @@ export default function CustomizePosterPage() {
                     type="button"
                     key={f.id}
                     onClick={() => setFinish(f.id)}
-                    className={`rounded-xl py-2.5 px-2.5 border text-left transition-colors ${
+                    className={`w-full min-w-0 min-h-[44px] rounded-xl py-2.5 px-2.5 border text-left transition-colors ${
                       finish === f.id
                         ? "border-accent bg-accent text-white"
                         : "border-secondary bg-background text-primary hover:border-primary/40"
@@ -798,7 +809,7 @@ export default function CustomizePosterPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Input
                 label="4. Qty"
                 type="number"

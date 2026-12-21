@@ -178,8 +178,8 @@ function StudioContent() {
       : "rounded-3xl";
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-secondary pb-8 mb-10">
+    <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-10 py-6 sm:py-10 lg:py-14 pb-24 sm:pb-14">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 border-b border-secondary pb-6 sm:pb-8 mb-6 sm:mb-10">
         <div>
           <Badge variant="accent" className="mb-2.5">
             <Sparkles className="w-3 h-3" /> Interactive Custom Studio
@@ -234,11 +234,11 @@ function StudioContent() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
         {/* LIVE PREVIEW CANVAS */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 min-w-0 w-full max-w-full space-y-4">
           <div
-            className={`relative rounded-2xl border border-secondary min-h-[500px] sm:min-h-[580px] flex flex-col items-center justify-center p-8 sm:p-12 transition-colors ${
+            className={`relative rounded-2xl border border-secondary min-h-[380px] sm:min-h-[560px] flex flex-col items-center justify-center p-5 sm:p-12 pt-14 sm:pt-16 pb-12 overflow-hidden transition-colors ${
               previewBg === "dark" ? "bg-primary" : "bg-[#EFECE6]"
             }`}
           >
@@ -287,7 +287,7 @@ function StudioContent() {
                     : "bg-white"
                 }`}
               >
-                <div className="w-[240px] sm:w-[310px] aspect-[3/4] overflow-hidden rounded-sm bg-background">
+                <div className="w-full max-w-[240px] sm:max-w-[310px] aspect-[3/4] overflow-hidden rounded-sm bg-background">
                   <img
                     src={imageUrl}
                     alt="Custom poster preview"
@@ -308,8 +308,8 @@ function StudioContent() {
                   <div
                     className={`relative overflow-hidden ${stickerRadius} ${
                       stickerShape === "retro-pill"
-                        ? "w-[280px] h-[170px] sm:w-[350px] sm:h-[205px]"
-                        : "w-[225px] h-[225px] sm:w-[280px] sm:h-[280px]"
+                        ? "w-full max-w-[260px] sm:max-w-[350px] aspect-[16/9]"
+                        : "w-full max-w-[210px] sm:max-w-[280px] aspect-square"
                     }`}
                   >
                     <img
@@ -336,7 +336,7 @@ function StudioContent() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="w-full max-w-full min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <span className="text-xs font-medium text-muted shrink-0 mr-1">
               Test Art:
             </span>
@@ -362,7 +362,7 @@ function StudioContent() {
         </div>
 
         {/* CONTROLS PANEL */}
-        <div className="lg:col-span-5 space-y-6 rounded-2xl border border-secondary bg-surface p-6 shadow-subtle h-fit">
+        <div className="lg:col-span-5 min-w-0 w-full max-w-full space-y-5 sm:space-y-6 rounded-2xl border border-secondary bg-surface p-4 sm:p-6 shadow-subtle h-fit">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary mb-2">
               1. Upload Artwork
@@ -404,13 +404,13 @@ function StudioContent() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-primary mb-2">
                   2. Choose Size
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
                   {CUSTOM_POSTER_PRICING.sizes.map((s) => (
                     <button
                       type="button"
                       key={s.id}
                       onClick={() => setPosterSize(s.id)}
-                      className={`rounded-xl p-3 border text-left transition-colors ${
+                      className={`w-full min-w-0 rounded-xl p-3 border text-left transition-colors ${
                         posterSize === s.id
                           ? "border-primary bg-primary text-surface"
                           : "border-secondary bg-background hover:border-primary/40"
@@ -509,7 +509,7 @@ function StudioContent() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-primary mb-2">
                     3. Size
@@ -558,7 +558,7 @@ function StudioContent() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-primary mb-2">
                   5. Quantity Pack (Bulk Savings)
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2">
                   {CUSTOM_STICKER_PRICING.packs.map((p) => (
                     <button
                       type="button"

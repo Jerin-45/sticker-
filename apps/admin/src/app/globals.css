@@ -5,9 +5,15 @@
 @layer base {
   html,
   body {
-    background-color: #F6F4EF;
-    color: #0E0E0E;
+    background-color: #FAF9F6;
+    color: #111111;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FF5722;
+    outline-offset: 2px;
   }
 }

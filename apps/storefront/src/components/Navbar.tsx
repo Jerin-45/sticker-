@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +15,7 @@ import {
 import { BrandMark } from "./BrandMark";
 import { useCart } from "./CartProvider";
 import { useAuth } from "./AuthProvider";
+import { useStoreSettings } from "./SettingsProvider";
 import { Button } from "./ui";
 
 const NAV_LINKS = [
@@ -30,9 +31,22 @@ export function Navbar() {
   const router = useRouter();
   const { totals, openDrawer } = useCart();
   const { user } = useAuth();
+  const settings = useStoreSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!mobileOpen && !searchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen, searchOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,13 +61,13 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full bg-surface border-b border-secondary">
       {/* 1. Announcement Bar */}
-      <div className="bg-primary text-background px-4 py-2 text-center">
-        <p className="text-[11px] sm:text-xs font-medium tracking-wide">
-          Free Pan-India Shipping over <span className="text-accent font-semibold">₹499</span> ·
-          Buy 4+ Posters &amp; Save <span className="text-accent font-semibold">20%</span> · Use
-          Code <span className="font-mono underline underline-offset-2">GENZ10</span>
-        </p>
-      </div>
+      {settings.storefront.announcementEnabled && settings.storefront.announcementText.trim() && (
+        <div className="bg-primary text-background px-4 py-2 text-center">
+          <p className="text-[11px] sm:text-xs font-medium tracking-wide">
+            {settings.storefront.announcementText}
+          </p>
+        </div>
+      )}
 
       {/* 2. Sticky Navigation */}
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
@@ -99,11 +113,11 @@ export function Navbar() {
         </nav>
 
         {/* Search, Account & Cart */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
-            className="rounded-xl p-2.5 text-primary hover:bg-secondary/50 transition-colors"
+            className="rounded-xl p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center text-primary hover:bg-secondary/50 transition-colors"
             aria-label="Search"
             aria-expanded={searchOpen}
           >
@@ -112,7 +126,7 @@ export function Navbar() {
 
           <Link
             href="/account"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-primary hover:bg-secondary/50 transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 min-h-[44px] text-primary hover:bg-secondary/50 transition-colors"
             aria-label="Account"
           >
             <User className="h-[18px] w-[18px]" />
@@ -126,7 +140,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={openDrawer}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary text-surface px-3.5 py-2 text-xs font-medium hover:bg-accent transition-colors"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-primary text-surface px-3 sm:px-3.5 min-h-[42px] text-xs font-medium hover:bg-accent transition-colors"
             aria-label={`Cart (${totals.itemCount} items)`}
           >
             <ShoppingBag className="h-4 w-4" />

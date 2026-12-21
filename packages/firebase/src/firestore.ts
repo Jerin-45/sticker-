@@ -26,6 +26,7 @@ import {
   generatePaymentToken,
   generateRequestNumber,
   slugify,
+  toPublicStoreSettings,
   type Category,
   type ContactInquiry,
   type Coupon,
@@ -343,13 +344,31 @@ export function createFirestoreServices(): GenzServices {
     settings: {
       async getSettings() {
         const snap = await getDoc(doc(db, COLLECTIONS.settings, "store"));
-        if (!snap.exists()) return { ...DEMO_SETTINGS };
-        return snap.data() as StoreSettings;
+        if (!snap.exists()) return structuredClone(DEMO_SETTINGS);
+        return { ...structuredClone(DEMO_SETTINGS), ...(snap.data() as Partial<StoreSettings>) };
+      },
+      async getPublicSettings() {
+        const snap = await getDoc(doc(db, COLLECTIONS.settings, "public"));
+        if (snap.exists()) {
+          return {
+            ...toPublicStoreSettings(DEMO_SETTINGS),
+            ...(snap.data() as Partial<ReturnType<typeof toPublicStoreSettings>>),
+          };
+        }
+        const full = await this.getSettings();
+        return toPublicStoreSettings(full);
       },
       async updateSettings(patch) {
         await setDoc(doc(db, COLLECTIONS.settings, "store"), patch, { merge: true });
         const snap = await getDoc(doc(db, COLLECTIONS.settings, "store"));
-        return snap.data() as StoreSettings;
+        const full = {
+          ...structuredClone(DEMO_SETTINGS),
+          ...(snap.data() as Partial<StoreSettings>),
+        };
+        await setDoc(doc(db, COLLECTIONS.settings, "public"), toPublicStoreSettings(full), {
+          merge: true,
+        });
+        return full;
       },
       async resetDemoData() {
         throw new Error("Reset demo data is only available in mock mode.");

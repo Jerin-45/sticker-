@@ -5,9 +5,11 @@ import Link from "next/link";
 import {
   CheckCircle2,
   CreditCard,
+  ImagePlus,
   QrCode,
   ShieldCheck,
   Smartphone,
+  Trash2,
   Truck,
   UserCheck,
 } from "lucide-react";
@@ -21,12 +23,14 @@ import {
 } from "@genz/shared";
 import { useCart } from "@/components/CartProvider";
 import { useAuth } from "@/components/AuthProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { useToast } from "@/components/ToastProvider";
 import { Badge, Button, buttonClasses, Input, Select, Textarea } from "@/components/ui";
 
 export default function CheckoutPage() {
   const { items, coupon, getTotalsForPayment, clearCart } = useCart();
   const { user } = useAuth();
+  const settings = useStoreSettings();
   const { showToast } = useToast();
 
   // Contact & Guest Checkout fields
@@ -48,6 +52,7 @@ export default function CheckoutPage() {
   // Payment
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("prepaid_upi");
   const [upiId, setUpiId] = useState("genzdemo@okicici");
+  const [paymentScreenshot, setPaymentScreenshot] = useState<string | null>(null);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -360,8 +365,10 @@ export default function CheckoutPage() {
               <Input
                 label="PIN Code"
                 required
+                inputMode="numeric"
+                autoComplete="postal-code"
                 value={pinCode}
-                onChange={(e) => setPinCode(e.target.value)}
+                onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
                 error={fieldErrors.pinCode}
                 placeholder="400050"
                 maxLength={6}
@@ -384,6 +391,7 @@ export default function CheckoutPage() {
             </div>
             <div className="space-y-3">
               {/* Demo UPI */}
+              {settings.payment.upiEnabled && (
               <div
                 className={`rounded-xl border transition-colors ${
                   paymentMethod === "prepaid_upi"
@@ -403,35 +411,105 @@ export default function CheckoutPage() {
                     <Smartphone className="w-5 h-5 text-accent" />
                     <div>
                       <p className="text-sm font-semibold text-primary">
-                        Demo UPI (GPay / PhonePe / Paytm)
+                        {settings.payment.isDemoPayment ? "Demo " : ""}UPI (GPay / PhonePe / Paytm)
                       </p>
                       <p className="text-xs text-muted">
-                        Simulated instant UPI confirmation · Zero extra fee
+                        Pay to {settings.payment.accountHolderName} · Zero extra fee
                       </p>
                     </div>
                   </div>
                 </label>
 
                 {paymentMethod === "prepaid_upi" && (
-                  <div className="px-4 pb-4 pt-2 border-t border-secondary/70 grid sm:grid-cols-12 gap-4 items-center">
-                    <div className="sm:col-span-8 space-y-2">
-                      <Input
-                        label="Demo UPI ID"
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        placeholder="yourname@okaxis"
-                        hint="Simulated UPI handle — no real transaction is triggered."
-                      />
+                  <div className="px-4 pb-4 pt-3 border-t border-secondary/70 space-y-4">
+                    <div className="grid sm:grid-cols-12 gap-4 items-center">
+                      <div className="sm:col-span-8 space-y-2">
+                        <div className="rounded-xl border border-secondary bg-surface p-3 text-xs space-y-1">
+                          <p className="text-muted">Business UPI ID</p>
+                          <p className="font-mono font-bold text-primary">{settings.payment.upiId}</p>
+                          <p className="text-[11px] text-muted">{settings.payment.paymentInstructions}</p>
+                        </div>
+                        <Input
+                          label="Your UPI ID (for reference)"
+                          value={upiId}
+                          onChange={(e) => setUpiId(e.target.value)}
+                          placeholder="yourname@okaxis"
+                          hint={
+                            settings.payment.isDemoPayment
+                              ? "Demo mode — no real transaction is triggered."
+                              : "Used for manual payment verification."
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-4 rounded-xl border border-secondary bg-surface p-3 flex flex-col items-center text-center gap-1.5">
+                        {settings.payment.gpayQrUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={settings.payment.gpayQrUrl}
+                            alt="Business UPI QR"
+                            className="h-24 w-24 object-contain"
+                          />
+                        ) : (
+                          <QrCode className="w-10 h-10 text-primary" />
+                        )}
+                        <span className="text-[10px] font-semibold text-muted">
+                          {settings.payment.isDemoPayment ? "Demo " : ""}GPay / UPI QR
+                        </span>
+                      </div>
                     </div>
-                    <div className="sm:col-span-4 rounded-xl border border-secondary bg-surface p-3 flex flex-col items-center text-center gap-1">
-                      <QrCode className="w-10 h-10 text-primary" />
-                      <span className="text-[10px] font-semibold text-muted">
-                        Demo UPI QR
-                      </span>
+
+                    <div className="rounded-xl border border-dashed border-secondary bg-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-xs">
+                        <p className="font-semibold text-primary">
+                          Payment Screenshot{" "}
+                          {settings.payment.requirePaymentScreenshot
+                            ? "(Required for Verification)"
+                            : "(Optional)"}
+                        </p>
+                        <p className="text-[11px] text-muted">
+                          Attach UPI payment screenshot for manual seller verification.
+                        </p>
+                      </div>
+                      {paymentScreenshot ? (
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={paymentScreenshot}
+                            alt="Payment screenshot preview"
+                            className="h-10 w-10 rounded-lg object-cover border border-secondary"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setPaymentScreenshot(null)}
+                            className="rounded-lg p-1.5 text-muted hover:text-accent"
+                            aria-label="Remove payment screenshot"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="inline-flex items-center gap-1.5 rounded-xl border border-secondary bg-background px-3 py-2 text-xs font-semibold cursor-pointer hover:border-primary">
+                          <ImagePlus className="w-3.5 h-3.5 text-accent" />
+                          Upload Screenshot
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              const reader = new FileReader();
+                              reader.onload = () =>
+                                setPaymentScreenshot(String(reader.result));
+                              reader.readAsDataURL(f);
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
                   </div>
                 )}
               </div>
+              )}
 
               <label
                 className={`flex items-center justify-between rounded-xl p-4 border cursor-pointer transition-colors ${
@@ -456,6 +534,7 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
+              {settings.shipping.codEnabled && (
               <label
                 className={`flex items-center justify-between rounded-xl p-4 border cursor-pointer transition-colors ${
                   paymentMethod === "cod"
@@ -476,10 +555,13 @@ export default function CheckoutPage() {
                     <p className="text-sm font-semibold text-primary">
                       Cash on Delivery (COD)
                     </p>
-                    <p className="text-xs text-muted">+₹49 handling fee · Pay at doorstep</p>
+                    <p className="text-xs text-muted">
+                      +{formatINR(settings.shipping.codFee)} handling fee · Pay at doorstep
+                    </p>
                   </div>
                 </div>
               </label>
+              )}
             </div>
           </div>
 

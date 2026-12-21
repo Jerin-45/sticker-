@@ -275,7 +275,179 @@ export interface CustomerSummary {
   joinedAt: string;
 }
 
+export interface SocialPlatformSetting {
+  url: string;
+  enabled: boolean;
+}
+
+export interface OtherSocialLink {
+  id: string;
+  label: string;
+  url: string;
+  enabled: boolean;
+}
+
+export interface CustomPosterSizeConfig {
+  id: "A5" | "A4" | "A3" | "A2";
+  label: string;
+  widthMm: number;
+  heightMm: number;
+  price: number;
+  note: string;
+  enabled: boolean;
+}
+
+export interface CustomStickerSizeConfig {
+  id: "2x2" | "3x3" | "4x4" | "custom";
+  label: string;
+  widthIn: number;
+  heightIn: number;
+  baseUnitPrice: number;
+  note: string;
+  enabled: boolean;
+}
+
+export interface CustomFrameOptionConfig {
+  id: string;
+  label: string;
+  surcharge: number;
+  enabled: boolean;
+}
+
+export interface NotificationChannelPreference {
+  customer: boolean;
+  seller: boolean;
+}
+
+export type NotificationEventKey =
+  | "newOrder"
+  | "newCustomRequest"
+  | "customRequestApproved"
+  | "customRequestRejected"
+  | "paymentSubmitted"
+  | "paymentConfirmed"
+  | "orderShipped"
+  | "orderDelivered";
+
+export interface StoreSettingsGeneral {
+  storeName: string;
+  tagline: string;
+  ownerName: string;
+  businessAddress: string;
+  city: string;
+  district: string;
+  state: string;
+  pinCode: string;
+  gstin?: string;
+  logoUrl?: string;
+  faviconUrl?: string;
+}
+
+export interface StoreSettingsContact {
+  primaryPhone: string;
+  alternativePhone?: string;
+  whatsappNumber: string;
+  supportEmail: string;
+  orderNotificationEmail: string;
+  sellerWhatsAppNumber: string;
+  operatingHours: string;
+  googleMapsUrl?: string;
+}
+
+export interface StoreSettingsSocial {
+  instagram: SocialPlatformSetting;
+  facebook: SocialPlatformSetting;
+  youtube: SocialPlatformSetting;
+  otherLinks: OtherSocialLink[];
+}
+
+export interface StoreSettingsShipping {
+  standardShippingFee: number;
+  freeShippingEnabled: boolean;
+  freeShippingThreshold: number;
+  codEnabled: boolean;
+  codFee: number;
+  estimatedDeliveryMinDays: number;
+  estimatedDeliveryMaxDays: number;
+  orderProcessingTime: string;
+  deliveryLocations: string;
+  shippingInstructions: string;
+}
+
+export interface StoreSettingsPayment {
+  upiEnabled: boolean;
+  upiId: string;
+  accountHolderName: string;
+  gpayQrUrl?: string;
+  paymentInstructions: string;
+  requirePaymentScreenshot: boolean;
+  manualVerificationRequired: boolean;
+  isDemoPayment: boolean;
+}
+
+export interface StoreSettingsStorefront {
+  announcementEnabled: boolean;
+  announcementText: string;
+  promotionalMessage: string;
+  promoCouponCode: string;
+  heroBannerImageUrl: string;
+  heroHeading: string;
+  heroDescription: string;
+  featuredCollectionTitle: string;
+  featuredCollectionCategory: string;
+  instagramSectionEnabled: boolean;
+  whatsappButtonEnabled: boolean;
+  footerCopyrightText: string;
+  maintenanceMode: boolean;
+  bundleOfferEnabled: boolean;
+  bundleOfferMinQty: number;
+  bundleOfferDiscountPercent: number;
+}
+
+export interface StoreSettingsCustomPrinting {
+  posterSizes: CustomPosterSizeConfig[];
+  stickerSizes: CustomStickerSizeConfig[];
+  allowPortrait: boolean;
+  allowLandscape: boolean;
+  paperMaterials: string[];
+  enableMatteFinish: boolean;
+  enableGlossyFinish: boolean;
+  matteSurcharge: number;
+  glossySurcharge: number;
+  frameOptions: CustomFrameOptionConfig[];
+  minOrderQuantityPoster: number;
+  minOrderQuantitySticker: number;
+  maxUploadSizeMb: number;
+  recommendedPrintDpi: number;
+  minAcceptedPrintDpi: number;
+  requireCustomApproval: boolean;
+}
+
+export interface StoreSettingsNotifications {
+  whatsappCloudApiConfigured: boolean;
+  events: Record<NotificationEventKey, NotificationChannelPreference>;
+}
+
+export interface StoreSettingsPolicies {
+  isDraftPlaceholder: boolean;
+  privacyPolicy: string;
+  termsAndConditions: string;
+  shippingPolicy: string;
+  refundAndCancellationPolicy: string;
+  customProductReturnPolicy: string;
+}
+
+export interface StoreSettingsSecurity {
+  adminName: string;
+  adminEmail: string;
+  roleLabel: string;
+  sessionTimeoutMinutes: number;
+  lastPasswordChangedAt: string;
+  staffAccountsEnabled: boolean;
+}
+
 export interface StoreSettings {
+  // Convenience top-level fields for backwards compatibility
   storeName: string;
   tagline: string;
   instagramUrl: string;
@@ -288,6 +460,44 @@ export interface StoreSettings {
   bundleOfferEnabled: boolean;
   bundleOfferMinQty: number;
   bundleOfferDiscountPercent: number;
+
+  // Structured modules
+  general: StoreSettingsGeneral;
+  contact: StoreSettingsContact;
+  social: StoreSettingsSocial;
+  shipping: StoreSettingsShipping;
+  payment: StoreSettingsPayment;
+  storefront: StoreSettingsStorefront;
+  customPrinting: StoreSettingsCustomPrinting;
+  notifications: StoreSettingsNotifications;
+  policies: StoreSettingsPolicies;
+  security: StoreSettingsSecurity;
+  updatedAt?: string;
+}
+
+export interface PublicStoreSettings {
+  storeName: string;
+  tagline: string;
+  instagramUrl: string;
+  supportEmail: string;
+  supportPhone: string;
+  freeShippingThreshold: number;
+  standardShippingFee: number;
+  codFee: number;
+  announcementText: string;
+  bundleOfferEnabled: boolean;
+  bundleOfferMinQty: number;
+  bundleOfferDiscountPercent: number;
+
+  general: Omit<StoreSettingsGeneral, "ownerName">;
+  contact: Omit<StoreSettingsContact, "orderNotificationEmail" | "sellerWhatsAppNumber">;
+  social: StoreSettingsSocial;
+  shipping: StoreSettingsShipping;
+  payment: Omit<StoreSettingsPayment, "manualVerificationRequired">;
+  storefront: StoreSettingsStorefront;
+  customPrinting: StoreSettingsCustomPrinting;
+  policies: StoreSettingsPolicies;
+  updatedAt?: string;
 }
 
 export interface CartTotals {

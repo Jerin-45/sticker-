@@ -62,6 +62,7 @@ export function ProductCard({
           <img
             src={product.images[0]}
             alt={product.title}
+            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
 
@@ -84,7 +85,7 @@ export function ProductCard({
               showToast(wishlisted ? "Removed from wishlist" : "Saved to wishlist", "info");
             }}
             aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-            className={`absolute top-3 right-3 h-8 w-8 rounded-full flex items-center justify-center border transition-colors ${
+            className={`absolute top-3 right-3 h-10 w-10 sm:h-9 sm:w-9 rounded-full flex items-center justify-center border transition-colors ${
               wishlisted
                 ? "bg-accent border-accent text-white"
                 : "bg-surface/95 border-secondary text-primary hover:bg-primary hover:text-surface"

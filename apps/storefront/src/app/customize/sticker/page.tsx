@@ -28,6 +28,7 @@ import {
   type CustomRequest,
 } from "@genz/shared";
 import { useToast } from "@/components/ToastProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { Badge, Button, buttonClasses, Input, Textarea } from "@/components/ui";
 import {
   PrintUploadControl,
@@ -56,6 +57,13 @@ const SAMPLE_STICKER_PRESET = {
 
 export default function CustomizeStickerPage() {
   const { showToast } = useToast();
+  const settings = useStoreSettings();
+  const cp = settings.customPrinting;
+  const minPrintDpi = cp.minAcceptedPrintDpi || MIN_PRINT_DPI;
+  const enabledStickerSizes = useMemo(() => {
+    const active = cp.stickerSizes.filter((s) => s.enabled);
+    return active.length > 0 ? active : cp.stickerSizes;
+  }, [cp.stickerSizes]);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // 1. Sticker Configuration
@@ -179,9 +187,9 @@ export default function CustomizeStickerPage() {
       physicalDimsIn.widthIn,
       physicalDimsIn.heightIn
     );
-    const quality = evaluatePrintQuality(effectiveDpi, MIN_PRINT_DPI);
+    const quality = evaluatePrintQuality(effectiveDpi, minPrintDpi);
     return { dpiX, dpiY, effectiveDpi, ...quality };
-  }, [croppedAreaPixels, naturalDims, physicalDimsIn]);
+  }, [croppedAreaPixels, naturalDims, physicalDimsIn, minPrintDpi]);
 
   // Real-time preview canvas preserving PNG transparency
   useEffect(() => {
@@ -382,10 +390,10 @@ export default function CustomizeStickerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 lg:py-14 space-y-10">
+    <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 lg:px-10 py-6 sm:py-10 lg:py-14 pb-24 sm:pb-14 space-y-6 sm:space-y-10">
       {/* Header */}
-      <div className="border-b border-secondary pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
+      <div className="border-b border-secondary pb-6 sm:pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
+        <div className="space-y-2 min-w-0">
           <Link
             href="/customize"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-primary"
@@ -409,7 +417,7 @@ export default function CustomizeStickerPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-secondary bg-surface px-5 py-3.5 text-right shrink-0">
+        <div className="rounded-2xl border border-secondary bg-surface px-4 sm:px-5 py-3 sm:py-3.5 text-left md:text-right shrink-0 w-full md:w-auto">
           <p className="text-xs text-muted">
             Estimated Quote ({quantity} pcs · {formatINR(pricing.unitPrice)}/ea)
           </p>
@@ -419,10 +427,10 @@ export default function CustomizeStickerPage() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         {/* LEFT: UPLOAD, CROPPER WITH BLEED/SAFE AREA & TRANSPARENT PREVIEW */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 space-y-5 shadow-subtle">
+        <div className="lg:col-span-7 min-w-0 w-full max-w-full space-y-6">
+          <div className="w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-subtle">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display font-bold text-lg text-primary">
@@ -456,7 +464,7 @@ export default function CustomizeStickerPage() {
 
             {originalImageUrl && (
               <>
-                <div className="relative h-[360px] sm:h-[420px] w-full rounded-2xl overflow-hidden bg-primary">
+                <div className="relative h-[260px] min-[375px]:h-[320px] sm:h-[410px] w-full max-w-full rounded-2xl overflow-hidden bg-primary touch-none">
                   <Cropper
                     image={originalImageUrl}
                     crop={crop}
@@ -551,7 +559,7 @@ export default function CustomizeStickerPage() {
 
           {/* Real-Time Transparent-Aware Sticker Preview */}
           {originalImageUrl && (
-            <div className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 space-y-4 shadow-subtle">
+            <div className="w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-4 shadow-subtle">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display font-bold text-lg text-primary">
@@ -570,7 +578,7 @@ export default function CustomizeStickerPage() {
               </div>
 
               <div
-                className="rounded-2xl p-8 flex items-center justify-center border border-secondary"
+                className="rounded-2xl p-4 sm:p-8 flex items-center justify-center border border-secondary overflow-hidden"
                 style={{
                   backgroundImage:
                     "linear-gradient(45deg, #ECEAE4 25%, transparent 25%), linear-gradient(-45deg, #ECEAE4 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ECEAE4 75%), linear-gradient(-45deg, transparent 75%, #ECEAE4 75%)",
@@ -608,10 +616,10 @@ export default function CustomizeStickerPage() {
         <form
           onSubmit={handleSubmitForApproval}
           noValidate
-          className="lg:col-span-5 rounded-2xl border border-secondary bg-surface p-6 space-y-6 shadow-subtle"
+          className="lg:col-span-5 min-w-0 w-full max-w-full rounded-2xl border border-secondary bg-surface p-4 sm:p-6 space-y-5 sm:space-y-6 shadow-subtle"
         >
           {/* Shape */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               1. Sticker Shape
             </label>
@@ -629,14 +637,14 @@ export default function CustomizeStickerPage() {
                     type="button"
                     key={sh.id}
                     onClick={() => setShape(sh.id)}
-                    className={`rounded-xl py-3 px-2 border flex flex-col items-center gap-1.5 text-xs font-semibold transition-colors ${
+                    className={`w-full min-w-0 min-h-[44px] rounded-xl py-3 px-1.5 sm:px-2 border flex flex-col items-center gap-1.5 text-[11px] sm:text-xs font-semibold transition-colors ${
                       active
                         ? "border-primary bg-primary text-surface"
                         : "border-secondary bg-background text-primary hover:border-primary/40"
                     }`}
                   >
                     <sh.icon className={`w-4 h-4 ${active ? "text-accent" : "text-primary"}`} />
-                    {sh.label}
+                    <span className="truncate max-w-full">{sh.label}</span>
                   </button>
                 );
               })}
@@ -644,26 +652,26 @@ export default function CustomizeStickerPage() {
           </div>
 
           {/* Dimensions */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               2. Dimensions
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              {STICKER_PRINT_SIZES.map((s) => {
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
+              {enabledStickerSizes.map((s) => {
                 const active = sizeId === s.id;
                 return (
                   <button
                     type="button"
                     key={s.id}
                     onClick={() => setSizeId(s.id)}
-                    className={`rounded-xl p-3 border text-left transition-colors ${
+                    className={`w-full min-w-0 min-h-[44px] rounded-xl p-3 border text-left transition-colors ${
                       active
                         ? "border-primary bg-primary text-surface"
                         : "border-secondary bg-background hover:border-primary/40"
                     }`}
                   >
                     <p className="text-xs font-bold">{s.label}</p>
-                    <p className={`text-[11px] mt-0.5 ${active ? "text-surface/75" : "text-muted"}`}>
+                    <p className={`text-[11px] mt-0.5 break-words ${active ? "text-surface/75" : "text-muted"}`}>
                       {s.note}
                     </p>
                   </button>
@@ -696,11 +704,11 @@ export default function CustomizeStickerPage() {
           </div>
 
           {/* Finish */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               3. Vinyl Finish
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
               {(
                 [
                   { id: "matte", label: "Matte Vinyl", note: "Smooth non-glare" },
@@ -711,7 +719,7 @@ export default function CustomizeStickerPage() {
                   type="button"
                   key={f.id}
                   onClick={() => setFinish(f.id)}
-                  className={`rounded-xl p-3 border text-left transition-colors ${
+                  className={`w-full min-w-0 min-h-[44px] rounded-xl p-3 border text-left transition-colors ${
                     finish === f.id
                       ? "border-accent bg-accent text-white"
                       : "border-secondary bg-background text-primary hover:border-primary/40"
@@ -727,11 +735,11 @@ export default function CustomizeStickerPage() {
           </div>
 
           {/* Quantity */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 min-w-0">
             <label className="block text-xs font-semibold uppercase tracking-wider text-primary">
               4. Quantity {pricing.discountPercent > 0 && `(Save ${pricing.discountPercent}%)`}
             </label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2">
               {[5, 10, 25, 50].map((q) => (
                 <button
                   type="button"

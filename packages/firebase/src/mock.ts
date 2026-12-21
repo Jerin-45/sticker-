@@ -13,6 +13,8 @@ import {
   generatePaymentToken,
   generateRequestNumber,
   slugify,
+  syncTopLevelStoreSettings,
+  toPublicStoreSettings,
   type Category,
   type ContactInquiry,
   type Coupon,
@@ -489,15 +491,82 @@ export function createMockServices(): GenzServices {
     },
     settings: {
       async getSettings() {
-        return { ...loadDb().settings };
+        if (typeof window !== "undefined") {
+          try {
+            const apiBase = window.location.pathname.startsWith("/admin") ? "/admin" : "";
+            const res = await fetch(`${apiBase}/api/settings`, { cache: "no-store" });
+            if (res.ok) {
+              const data = (await res.json()) as { settings?: StoreSettings };
+              if (data.settings) {
+                const db = loadDb();
+                db.settings = syncTopLevelStoreSettings({
+                  ...structuredClone(DEMO_SETTINGS),
+                  ...data.settings,
+                });
+                persistDb(db);
+                return db.settings;
+              }
+            }
+          } catch {
+            // fallback to local mock DB if API route is unavailable
+          }
+        }
+        return syncTopLevelStoreSettings({
+          ...structuredClone(DEMO_SETTINGS),
+          ...loadDb().settings,
+        });
+      },
+      async getPublicSettings() {
+        if (typeof window !== "undefined") {
+          try {
+            const res = await fetch("/api/settings/public", { cache: "no-store" });
+            if (res.ok) {
+              const data = (await res.json()) as { settings?: ReturnType<typeof toPublicStoreSettings> };
+              if (data.settings) return data.settings;
+            }
+          } catch {
+            // fallback
+          }
+        }
+        return toPublicStoreSettings(loadDb().settings);
       },
       async updateSettings(patch) {
         const db = loadDb();
-        db.settings = { ...db.settings, ...patch };
+        const merged = syncTopLevelStoreSettings({
+          ...structuredClone(DEMO_SETTINGS),
+          ...db.settings,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        });
+        if (typeof window !== "undefined") {
+          const apiBase = window.location.pathname.startsWith("/admin") ? "/admin" : "";
+          const res = await fetch(`${apiBase}/api/settings`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(merged),
+          });
+          if (!res.ok) {
+            const err = (await res.json().catch(() => ({}))) as { error?: string };
+            throw new Error(err.error || "Failed to save settings");
+          }
+          const data = (await res.json()) as { settings: StoreSettings };
+          db.settings = data.settings;
+          persistDb(db);
+          return data.settings;
+        }
+        db.settings = merged;
         persistDb(db);
-        return { ...db.settings };
+        return merged;
       },
       async resetDemoData() {
+        if (typeof window !== "undefined") {
+          try {
+            const apiBase = window.location.pathname.startsWith("/admin") ? "/admin" : "";
+            await fetch(`${apiBase}/api/settings/reset`, { method: "POST" });
+          } catch {
+            // ignore if endpoint unavailable on storefront
+          }
+        }
         const fresh = createInitialDb();
         persistDb(fresh);
       },

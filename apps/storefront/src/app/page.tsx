@@ -120,7 +120,7 @@ export default function HomePage() {
       {/* 3 & 4. PREMIUM ANIMATED HERO SECTION WITH POSTER COLLAGE & CTAs */}
       <section className="bg-background border-b border-secondary overflow-hidden">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-12 lg:py-20 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 min-w-0 space-y-6">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -187,13 +187,13 @@ export default function HomePage() {
           </div>
 
           {/* Animated Editorial Poster Collage */}
-          <div className="lg:col-span-6 relative">
+          <div className="lg:col-span-6 min-w-0 relative">
             <div className="grid grid-cols-12 gap-3 sm:gap-4 items-center">
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.08 }}
-                className="col-span-7 rounded-2xl border border-secondary bg-surface p-2.5 shadow-elevated"
+                className="col-span-7 min-w-0 rounded-2xl border border-secondary bg-surface p-2.5 shadow-elevated"
               >
                 <img
                   src="/images/hero-wall.svg"
@@ -202,7 +202,7 @@ export default function HomePage() {
                 />
               </motion.div>
 
-              <div className="col-span-5 space-y-3 sm:space-y-4">
+              <div className="col-span-5 min-w-0 space-y-3 sm:space-y-4">
                 <motion.div
                   initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -349,7 +349,7 @@ export default function HomePage() {
       {/* 9. CUSTOMIZE YOUR OWN POSTER */}
       <section className="bg-surface border-b border-secondary">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
-          <Reveal className="lg:col-span-6 space-y-5">
+          <Reveal className="lg:col-span-6 min-w-0 space-y-5">
             <Badge variant="accent">
               <Sparkles className="w-3 h-3" /> Custom Poster Studio
             </Badge>
@@ -381,7 +381,7 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.08} className="lg:col-span-6">
+          <Reveal delay={0.08} className="lg:col-span-6 min-w-0">
             <div className="rounded-2xl border border-secondary bg-background p-3 shadow-card">
               <img
                 src="/images/poster-custom-studio.svg"
@@ -397,7 +397,7 @@ export default function HomePage() {
       {/* 10. CUSTOMIZE YOUR OWN STICKER */}
       <section className="bg-background border-b border-secondary">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-16 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
-          <Reveal className="lg:col-span-6 order-2 lg:order-1">
+          <Reveal className="lg:col-span-6 min-w-0 order-2 lg:order-1">
             <div className="rounded-2xl border border-secondary bg-surface p-3 shadow-card grid grid-cols-2 gap-3">
               <img
                 src="/images/stickers-pack.svg"
@@ -414,7 +414,7 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.08} className="lg:col-span-6 order-1 lg:order-2 space-y-5">
+          <Reveal delay={0.08} className="lg:col-span-6 min-w-0 order-1 lg:order-2 space-y-5">
             <Badge variant="dark">
               <Sticker className="w-3 h-3" /> Custom Sticker Studio
             </Badge>

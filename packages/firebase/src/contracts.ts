@@ -8,6 +8,7 @@ import type {
   OrderStatus,
   Product,
   ProductType,
+  PublicStoreSettings,
   Review,
   StoreSettings,
   UserProfile,
@@ -95,6 +96,7 @@ export interface CustomerService {
 
 export interface SettingsService {
   getSettings(): Promise<StoreSettings>;
+  getPublicSettings(): Promise<PublicStoreSettings>;
   updateSettings(patch: Partial<StoreSettings>): Promise<StoreSettings>;
   resetDemoData(): Promise<void>;
 }

@@ -189,3 +189,251 @@ export const reviewInputSchema = z.object({
   title: z.string().trim().min(2, "Add a headline").max(80),
   comment: z.string().trim().min(6, "Share a quick thought").max(600),
 });
+
+const isValidPhone = (val: string): boolean => {
+  const cleaned = val.replace(/[\s()-]/g, "");
+  return /^(\+?[1-9]\d{1,3})?[6-9]\d{9}$/.test(cleaned) || /^\+\d{8,15}$/.test(cleaned);
+};
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const u = new URL(val);
+        return u.protocol === "http:" || u.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Enter a valid URL starting with https:// or http://" }
+  );
+
+export const storeSettingsSchema = z.object({
+  storeName: z.string().trim().min(2, "Store name is required").max(80),
+  tagline: z.string().trim().min(2).max(120),
+  instagramUrl: z.string().trim().optional().default(""),
+  supportEmail: z.string().trim().email("Enter a valid support email"),
+  supportPhone: z.string().trim().min(10).max(20),
+  freeShippingThreshold: z.number().min(0),
+  standardShippingFee: z.number().min(0),
+  codFee: z.number().min(0),
+  announcementText: z.string().trim().max(300),
+  bundleOfferEnabled: z.boolean(),
+  bundleOfferMinQty: z.number().int().min(1).max(20),
+  bundleOfferDiscountPercent: z.number().min(0).max(80),
+
+  general: z.object({
+    storeName: z.string().trim().min(2, "Store name is required").max(80),
+    tagline: z.string().trim().min(2, "Business tagline is required").max(120),
+    ownerName: z.string().trim().min(2, "Business owner name is required").max(80),
+    businessAddress: z.string().trim().min(4, "Business address is required").max(220),
+    city: z.string().trim().min(2, "City is required").max(60),
+    district: z.string().trim().min(2, "District is required").max(60),
+    state: z.string().trim().min(2, "State is required").max(60),
+    pinCode: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"),
+    gstin: z
+      .string()
+      .trim()
+      .refine(
+        (v) => !v || /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(v.toUpperCase()),
+        { message: "Enter a valid 15-character GSTIN or leave blank" }
+      )
+      .optional()
+      .or(z.literal("")),
+    logoUrl: z.string().optional().or(z.literal("")),
+    faviconUrl: z.string().optional().or(z.literal("")),
+  }),
+
+  contact: z.object({
+    primaryPhone: z
+      .string()
+      .trim()
+      .refine(isValidPhone, "Enter a valid Indian or international phone number"),
+    alternativePhone: z
+      .string()
+      .trim()
+      .refine((v) => !v || isValidPhone(v), {
+        message: "Enter a valid alternative phone number",
+      })
+      .optional()
+      .or(z.literal("")),
+    whatsappNumber: z
+      .string()
+      .trim()
+      .refine(isValidPhone, "Enter a valid WhatsApp number"),
+    supportEmail: z.string().trim().email("Enter a valid customer support email"),
+    orderNotificationEmail: z.string().trim().email("Enter a valid order notification email"),
+    sellerWhatsAppNumber: z
+      .string()
+      .trim()
+      .refine(isValidPhone, "Enter a valid seller WhatsApp number"),
+    operatingHours: z.string().trim().min(3, "Operating hours are required").max(120),
+    googleMapsUrl: optionalUrlSchema.optional().or(z.literal("")),
+  }),
+
+  social: z.object({
+    instagram: z.object({
+      url: optionalUrlSchema,
+      enabled: z.boolean(),
+    }),
+    facebook: z.object({
+      url: optionalUrlSchema,
+      enabled: z.boolean(),
+    }),
+    youtube: z.object({
+      url: optionalUrlSchema,
+      enabled: z.boolean(),
+    }),
+    otherLinks: z.array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().trim().min(1, "Label is required").max(40),
+        url: optionalUrlSchema,
+        enabled: z.boolean(),
+      })
+    ),
+  }),
+
+  shipping: z
+    .object({
+      standardShippingFee: z.number().min(0, "Shipping fee cannot be negative"),
+      freeShippingEnabled: z.boolean(),
+      freeShippingThreshold: z.number().min(0, "Threshold cannot be negative"),
+      codEnabled: z.boolean(),
+      codFee: z.number().min(0, "COD fee cannot be negative"),
+      estimatedDeliveryMinDays: z.number().int().min(1).max(30),
+      estimatedDeliveryMaxDays: z.number().int().min(1).max(60),
+      orderProcessingTime: z.string().trim().min(2).max(100),
+      deliveryLocations: z.string().trim().min(2).max(160),
+      shippingInstructions: z.string().trim().max(400),
+    })
+    .refine((s) => s.estimatedDeliveryMaxDays >= s.estimatedDeliveryMinDays, {
+      message: "Max delivery days must be greater than or equal to min delivery days",
+      path: ["estimatedDeliveryMaxDays"],
+    }),
+
+  payment: z.object({
+    upiEnabled: z.boolean(),
+    upiId: z.string().trim().min(3, "Enter a valid UPI ID").max(80),
+    accountHolderName: z.string().trim().min(2, "Account holder name is required").max(100),
+    gpayQrUrl: z.string().optional().or(z.literal("")),
+    paymentInstructions: z.string().trim().max(400),
+    requirePaymentScreenshot: z.boolean(),
+    manualVerificationRequired: z.boolean(),
+    isDemoPayment: z.boolean(),
+  }),
+
+  storefront: z.object({
+    announcementEnabled: z.boolean(),
+    announcementText: z.string().trim().max(300),
+    promotionalMessage: z.string().trim().max(200),
+    promoCouponCode: z.string().trim().max(30),
+    heroBannerImageUrl: z.string().trim().min(1, "Hero banner image is required"),
+    heroHeading: z.string().trim().min(3, "Hero heading is required").max(140),
+    heroDescription: z.string().trim().min(10, "Hero description is required").max(320),
+    featuredCollectionTitle: z.string().trim().min(2).max(80),
+    featuredCollectionCategory: z.string().trim().min(1).max(60),
+    instagramSectionEnabled: z.boolean(),
+    whatsappButtonEnabled: z.boolean(),
+    footerCopyrightText: z.string().trim().min(4).max(160),
+    maintenanceMode: z.boolean(),
+    bundleOfferEnabled: z.boolean(),
+    bundleOfferMinQty: z.number().int().min(1).max(20),
+    bundleOfferDiscountPercent: z.number().min(0).max(80),
+  }),
+
+  customPrinting: z
+    .object({
+      posterSizes: z.array(
+        z.object({
+          id: z.enum(["A5", "A4", "A3", "A2"]),
+          label: z.string().trim().min(1),
+          widthMm: z.number().positive(),
+          heightMm: z.number().positive(),
+          price: z.number().min(1),
+          note: z.string().trim().max(120),
+          enabled: z.boolean(),
+        })
+      ),
+      stickerSizes: z.array(
+        z.object({
+          id: z.enum(["2x2", "3x3", "4x4", "custom"]),
+          label: z.string().trim().min(1),
+          widthIn: z.number().positive(),
+          heightIn: z.number().positive(),
+          baseUnitPrice: z.number().min(1),
+          note: z.string().trim().max(120),
+          enabled: z.boolean(),
+        })
+      ),
+      allowPortrait: z.boolean(),
+      allowLandscape: z.boolean(),
+      paperMaterials: z.array(z.string().trim().min(1)),
+      enableMatteFinish: z.boolean(),
+      enableGlossyFinish: z.boolean(),
+      matteSurcharge: z.number().min(0),
+      glossySurcharge: z.number().min(0),
+      frameOptions: z.array(
+        z.object({
+          id: z.string().min(1),
+          label: z.string().trim().min(1),
+          surcharge: z.number().min(0),
+          enabled: z.boolean(),
+        })
+      ),
+      minOrderQuantityPoster: z.number().int().min(1).max(50),
+      minOrderQuantitySticker: z.number().int().min(1).max(200),
+      maxUploadSizeMb: z.number().int().min(1).max(100),
+      recommendedPrintDpi: z.number().int().min(150).max(600),
+      minAcceptedPrintDpi: z.number().int().min(72).max(300),
+      requireCustomApproval: z.boolean(),
+    })
+    .refine((c) => c.recommendedPrintDpi >= c.minAcceptedPrintDpi, {
+      message: "Recommended DPI must be greater than or equal to minimum accepted DPI",
+      path: ["recommendedPrintDpi"],
+    })
+    .refine((c) => c.allowPortrait || c.allowLandscape, {
+      message: "At least one orientation (Portrait or Landscape) must be enabled",
+      path: ["allowPortrait"],
+    })
+    .refine((c) => c.enableMatteFinish || c.enableGlossyFinish, {
+      message: "At least one finish (Matte or Glossy) must be enabled",
+      path: ["enableMatteFinish"],
+    }),
+
+  notifications: z.object({
+    whatsappCloudApiConfigured: z.boolean(),
+    events: z.object({
+      newOrder: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      newCustomRequest: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      customRequestApproved: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      customRequestRejected: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      paymentSubmitted: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      paymentConfirmed: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      orderShipped: z.object({ customer: z.boolean(), seller: z.boolean() }),
+      orderDelivered: z.object({ customer: z.boolean(), seller: z.boolean() }),
+    }),
+  }),
+
+  policies: z.object({
+    isDraftPlaceholder: z.boolean(),
+    privacyPolicy: z.string().trim().min(10, "Privacy policy cannot be empty"),
+    termsAndConditions: z.string().trim().min(10, "Terms and conditions cannot be empty"),
+    shippingPolicy: z.string().trim().min(10, "Shipping policy cannot be empty"),
+    refundAndCancellationPolicy: z.string().trim().min(10, "Refund policy cannot be empty"),
+    customProductReturnPolicy: z.string().trim().min(10, "Custom return policy cannot be empty"),
+  }),
+
+  security: z.object({
+    adminName: z.string().trim().min(2).max(80),
+    adminEmail: z.string().trim().email(),
+    roleLabel: z.string().trim().min(2).max(60),
+    sessionTimeoutMinutes: z.number().int().min(15).max(1440),
+    lastPasswordChangedAt: z.string(),
+    staffAccountsEnabled: z.boolean(),
+  }),
+
+  updatedAt: z.string().optional(),
+});

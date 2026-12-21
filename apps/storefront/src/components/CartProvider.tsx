@@ -9,6 +9,7 @@ import {
   type Coupon,
   type PaymentMethod,
 } from "@genz/shared";
+import { useStoreSettings } from "./SettingsProvider";
 
 const CART_KEY = "genz_posters_cart_v1";
 const WISHLIST_KEY = "genz_posters_wishlist_v1";
@@ -36,6 +37,7 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const settings = useStoreSettings();
   const [items, setItems] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [coupon, setCoupon] = useState<Coupon | null>(null);
@@ -73,12 +75,35 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [wishlist, hydrated]);
 
-  const totals = useMemo(() => calculateCartTotals(items, { coupon }), [items, coupon]);
+  const totals = useMemo(
+    () =>
+      calculateCartTotals(items, {
+        coupon,
+        freeShippingEnabled: settings.shipping.freeShippingEnabled,
+        freeShippingThreshold: settings.shipping.freeShippingThreshold,
+        standardShippingFee: settings.shipping.standardShippingFee,
+        codFeeAmount: settings.shipping.codFee,
+        bundleOfferEnabled: settings.storefront.bundleOfferEnabled,
+        bundleOfferMinQty: settings.storefront.bundleOfferMinQty,
+        bundleOfferDiscountPercent: settings.storefront.bundleOfferDiscountPercent,
+      }),
+    [items, coupon, settings]
+  );
 
   const getTotalsForPayment = useCallback(
     (paymentMethod: PaymentMethod) =>
-      calculateCartTotals(items, { coupon, paymentMethod }),
-    [items, coupon]
+      calculateCartTotals(items, {
+        coupon,
+        paymentMethod,
+        freeShippingEnabled: settings.shipping.freeShippingEnabled,
+        freeShippingThreshold: settings.shipping.freeShippingThreshold,
+        standardShippingFee: settings.shipping.standardShippingFee,
+        codFeeAmount: settings.shipping.codFee,
+        bundleOfferEnabled: settings.storefront.bundleOfferEnabled,
+        bundleOfferMinQty: settings.storefront.bundleOfferMinQty,
+        bundleOfferDiscountPercent: settings.storefront.bundleOfferDiscountPercent,
+      }),
+    [items, coupon, settings]
   );
 
   const addItem = useCallback((incoming: CartItem, openAfter = true) => {
