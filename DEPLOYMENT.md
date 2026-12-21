@@ -1,16 +1,14 @@
-# GENZ POSTERS — Single-Domain Vercel Services Deployment Guide
+# GENZ POSTERS — Single-App Vercel Deployment Guide
 
 ## Architecture Overview
 
-This monorepo deploys **both** Next.js applications under **one Vercel project** and **one public domain** using the current Vercel `services` configuration in [`vercel.json`](./vercel.json):
+This project is a **standard single Next.js App Router application** deployed under **one Vercel project** and **one public domain**:
 
-- **Storefront (`apps/storefront`)**: Served at `/` and all public routes (`/posters`, `/stickers`, `/customize/*`, `/cart`, `/checkout`, `/policies`, `/contact`, etc.).
-- **Admin Portal (`apps/admin`)**: Configured with `basePath: "/admin"` in [`apps/admin/next.config.ts`](./apps/admin/next.config.ts) and mounted at `/admin` (`/admin/login`, `/admin/settings`, `/admin/products`, `/admin/api/*`).
-
-### Top-Level Routing (`vercel.json`)
-- `/admin` → `admin` service (`/admin`)
-- `/admin/:path*` → `admin` service (`/admin/:path*`)
-- `/(.*)` → `storefront` service
+- **Customer Storefront (`src/app/(storefront)/...`)**: Served at `/`, `/posters`, `/stickers`, `/customize/*`, `/cart`, `/checkout`, `/policies`, `/contact`, `/track-order`.
+- **Protected Admin Portal (`src/app/(admin)/admin/...`)**: Served at `/admin`, `/admin/login`, `/admin/products`, `/admin/settings`, etc., protected by [`src/middleware.ts`](./src/middleware.ts).
+- **APIs (`src/app/api/...`)**:
+  - Public/Storefront: `/api/orders`, `/api/settings/public`
+  - Protected Admin: `/api/admin/auth/session`, `/api/admin/settings`, `/api/admin/settings/reset`
 
 ---
 
@@ -44,26 +42,10 @@ Set these in **Vercel Dashboard → Project → Settings → Environment Variabl
 
 ---
 
-## Deployment Steps
+## Deployment Steps (Standard Next.js on Vercel)
 
-### Option A: Git Integration (Recommended)
 1. Push your repository to GitHub (`git push origin main`).
-2. Open [Vercel Dashboard](https://vercel.com/new) and import the repository.
-3. Keep the **Root Directory** at `.` (monorepo root) so Vercel reads `vercel.json` and npm workspaces (`apps/*`, `packages/*`).
+2. Import the repository in [Vercel Dashboard](https://vercel.com/new).
+3. Leave **Framework Preset** as `Next.js`, **Root Directory** as `.`, and **Build/Install Commands** at their defaults (`npm install` and `next build`).
 4. Add the environment variables listed above.
 5. Click **Deploy**.
-
-### Option B: Vercel CLI
-1. Install Vercel CLI: `npm i -g vercel`
-2. Authenticate: `vercel login`
-3. Link project from repo root: `vercel link`
-4. Deploy preview: `vercel`
-5. Deploy production: `vercel --prod`
-
----
-
-## Remaining Production Blockers (Next Integration Phase)
-1. **Firebase Firestore & Admin SDK**: Replace local mock/ephemeral `/tmp` storage with Firestore collections and server-side transactions for orders, products, custom requests, and `StoreSettings`.
-2. **Firebase Authentication**: Replace `ADMIN_ACCESS_PASSWORD` with Firebase ID token verification + custom admin claims.
-3. **Cloudinary**: Configure `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for persistent product and private custom print image uploads.
-4. **WhatsApp Business Cloud API & Payment Gateway**: Connect `NEXT_PUBLIC_WHATSAPP_WEBHOOK_URL` and verified UPI/Razorpay webhooks.

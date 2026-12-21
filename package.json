@@ -1,28 +1,37 @@
 {
-  "name": "genz-posters-monorepo",
+  "name": "genz-posters",
   "version": "1.0.0",
   "private": true,
-  "description": "GENZ POSTERS - Premium Wall Posters, Stickers & Custom Print Studio monorepo",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "description": "GENZ POSTERS - Premium Wall Posters, Stickers & Custom Print Studio",
   "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "dev:storefront": "npm run dev --workspace=@genz/storefront",
-    "dev:admin": "npm run dev --workspace=@genz/admin",
-    "build": "npm run build --workspace=@genz/shared && npm run build --workspace=@genz/firebase && npm run build --workspace=@genz/storefront && npm run build --workspace=@genz/admin",
-    "build:packages": "npm run build --workspace=@genz/shared && npm run build --workspace=@genz/firebase",
-    "build:storefront": "npm run build --workspace=@genz/storefront",
-    "build:admin": "npm run build --workspace=@genz/admin",
-    "start:storefront": "npm run start --workspace=@genz/storefront",
-    "start:admin": "npm run start --workspace=@genz/admin",
-    "typecheck": "npm run typecheck --workspace=@genz/shared && npm run typecheck --workspace=@genz/firebase && npm run typecheck --workspace=@genz/storefront && npm run typecheck --workspace=@genz/admin",
-    "lint": "npm run lint --workspace=@genz/storefront && npm run lint --workspace=@genz/admin",
-    "clean": "node -e \"const fs=require('fs'); ['apps/storefront/.next','apps/admin/.next','packages/shared/dist','packages/firebase/dist'].forEach(p=>fs.rmSync(p,{recursive:true,force:true}))\""
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "clean": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "firebase": "^11.3.1",
+    "framer-motion": "^12.4.7",
+    "lucide-react": "^0.475.0",
+    "next": "^15.2.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-easy-crop": "^6.2.5",
+    "tailwind-merge": "^3.0.2",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.20.1",
+    "eslint-config-next": "^15.2.4",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3"
   },
   "engines": {
