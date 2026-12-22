@@ -14,7 +14,7 @@ export default function PostersPage() {
       <CatalogBrowser
         eyebrow="300 GSM Archival Matte"
         title="Shop Wall Posters"
-        subtitle="Explore 20 curated demo wall posters across Anime, Cars and Bikes, Movies, Music, Sports, Motivation, Gaming, and Aesthetic collections."
+        subtitle="Browse published posters alphabetically A–Z, or filter by category."
         lockedType="poster"
       />
     </Suspense>

@@ -3,11 +3,10 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart, Plus, Star } from "lucide-react";
-import { computeDiscountPercent, formatINR, type Product } from "@/lib/shared";
+import { Heart, Plus } from "lucide-react";
+import { formatINR, type Product } from "@/lib/shared";
 import { useCart } from "./CartProvider";
 import { useToast } from "./ToastProvider";
-import { Badge } from "./ui";
 
 export function ProductCard({
   product,
@@ -19,61 +18,56 @@ export function ProductCard({
   const { addItem, toggleWishlist, isWishlisted } = useCart();
   const { showToast } = useToast();
   const wishlisted = isWishlisted(product.id);
-  const defaultVariant = product.variants[1] ?? product.variants[0];
-  const discount = computeDiscountPercent(product.basePrice, product.compareAtPrice);
+  const selectedVariant = product.variants[1] ?? product.variants[0];
+  const displayPrice = selectedVariant?.price ?? product.offerPrice ?? product.basePrice;
+  const comparePrice = selectedVariant?.compareAtPrice;
+  const isOutOfStock = !product.inStock || (selectedVariant && selectedVariant.stock <= 0);
 
-  const handleQuickAdd = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!selectedVariant || isOutOfStock) return;
     addItem({
-      key: `${product.id}__${defaultVariant.id}`,
+      key: `${product.id}__${selectedVariant.id}`,
       productId: product.id,
-      variantId: defaultVariant.id,
+      variantId: selectedVariant.id,
       slug: product.slug,
       title: product.title,
       type: product.type,
-      variantLabel: defaultVariant.label,
-      selectedSize: defaultVariant.size,
-      selectedFinish: defaultVariant.finish ?? product.finish,
-      unitPrice: defaultVariant.price,
-      compareAtPrice: defaultVariant.compareAtPrice,
+      variantLabel: selectedVariant.label,
+      selectedSize: selectedVariant.size,
+      selectedFinish: selectedVariant.finish ?? product.finish,
+      unitPrice: selectedVariant.price,
+      compareAtPrice: selectedVariant.compareAtPrice,
       quantity: 1,
       image: product.images[0],
     });
-    showToast(`Added ${product.title} (${defaultVariant.size}) to bag`);
+    showToast(`Added ${product.title} (${selectedVariant.size}) to cart`);
   };
 
   return (
     <motion.article
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="group flex flex-col"
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="group flex flex-col h-full min-w-0"
     >
-      <Link href={`/product/${product.slug}`} className="block relative">
+      <Link href={`/product/${product.slug}`} className="flex flex-col flex-1 min-w-0">
         <div
           className={`relative overflow-hidden rounded-2xl border ${
             product.type === "sticker" ? "aspect-square" : "aspect-[3/4]"
           } ${
             dark
               ? "bg-[#1A1A1A] border-white/10 group-hover:border-white/25"
-              : "bg-surface border-secondary group-hover:border-primary/40 shadow-subtle group-hover:shadow-card"
+              : "bg-surface-subtle border-secondary group-hover:border-primary shadow-subtle group-hover:shadow-card"
           } transition-all duration-300`}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={product.images[0]}
             alt={product.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            className="h-full w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           />
-
-          {/* Top Badges */}
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            {product.isNewDrop && <Badge variant="dark">New</Badge>}
-            {product.bestseller && !product.isNewDrop && (
-              <Badge variant="outline">Bestseller</Badge>
-            )}
-            {discount > 0 && <Badge variant="accent">-{discount}%</Badge>}
-          </div>
 
           {/* Wishlist Button */}
           <button
@@ -84,8 +78,12 @@ export function ProductCard({
               toggleWishlist(product.id);
               showToast(wishlisted ? "Removed from wishlist" : "Saved to wishlist", "info");
             }}
-            aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-            className={`absolute top-3 right-3 h-10 w-10 sm:h-9 sm:w-9 rounded-full flex items-center justify-center border transition-colors ${
+            aria-label={
+              wishlisted
+                ? `Remove ${product.title} from wishlist`
+                : `Save ${product.title} to wishlist`
+            }
+            className={`absolute top-2.5 right-2.5 h-9 w-9 rounded-full flex items-center justify-center border transition-colors ${
               wishlisted
                 ? "bg-accent border-accent text-primary"
                 : "bg-surface/95 border-secondary text-primary hover:bg-primary hover:text-surface"
@@ -93,54 +91,46 @@ export function ProductCard({
           >
             <Heart className={`w-3.5 h-3.5 ${wishlisted ? "fill-current" : ""}`} />
           </button>
-
-          {/* Quick Add CTA */}
-          <button
-            type="button"
-            onClick={handleQuickAdd}
-            className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded-xl bg-accent text-primary py-2.5 text-xs font-semibold shadow-card opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-accent-hover transition-all duration-200"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Quick Add · {defaultVariant.size}
-          </button>
         </div>
 
-        <div className="pt-3.5 flex items-start justify-between gap-3 px-0.5">
-          <div className="min-w-0">
-            <p className={`text-[11px] font-medium mb-0.5 ${dark ? "text-white/55" : "text-muted"}`}>
-              {product.type === "wall_pack"
-                ? `Wall Pack · ${product.pieceCount ?? 6} pcs`
-                : product.type === "sticker"
-                ? `Vinyl Stickers · ${product.pieceCount ?? 8} pcs`
-                : "300 GSM Matte Poster"}
-            </p>
-            <h3
-              className={`font-display font-bold text-[15px] leading-snug truncate ${
-                dark ? "text-surface group-hover:text-primary" : "text-primary group-hover:text-primary"
-              } transition-colors`}
-            >
-              {product.title}
-            </h3>
-            <div
-              className={`mt-1 inline-flex items-center gap-1 text-xs ${
-                dark ? "text-white/60" : "text-muted"
-              }`}
-            >
-              <Star className="w-3.5 h-3.5 fill-accent text-primary" />
-              <span className="font-medium">{product.rating.toFixed(1)}</span>
-              <span>({product.reviewCount})</span>
+        <div className="pt-3 flex flex-col flex-1 justify-between gap-2.5 min-w-0">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <div className="min-w-0">
+              <h3
+                className={`font-display font-bold text-sm sm:text-[15px] leading-snug line-clamp-2 ${
+                  dark ? "text-surface" : "text-primary"
+                }`}
+              >
+                {product.title}
+              </h3>
+              {selectedVariant?.size && (
+                <p className={`text-[11px] mt-0.5 ${dark ? "text-white/60" : "text-muted"}`}>
+                  Size: {selectedVariant.size}
+                </p>
+              )}
+            </div>
+
+            <div className="text-right shrink-0">
+              <p className={`font-display font-bold text-sm sm:text-base ${dark ? "text-surface" : "text-primary"}`}>
+                {formatINR(displayPrice)}
+              </p>
+              {comparePrice && comparePrice > displayPrice && (
+                <p className={`text-[11px] line-through ${dark ? "text-white/40" : "text-muted/75"}`}>
+                  {formatINR(comparePrice)}
+                </p>
+              )}
             </div>
           </div>
-          <div className="text-right shrink-0">
-            <p className={`font-display font-bold text-sm ${dark ? "text-surface" : "text-primary"}`}>
-              {formatINR(product.basePrice)}
-            </p>
-            {product.compareAtPrice && product.compareAtPrice > product.basePrice && (
-              <p className={`text-xs line-through ${dark ? "text-white/40" : "text-muted/75"}`}>
-                {formatINR(product.compareAtPrice)}
-              </p>
-            )}
-          </div>
+
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleAddToCart}
+            className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent text-primary px-3 py-2 text-xs font-semibold hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+          </button>
         </div>
       </Link>
     </motion.article>

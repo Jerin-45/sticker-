@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FolderOpen,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { getServices } from "@/lib/firebase";
 import {
   DEMO_CATEGORIES,
@@ -11,17 +20,9 @@ import {
   type ProductType,
 } from "@/lib/shared";
 import { ProductCard } from "./ProductCard";
-import { Badge, Button, Input, ProductGridSkeleton, Select } from "./ui";
+import { Button, Input, ProductGridSkeleton, Select } from "./ui";
 
-const PRICE_RANGES = [
-  { id: "all", label: "All Prices", min: undefined, max: undefined },
-  { id: "under_120", label: "Under ₹120", min: 0, max: 119 },
-  { id: "120_180", label: "₹120 – ₹180", min: 120, max: 180 },
-  { id: "180_350", label: "₹180 – ₹350", min: 181, max: 350 },
-  { id: "350_plus", label: "₹350+", min: 351, max: undefined },
-] as const;
-
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 
 export interface CatalogBrowserProps {
   title: string;
@@ -50,12 +51,14 @@ export function CatalogBrowser({
 
   const [typeFilter, setTypeFilter] = useState<ProductType | "all">(initialType);
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory);
-  const [priceRangeId, setPriceRangeId] = useState<string>("all");
   const [search, setSearch] = useState<string>(initialSearch);
   const [sort, setSort] = useState<
-    "featured" | "trending" | "price_asc" | "price_desc" | "newest" | "rating"
-  >("featured");
+    "alpha_asc" | "alpha_desc" | "trending" | "price_asc" | "price_desc" | "newest"
+  >("alpha_asc");
   const [page, setPage] = useState(1);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTypeFilter(
@@ -76,6 +79,24 @@ export function CatalogBrowser({
     services.products.listCategories().then(setCategories).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!categoryOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCategoryOpen(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setCategoryOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [categoryOpen]);
+
   const filtered = useMemo(() => {
     let list = products.filter((p) => p.published && p.status === "active");
 
@@ -84,16 +105,6 @@ export function CatalogBrowser({
     }
     if (categoryFilter !== "all") {
       list = list.filter((p) => p.category === categoryFilter);
-    }
-
-    const range = PRICE_RANGES.find((r) => r.id === priceRangeId);
-    if (range) {
-      if (typeof range.min === "number") {
-        list = list.filter((p) => p.offerPrice >= range.min!);
-      }
-      if (typeof range.max === "number") {
-        list = list.filter((p) => p.offerPrice <= range.max!);
-      }
     }
 
     if (search.trim()) {
@@ -109,32 +120,39 @@ export function CatalogBrowser({
     }
 
     switch (sort) {
+      case "alpha_desc":
+        list.sort((a, b) => b.title.localeCompare(a.title));
+        break;
       case "price_asc":
-        list.sort((a, b) => a.offerPrice - b.offerPrice);
+        list.sort((a, b) => {
+          const pa = (a.variants[1] ?? a.variants[0])?.price ?? a.offerPrice;
+          const pb = (b.variants[1] ?? b.variants[0])?.price ?? b.offerPrice;
+          return pa - pb;
+        });
         break;
       case "price_desc":
-        list.sort((a, b) => b.offerPrice - a.offerPrice);
+        list.sort((a, b) => {
+          const pa = (a.variants[1] ?? a.variants[0])?.price ?? a.offerPrice;
+          const pb = (b.variants[1] ?? b.variants[0])?.price ?? b.offerPrice;
+          return pb - pa;
+        });
         break;
       case "newest":
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         break;
-      case "rating":
-        list.sort((a, b) => b.rating - a.rating);
-        break;
       case "trending":
         list.sort(
-          (a, b) => Number(b.trending) - Number(a.trending) || b.reviewCount - a.reviewCount
+          (a, b) =>
+            Number(b.trending) - Number(a.trending) || a.title.localeCompare(b.title)
         );
         break;
+      case "alpha_asc":
       default:
-        list.sort(
-          (a, b) =>
-            Number(b.featured) - Number(a.featured) ||
-            Number(b.trending) - Number(a.trending)
-        );
+        list.sort((a, b) => a.title.localeCompare(b.title));
+        break;
     }
     return list;
-  }, [products, typeFilter, categoryFilter, priceRangeId, search, sort]);
+  }, [products, typeFilter, categoryFilter, search, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -145,50 +163,161 @@ export function CatalogBrowser({
 
   const visibleCategories = useMemo(() => {
     if (lockedType === "poster") {
-      return categories.filter(
-        (c) => c.productType === "poster"
-      );
+      return categories.filter((c) => !c.productType || c.productType === "poster");
     }
     if (lockedType === "sticker") {
-      return categories.filter((c) => c.slug === "stickers");
+      return categories.filter((c) => c.productType === "sticker" || c.slug === "stickers");
     }
     return categories;
   }, [categories, lockedType]);
 
+  const activeCategoryLabel =
+    categoryFilter === "all"
+      ? lockedType === "poster"
+        ? "All Posters"
+        : "All Categories"
+      : visibleCategories.find((c) => c.slug === categoryFilter)?.name ?? categoryFilter;
+
+  const selectCategory = (slug: string) => {
+    setCategoryFilter(slug);
+    setPage(1);
+    setCategoryOpen(false);
+  };
+
   const clearFilters = () => {
     if (!lockedType) setTypeFilter("all");
     setCategoryFilter("all");
-    setPriceRangeId("all");
     setSearch("");
-    setSort("featured");
+    setSort("alpha_asc");
     setPage(1);
   };
 
   const hasFilters =
     (!lockedType && typeFilter !== "all") ||
     categoryFilter !== "all" ||
-    priceRangeId !== "all" ||
     search.trim() !== "";
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
       {/* Header */}
-      <div className="border-b border-secondary pb-8 mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-accent">
-              {eyebrow}
-            </span>
-            <Badge variant="muted">Demo Catalog · Sample Products &amp; Prices</Badge>
+      <div className="border-b border-secondary pb-6 mb-6 space-y-2">
+        <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">
+          {eyebrow}
+        </span>
+        <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-primary">
+          {title}
+        </h1>
+        <p className="text-sm text-muted max-w-xl">{subtitle}</p>
+      </div>
+
+      {/* Prominent Category Button + Search + Optional Sort */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-7">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Prominent Category Button & Desktop Dropdown */}
+          <div ref={dropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setCategoryOpen((o) => !o)}
+              aria-expanded={categoryOpen}
+              aria-haspopup="listbox"
+              className="inline-flex items-center gap-2.5 rounded-xl bg-accent text-primary px-4 py-2.5 min-h-[44px] text-sm font-semibold shadow-subtle hover:bg-accent-hover transition-colors"
+            >
+              <FolderOpen className="w-4 h-4 shrink-0" />
+              <span>Category: {activeCategoryLabel}</span>
+              <ChevronDown
+                className={`w-4 h-4 shrink-0 transition-transform ${
+                  categoryOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {/* Desktop Dropdown */}
+            {categoryOpen && (
+              <div
+                role="listbox"
+                aria-label="Select category"
+                className="hidden md:block absolute left-0 top-full mt-2 w-64 rounded-2xl border border-secondary bg-surface p-2 shadow-elevated z-40 max-h-80 overflow-y-auto"
+              >
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={categoryFilter === "all"}
+                  onClick={() => selectCategory("all")}
+                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    categoryFilter === "all"
+                      ? "bg-accent text-primary font-semibold"
+                      : "text-primary hover:bg-surface-subtle"
+                  }`}
+                >
+                  <span>{lockedType === "poster" ? "All Posters" : "All Categories"}</span>
+                  {categoryFilter === "all" && <Check className="w-4 h-4" />}
+                </button>
+                {visibleCategories.map((cat) => {
+                  const active = categoryFilter === cat.slug;
+                  return (
+                    <button
+                      type="button"
+                      role="option"
+                      key={cat.id}
+                      aria-selected={active}
+                      onClick={() => selectCategory(cat.slug)}
+                      className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-accent text-primary font-semibold"
+                          : "text-primary hover:bg-surface-subtle"
+                      }`}
+                    >
+                      <span className="truncate">{cat.name}</span>
+                      {active && <Check className="w-4 h-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <h1 className="font-display font-bold text-4xl sm:text-5xl text-primary">
-            {title}
-          </h1>
-          <p className="text-sm text-muted max-w-xl">{subtitle}</p>
+
+          {showTypeTabs && (
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { value: "all", label: "All" },
+                  { value: "poster", label: "Posters" },
+                  { value: "sticker", label: "Stickers" },
+                  { value: "wall_pack", label: "Combos" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  type="button"
+                  key={tab.value}
+                  onClick={() => {
+                    setTypeFilter(tab.value);
+                    setCategoryFilter("all");
+                    setPage(1);
+                  }}
+                  className={`rounded-xl px-3.5 py-2 min-h-[44px] text-xs font-semibold border transition-colors ${
+                    typeFilter === tab.value
+                      ? "bg-primary text-surface border-primary"
+                      : "bg-surface text-primary border-secondary hover:border-primary"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1 rounded-xl border border-secondary bg-surface px-3 py-2 min-h-[44px] text-xs font-semibold text-primary hover:border-primary"
+            >
+              <X className="w-3.5 h-3.5" /> Reset
+            </button>
+          )}
         </div>
 
-        {/* Search, Price & Sort */}
-        <div className="grid sm:grid-cols-3 gap-3 w-full lg:w-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full md:w-auto">
           <div className="sm:w-56">
             <Input
               value={search}
@@ -196,26 +325,10 @@ export function CatalogBrowser({
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search products..."
-              aria-label="Search products"
+              placeholder="Search posters..."
+              aria-label="Search posters"
               leftElement={<Search className="w-4 h-4" />}
             />
-          </div>
-          <div className="sm:w-44">
-            <Select
-              value={priceRangeId}
-              onChange={(e) => {
-                setPriceRangeId(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Filter by price"
-            >
-              {PRICE_RANGES.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </Select>
           </div>
           <div className="flex items-center gap-2 sm:w-48">
             <SlidersHorizontal className="w-4 h-4 text-muted shrink-0 hidden sm:block" />
@@ -227,120 +340,98 @@ export function CatalogBrowser({
               }}
               aria-label="Sort products"
             >
-              <option value="featured">Featured</option>
+              <option value="alpha_asc">Name: A to Z</option>
+              <option value="alpha_desc">Name: Z to A</option>
               <option value="trending">Trending</option>
-              <option value="newest">Newest Drops</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
+              <option value="newest">Newest Drops</option>
             </Select>
           </div>
         </div>
       </div>
 
-      {/* Type Tabs (when on unified /shop) */}
-      {showTypeTabs && (
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { value: "all", label: "All Drops" },
-                { value: "poster", label: "Posters" },
-                { value: "sticker", label: "Stickers" },
-                { value: "wall_pack", label: "Combo Packs" },
-              ] as const
-            ).map((tab) => (
+      <p className="text-xs font-medium text-muted mb-5">
+        {loading ? "Loading..." : `Showing ${filtered.length} published items`}
+      </p>
+
+      {/* Mobile Bottom Sheet for Category Selection */}
+      {categoryOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-primary/50 flex items-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose category"
+          onClick={() => setCategoryOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl bg-surface border-t border-secondary p-5 pb-8 max-h-[78vh] overflow-y-auto space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto h-1 w-10 rounded-full bg-secondary mb-2" />
+            <div className="flex items-center justify-between pb-2 border-b border-secondary">
+              <h2 className="font-display font-bold text-lg text-primary">Select Category</h2>
               <button
                 type="button"
-                key={tab.value}
-                onClick={() => {
-                  setTypeFilter(tab.value);
-                  setCategoryFilter("all");
-                  setPage(1);
-                }}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold border transition-colors ${
-                  typeFilter === tab.value
-                    ? "bg-primary text-surface border-primary"
-                    : "bg-surface text-primary border-secondary hover:border-primary/40"
+                onClick={() => setCategoryOpen(false)}
+                className="p-2 text-primary"
+                aria-label="Close category selector"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => selectCategory("all")}
+                className={`w-full flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium min-h-[44px] ${
+                  categoryFilter === "all"
+                    ? "bg-accent text-primary font-semibold"
+                    : "bg-surface-subtle text-primary"
                 }`}
               >
-                {tab.label}
+                <span>{lockedType === "poster" ? "All Posters" : "All Categories"}</span>
+                {categoryFilter === "all" && <Check className="w-4 h-4" />}
               </button>
-            ))}
+              {visibleCategories.map((cat) => {
+                const active = categoryFilter === cat.slug;
+                return (
+                  <button
+                    type="button"
+                    key={cat.id}
+                    onClick={() => selectCategory(cat.slug)}
+                    className={`w-full flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium min-h-[44px] ${
+                      active
+                        ? "bg-accent text-primary font-semibold"
+                        : "bg-surface-subtle text-primary"
+                    }`}
+                  >
+                    <span>{cat.name}</span>
+                    {active && <Check className="w-4 h-4" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <p className="text-xs font-medium text-muted">
-            {loading ? "Loading..." : `Showing ${filtered.length} published items`}
-          </p>
         </div>
       )}
 
-      {/* Category Chips */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
-          <button
-            type="button"
-            onClick={() => {
-              setCategoryFilter("all");
-              setPage(1);
-            }}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
-              categoryFilter === "all"
-                ? "border-accent bg-accent text-primary"
-                : "border-secondary bg-surface text-muted hover:border-primary hover:text-primary"
-            }`}
-          >
-            All Categories
-          </button>
-          {visibleCategories.map((cat) => (
-            <button
-              type="button"
-              key={cat.id}
-              onClick={() => {
-                setCategoryFilter(cat.slug);
-                setPage(1);
-              }}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
-                categoryFilter === cat.slug
-                  ? "border-accent bg-accent text-primary"
-                  : "border-secondary bg-surface text-muted hover:border-primary hover:text-primary"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary underline hover:text-primary"
-            >
-              <X className="w-3.5 h-3.5" /> Reset
-            </button>
-          )}
-        </div>
-        {!showTypeTabs && (
-          <p className="text-xs font-medium text-muted shrink-0">
-            {loading ? "Loading..." : `${filtered.length} published items`}
-          </p>
-        )}
-      </div>
-
-      {/* Product Grid / Skeleton */}
+      {/* Product Grid: 2 cols mobile, 3 cols tablet, 4 cols laptop */}
       {loading ? (
         <ProductGridSkeleton count={8} />
       ) : paginated.length === 0 ? (
-        <div className="rounded-2xl border border-secondary bg-surface p-16 text-center space-y-4">
+        <div className="rounded-2xl border border-secondary bg-surface p-14 text-center space-y-4">
           <p className="font-display font-bold text-2xl">No matching products found</p>
           <p className="text-sm text-muted">
-            Try clearing your search, price range, or category filter.
+            Try clearing your search or choosing another category.
           </p>
           <Button variant="primary" onClick={clearFilters}>
-            Reset All Filters
+            Show All
           </Button>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {paginated.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -386,7 +477,7 @@ export function CatalogBrowser({
                       aria-current={safePage === num ? "page" : undefined}
                       className={`h-9 w-9 rounded-xl border text-xs font-semibold transition-colors ${
                         safePage === num
-                          ? "bg-accent border-accent text-white"
+                          ? "bg-accent border-accent text-primary"
                           : "bg-surface border-secondary text-primary hover:border-primary"
                       }`}
                     >
