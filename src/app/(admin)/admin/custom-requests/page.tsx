@@ -65,7 +65,7 @@ function CroppedPreviewCanvas({ request }: { request: CustomRequest }) {
   return (
     <canvas
       ref={canvasRef}
-      className="max-h-56 w-auto rounded-xl border border-[#E5E5E5] bg-[#FAF9F6]"
+      className="max-h-56 w-auto rounded-xl border border-[#E5E5E5] bg-[#FFFFFF]"
     />
   );
 }
@@ -225,7 +225,7 @@ export default function AdminCustomRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Custom Studio Workflow
         </p>
         <h1 className="font-display font-bold text-3xl text-[#111111]">
@@ -306,7 +306,7 @@ export default function AdminCustomRequestsPage() {
       {/* Desktop Requests Table */}
       <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+          <thead className="bg-[#FFFFFF] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>
               <th className="px-5 py-3">Request ID</th>
               <th className="px-5 py-3">Customer &amp; WhatsApp</th>
@@ -321,7 +321,7 @@ export default function AdminCustomRequestsPage() {
             {visible.map((req) => {
               const meta = getCustomRequestStatusMeta(req.status);
               return (
-                <tr key={req.id} className="hover:bg-[#FAF9F6]/60">
+                <tr key={req.id} className="hover:bg-[#FFFFFF]/60">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <img
@@ -350,7 +350,7 @@ export default function AdminCustomRequestsPage() {
                     {req.spec.effectiveDpi ? (
                       <span
                         className={`font-mono font-semibold ${
-                          req.spec.effectiveDpi >= 300 ? "text-emerald-700" : "text-amber-700"
+                          req.spec.effectiveDpi >= 300 ? "text-[#111111]" : "text-[#111111]"
                         }`}
                       >
                         {req.spec.effectiveDpi} DPI
@@ -373,7 +373,7 @@ export default function AdminCustomRequestsPage() {
                     <button
                       type="button"
                       onClick={() => openDetail(req)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#111111] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#FF5722] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#111111] text-white px-3.5 py-2 text-xs font-semibold hover:bg-[#FFD600] transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" /> Inspect
                     </button>
@@ -391,7 +391,7 @@ export default function AdminCustomRequestsPage() {
           <div className="w-full max-w-2xl bg-white border-l border-[#E5E5E5] h-full overflow-y-auto p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between border-b border-[#E5E5E5] pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase text-[#FF5722]">
+                <p className="text-xs font-semibold uppercase text-[#111111]">
                   {selected.kind} Custom Request
                 </p>
                 <h2 className="font-display font-bold text-2xl">
@@ -405,7 +405,7 @@ export default function AdminCustomRequestsPage() {
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-lg p-1.5 hover:bg-[#FAF9F6]"
+                className="rounded-lg p-1.5 hover:bg-[#FFFFFF]"
                 aria-label="Close drawer"
               >
                 <X className="w-5 h-5" />
@@ -414,7 +414,7 @@ export default function AdminCustomRequestsPage() {
 
             {/* Original & Cropped Previews + Secure Downloads */}
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 space-y-3">
+              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 space-y-3">
                 <p className="text-xs font-semibold text-[#111111]">Original Uploaded Image</p>
                 <img
                   src={selected.spec.originalImageUrl || selected.spec.imageUrl}
@@ -430,13 +430,13 @@ export default function AdminCustomRequestsPage() {
                 </button>
               </div>
 
-              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 space-y-3">
+              <div className="rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 space-y-3">
                 <p className="text-xs font-semibold text-[#111111]">Cropped Print Preview</p>
                 <CroppedPreviewCanvas request={selected} />
                 <button
                   type="button"
                   onClick={() => handleDownloadCroppedPrintReady(selected)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2 text-xs font-semibold hover:bg-[#FF5722] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2 text-xs font-semibold hover:bg-[#FFD600] transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" /> Generate &amp; Download Print PNG
                 </button>
@@ -444,7 +444,7 @@ export default function AdminCustomRequestsPage() {
             </div>
 
             {/* Technical Specs */}
-            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-2xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div>
                 <span className="text-[#6B6B6B] block">Dimensions</span>
                 <strong className="text-[#111111]">
@@ -476,11 +476,11 @@ export default function AdminCustomRequestsPage() {
                 <strong className="inline-flex items-center gap-1 text-[#111111]">
                   {selected.spec.qualityTier === "review_flagged" ? (
                     <>
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> Flagged
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#111111]" /> Flagged
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Validated
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#111111]" /> Validated
                     </>
                   )}
                 </strong>
@@ -512,7 +512,7 @@ export default function AdminCustomRequestsPage() {
                     type="number"
                     value={finalPrice}
                     onChange={(e) => setFinalPrice(e.target.value)}
-                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-2 text-sm font-mono"
+                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 text-sm font-mono"
                   />
                 </div>
                 <div>
@@ -521,10 +521,10 @@ export default function AdminCustomRequestsPage() {
                     type="number"
                     value={shippingFee}
                     onChange={(e) => setShippingFee(e.target.value)}
-                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-2 text-sm font-mono"
+                    className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2 text-sm font-mono"
                   />
                 </div>
-                <div className="rounded-xl bg-[#FAF9F6] border border-[#E5E5E5] px-3 py-2 flex flex-col justify-center">
+                <div className="rounded-xl bg-[#FFFFFF] border border-[#E5E5E5] px-3 py-2 flex flex-col justify-center">
                   <span className="text-[10px] text-[#6B6B6B]">Locked Total Payable</span>
                   <strong className="font-display text-lg">
                     {formatINR((Number(finalPrice) || 0) + (Number(shippingFee) || 0))}
@@ -537,14 +537,14 @@ export default function AdminCustomRequestsPage() {
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
                 placeholder="Internal admin notes..."
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-xs"
               />
 
               <input
                 value={reasonInput}
                 onChange={(e) => setReasonInput(e.target.value)}
                 placeholder="Reason (required if rejecting or requesting replacement image)"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-xs"
               />
 
               {/* Primary Approval / Reject / Replacement Actions */}
@@ -553,7 +553,7 @@ export default function AdminCustomRequestsPage() {
                   <button
                     type="button"
                     onClick={handleApproveAndGenerateLink}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 text-white px-4 py-2.5 text-xs font-semibold hover:bg-emerald-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-4 py-2.5 text-xs font-semibold hover:bg-[#E6C100]"
                   >
                     <Check className="w-3.5 h-3.5" /> Approve &amp; Generate Payment Link
                   </button>
@@ -562,7 +562,7 @@ export default function AdminCustomRequestsPage() {
                   <button
                     type="button"
                     onClick={() => handleTransition("revision_required")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500 text-amber-800 bg-amber-50 px-4 py-2.5 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#FFD600] text-[#111111] bg-[#FFD600]/20 px-4 py-2.5 text-xs font-semibold"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Request Replacement Image
                   </button>
@@ -576,7 +576,7 @@ export default function AdminCustomRequestsPage() {
                         reasonInput.trim() || "Does not meet print guidelines."
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 text-red-700 bg-red-50 px-4 py-2.5 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#111111]/25 text-[#111111] bg-[#111111]/5 px-4 py-2.5 text-xs font-semibold"
                   >
                     <XCircle className="w-3.5 h-3.5" /> Reject Request
                   </button>
@@ -585,15 +585,15 @@ export default function AdminCustomRequestsPage() {
 
               {/* Secure Payment Link & WhatsApp Hook */}
               {selected.paymentToken && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2.5">
-                  <p className="text-xs font-semibold text-emerald-900">
+                <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/25 p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#111111]">
                     Secure Customer Payment Link (Pricing Locked)
                   </p>
                   <div className="flex items-center gap-2">
                     <input
                       readOnly
                       value={buildCustomPaymentLink(selected)}
-                      className="flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                      className="flex-1 rounded-lg border border-[#FFD600] bg-white px-2.5 py-1.5 font-mono text-[11px]"
                     />
                     <button
                       type="button"
@@ -601,7 +601,7 @@ export default function AdminCustomRequestsPage() {
                         navigator.clipboard.writeText(buildCustomPaymentLink(selected));
                         setActionMsg("Payment link copied to clipboard.");
                       }}
-                      className="rounded-lg border border-emerald-300 bg-white p-2 text-emerald-800"
+                      className="rounded-lg border border-[#FFD600] bg-white p-2 text-[#111111]"
                       title="Copy payment link"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -610,7 +610,7 @@ export default function AdminCustomRequestsPage() {
                       href={buildCustomPaymentLink(selected)}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-lg border border-emerald-300 bg-white p-2 text-emerald-800"
+                      className="rounded-lg border border-[#FFD600] bg-white p-2 text-[#111111]"
                       title="Open payment page"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -619,7 +619,7 @@ export default function AdminCustomRequestsPage() {
                   <button
                     type="button"
                     onClick={() => handleSendWhatsApp("custom_approved")}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] text-white px-4 py-2 text-xs font-semibold hover:bg-[#1EBE5D]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#111111] text-white px-4 py-2 text-xs font-semibold hover:bg-[#FFD600]"
                   >
                     <MessageCircle className="w-4 h-4" /> Send Approval via WhatsApp
                   </button>
@@ -638,7 +638,7 @@ export default function AdminCustomRequestsPage() {
                         key={st}
                         type="button"
                         onClick={() => handleTransition(st)}
-                        className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold hover:border-[#111111]"
+                        className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold hover:border-[#111111]"
                       >
                         Move to {getCustomRequestStatusMeta(st).label}
                       </button>
@@ -648,7 +648,7 @@ export default function AdminCustomRequestsPage() {
               )}
 
               {actionMsg && (
-                <p className="text-xs font-semibold text-[#FF5722]">{actionMsg}</p>
+                <p className="text-xs font-semibold text-[#111111]">{actionMsg}</p>
               )}
             </div>
           </div>

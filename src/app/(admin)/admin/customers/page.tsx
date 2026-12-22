@@ -14,7 +14,7 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#111111] mb-1">
           Directory
         </p>
         <h1 className="font-display font-black uppercase text-3xl">

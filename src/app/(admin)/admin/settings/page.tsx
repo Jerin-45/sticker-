@@ -188,7 +188,7 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center gap-2 text-sm text-ink-muted">
-        <Loader2 className="w-4 h-4 animate-spin text-vermilion" />
+        <Loader2 className="w-4 h-4 animate-spin text-[#111111]" />
         Loading Business Settings...
       </div>
     );
@@ -199,7 +199,7 @@ export default function AdminSettingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#111111] mb-1">
             Store Configuration
           </p>
           <h1 className="font-display font-black uppercase text-2xl sm:text-3xl text-ink">
@@ -225,7 +225,7 @@ export default function AdminSettingsPage() {
             type="submit"
             form="business-settings-form"
             disabled={saving || !isDirty}
-            className="inline-flex items-center gap-2 rounded-xl bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-vermilion hover:text-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
+            className="inline-flex items-center gap-2 rounded-xl bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -239,15 +239,15 @@ export default function AdminSettingsPage() {
 
       {/* Unsaved Changes Banner */}
       {isDirty && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+        <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/15 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#111111]">
           <div className="flex items-center gap-2 font-medium">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#111111] shrink-0" />
             You have unsaved changes. Save before leaving this page.
           </div>
           <button
             type="button"
             onClick={handleCancelChanges}
-            className="font-semibold underline underline-offset-2 hover:text-amber-950"
+            className="font-semibold underline underline-offset-2 hover:text-[#111111]"
           >
             Discard
           </button>
@@ -260,14 +260,14 @@ export default function AdminSettingsPage() {
           role="status"
           className={`rounded-xl border px-4 py-3 flex items-center gap-2.5 text-xs font-semibold ${
             toast.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-              : "border-red-300 bg-red-50 text-red-900"
+              ? "border-[#FFD600] bg-[#FFD600]/15 text-[#111111]"
+              : "border-[#111111]/25 bg-[#111111]/5 text-[#111111]"
           }`}
         >
           {toast.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#111111] shrink-0" />
           ) : (
-            <XCircle className="w-4 h-4 text-red-600 shrink-0" />
+            <XCircle className="w-4 h-4 text-[#111111] shrink-0" />
           )}
           <span>{toast.text}</span>
         </div>
@@ -407,7 +407,7 @@ export default function AdminSettingsPage() {
               <button
                 type="submit"
                 disabled={saving || !isDirty}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-lime px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-vermilion hover:text-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-lime px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

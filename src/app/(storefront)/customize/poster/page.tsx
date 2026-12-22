@@ -350,7 +350,7 @@ export default function CustomizePosterPage() {
   if (submittedRequest) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 sm:py-20 text-center space-y-6">
-        <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-white shadow-card">
+        <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-primary shadow-card">
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <div className="space-y-2">
@@ -615,7 +615,7 @@ export default function CustomizePosterPage() {
                     {aspectValidation && (
                       <p
                         className={`flex items-center gap-1.5 ${
-                          aspectValidation.warning ? "text-amber-700" : "text-emerald-700"
+                          aspectValidation.warning ? "text-[#111111]" : "text-[#111111]"
                         }`}
                       >
                         {aspectValidation.warning ? (
@@ -631,14 +631,14 @@ export default function CustomizePosterPage() {
                       <div
                         className={`rounded-xl p-3 border flex items-start gap-2.5 ${
                           dpiReport.tier === "excellent"
-                            ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                            ? "bg-[#FFD600]/25 border-[#FFD600] text-[#111111]"
                             : dpiReport.tier === "review_flagged"
-                            ? "bg-amber-50 border-amber-200 text-amber-900"
+                            ? "bg-[#FFD600]/15 border-[#FFD600] text-[#111111]"
                             : "bg-accent/10 border-accent text-primary"
                         }`}
                       >
                         {dpiReport.tier === "excellent" ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" />
                         ) : (
                           <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
                         )}
@@ -796,7 +796,7 @@ export default function CustomizePosterPage() {
                     onClick={() => setFinish(f.id)}
                     className={`w-full min-w-0 min-h-[44px] rounded-xl py-2.5 px-2.5 border text-left transition-colors ${
                       finish === f.id
-                        ? "border-accent bg-accent text-white"
+                        ? "border-accent bg-accent text-primary"
                         : "border-secondary bg-background text-primary hover:border-primary/40"
                     }`}
                   >
@@ -885,7 +885,7 @@ export default function CustomizePosterPage() {
             </Button>
 
             <p className="text-xs text-muted flex items-center justify-center gap-1.5 text-center">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#111111] shrink-0" />
               No payment required now. Pay only after our print team approves your file.
             </p>
           </div>

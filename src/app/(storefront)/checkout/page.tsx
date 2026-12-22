@@ -72,7 +72,7 @@ export default function CheckoutPage() {
           initial={{ scale: 0.4, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-card"
+          className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#FFD600] text-[#111111] shadow-card"
         >
           <CheckCircle2 className="w-9 h-9" />
         </motion.div>
@@ -129,7 +129,7 @@ export default function CheckoutPage() {
               <p className="font-semibold text-primary">Payment Status</p>
               <p className="text-muted capitalize">
                 {placedOrder.paymentMethod.replace("_", " ")} ·{" "}
-                <strong className="text-amber-700 uppercase">
+                <strong className="text-[#111111] uppercase">
                   {placedOrder.paymentStatus === "pending"
                     ? "Pending Verification"
                     : placedOrder.paymentStatus}
@@ -138,7 +138,7 @@ export default function CheckoutPage() {
             </div>
             <div className="rounded-xl bg-background border border-secondary p-3 space-y-1">
               <p className="font-semibold text-primary flex items-center gap-1.5">
-                <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#111111]" />
                 WhatsApp Notification Status
               </p>
               <p className="text-muted">
@@ -558,7 +558,7 @@ export default function CheckoutPage() {
                           <button
                             type="button"
                             onClick={() => setPaymentScreenshot(null)}
-                            className="rounded-lg p-1.5 text-muted hover:text-accent"
+                            className="rounded-lg p-1.5 text-muted hover:text-primary"
                             aria-label="Remove payment screenshot"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -687,13 +687,13 @@ export default function CheckoutPage() {
               <span className="font-medium text-primary">{formatINR(totals.subtotal)}</span>
             </div>
             {totals.bundleDiscount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-medium">
+              <div className="flex justify-between text-[#111111] font-medium">
                 <span>{totals.bundleLabel}</span>
                 <span>-{formatINR(totals.bundleDiscount)}</span>
               </div>
             )}
             {totals.couponDiscount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-medium">
+              <div className="flex justify-between text-[#111111] font-medium">
                 <span>Coupon ({totals.couponCode})</span>
                 <span>-{formatINR(totals.couponDiscount)}</span>
               </div>
@@ -726,7 +726,7 @@ export default function CheckoutPage() {
             Place Demo Order · {formatINR(totals.total)}
           </Button>
           <p className="text-xs text-muted flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-700" />
+            <ShieldCheck className="w-4 h-4 text-[#111111]" />
             Server-validated pricing &amp; inventory · No real payment charged.
           </p>
         </div>

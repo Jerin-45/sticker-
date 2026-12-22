@@ -472,7 +472,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               {product.isNewDrop && <Badge variant="accent">New Arrival</Badge>}
               {product.isDemo && <Badge variant="muted">Demo Product</Badge>}
               <span className="inline-flex items-center gap-1 text-xs text-muted ml-auto">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <Star className="w-3.5 h-3.5 fill-[#FFD600] text-[#111111]" />
                 <strong className="text-primary">{product.rating.toFixed(1)}</strong> ({product.reviewCount})
               </span>
             </div>
@@ -691,7 +691,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="h-12 px-5 rounded-xl border border-[#25D366] bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366] hover:text-white inline-flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
+                className="h-12 px-5 rounded-xl border border-[#111111] bg-[#111111]/10 text-[#128C7E] hover:bg-[#111111] hover:text-white inline-flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
                 WhatsApp Enquiry
@@ -866,7 +866,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                   <Star
                     key={i}
                     className={`w-3.5 h-3.5 ${
-                      i < rev.rating ? "fill-amber-400 text-amber-400" : "text-secondary"
+                      i < rev.rating ? "fill-[#FFD600] text-[#111111]" : "text-secondary"
                     }`}
                   />
                 ))}
@@ -900,7 +900,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               >
                 <Star
                   className={`w-5 h-5 ${
-                    star <= revRating ? "fill-amber-400 text-amber-400" : "text-secondary"
+                    star <= revRating ? "fill-[#FFD600] text-[#111111]" : "text-secondary"
                   }`}
                 />
               </button>

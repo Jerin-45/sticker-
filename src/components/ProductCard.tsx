@@ -87,7 +87,7 @@ export function ProductCard({
             aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
             className={`absolute top-3 right-3 h-10 w-10 sm:h-9 sm:w-9 rounded-full flex items-center justify-center border transition-colors ${
               wishlisted
-                ? "bg-accent border-accent text-white"
+                ? "bg-accent border-accent text-primary"
                 : "bg-surface/95 border-secondary text-primary hover:bg-primary hover:text-surface"
             }`}
           >
@@ -98,7 +98,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded-xl bg-accent text-white py-2.5 text-xs font-semibold shadow-card opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-accent-hover transition-all duration-200"
+            className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded-xl bg-accent text-primary py-2.5 text-xs font-semibold shadow-card opacity-100 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-accent-hover transition-all duration-200"
           >
             <Plus className="w-3.5 h-3.5" />
             Quick Add · {defaultVariant.size}
@@ -116,7 +116,7 @@ export function ProductCard({
             </p>
             <h3
               className={`font-display font-bold text-[15px] leading-snug truncate ${
-                dark ? "text-surface group-hover:text-accent" : "text-primary group-hover:text-accent"
+                dark ? "text-surface group-hover:text-primary" : "text-primary group-hover:text-primary"
               } transition-colors`}
             >
               {product.title}
@@ -126,7 +126,7 @@ export function ProductCard({
                 dark ? "text-white/60" : "text-muted"
               }`}
             >
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-accent text-primary" />
               <span className="font-medium">{product.rating.toFixed(1)}</span>
               <span>({product.reviewCount})</span>
             </div>

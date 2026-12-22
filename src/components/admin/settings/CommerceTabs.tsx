@@ -191,9 +191,9 @@ export function PaymentTab({ settings, errors, onChange }: TabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-900 space-y-1">
+      <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/15 p-4 flex items-start gap-3">
+        <ShieldAlert className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#111111] space-y-1">
           <p className="font-semibold">
             Demo Payment Mode — Manual Verification Only
           </p>
@@ -471,7 +471,7 @@ export function StorefrontTab({ settings, errors, onChange }: TabProps) {
           />
         </div>
 
-        <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5">
+        <div className="rounded-xl border border-[#111111]/25 bg-[#111111]/5/70 p-3.5">
           <ToggleRow
             label="Store Maintenance Mode"
             description="Temporarily shows a maintenance notice on the storefront while you update products."
@@ -491,20 +491,20 @@ export function StorefrontTab({ settings, errors, onChange }: TabProps) {
           </span>
         }
       >
-        <div className="rounded-xl border border-hairline overflow-hidden bg-[#FAF9F6]">
+        <div className="rounded-xl border border-hairline overflow-hidden bg-[#FFFFFF]">
           {sf.announcementEnabled && (
-            <div className="bg-[#111111] text-[#FAF9F6] px-3 py-2 text-center text-[11px] font-medium">
+            <div className="bg-[#111111] text-[#FFFFFF] px-3 py-2 text-center text-[11px] font-medium">
               {sf.announcementText || "Announcement message"}
             </div>
           )}
           {sf.maintenanceMode && (
-            <div className="bg-amber-100 text-amber-900 px-3 py-2 text-center text-xs font-semibold flex items-center justify-center gap-1.5">
+            <div className="bg-[#FFD600]/20 text-[#111111] px-3 py-2 text-center text-xs font-semibold flex items-center justify-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5" /> Maintenance Mode Active
             </div>
           )}
           <div className="p-5 grid sm:grid-cols-3 gap-4 items-center">
             <div className="sm:col-span-2 space-y-2">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-[#FF5722]">
+              <p className="text-[10px] font-mono uppercase tracking-widest text-[#111111]">
                 {settings.general.storeName} · {settings.general.tagline}
               </p>
               <h3 className="font-display font-bold text-xl text-[#111111] leading-tight">
@@ -523,7 +523,7 @@ export function StorefrontTab({ settings, errors, onChange }: TabProps) {
               ) : null}
             </div>
           </div>
-          <div className="bg-[#111111] text-[#FAF9F6]/70 px-4 py-2.5 text-[11px] flex flex-wrap justify-between gap-2">
+          <div className="bg-[#111111] text-[#FFFFFF]/70 px-4 py-2.5 text-[11px] flex flex-wrap justify-between gap-2">
             <span>{sf.footerCopyrightText}</span>
             <span>{settings.contact.supportEmail}</span>
           </div>

@@ -285,7 +285,7 @@ export function CatalogBrowser({
             }}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
               categoryFilter === "all"
-                ? "border-accent bg-accent text-white"
+                ? "border-accent bg-accent text-primary"
                 : "border-secondary bg-surface text-muted hover:border-primary hover:text-primary"
             }`}
           >
@@ -301,7 +301,7 @@ export function CatalogBrowser({
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
                 categoryFilter === cat.slug
-                  ? "border-accent bg-accent text-white"
+                  ? "border-accent bg-accent text-primary"
                   : "border-secondary bg-surface text-muted hover:border-primary hover:text-primary"
               }`}
             >
@@ -312,7 +312,7 @@ export function CatalogBrowser({
             <button
               type="button"
               onClick={clearFilters}
-              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary underline hover:text-accent"
+              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary underline hover:text-primary"
             >
               <X className="w-3.5 h-3.5" /> Reset
             </button>

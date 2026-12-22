@@ -29,13 +29,13 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noreferrer"
       aria-label={`Chat with ${settings.general.storeName} on WhatsApp`}
-      className={`fixed left-3 sm:left-5 z-40 group inline-flex items-center gap-2 rounded-full bg-[#25D366] text-white px-3 sm:px-4 py-2.5 sm:py-3 min-h-[44px] min-w-[44px] shadow-elevated hover:bg-[#1EBE5D] active:scale-[0.98] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+      className={`fixed left-3 sm:left-5 z-40 group inline-flex items-center gap-2 rounded-full bg-primary text-background border border-primary px-3 sm:px-4 py-2.5 sm:py-3 min-h-[44px] min-w-[44px] shadow-elevated hover:bg-accent hover:text-primary hover:border-accent active:scale-[0.98] transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         isProductPage
           ? "bottom-[84px] md:bottom-6"
           : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
       }`}
     >
-      <MessageCircle className="w-5 h-5 fill-current shrink-0" />
+      <MessageCircle className="w-5 h-5 shrink-0" />
       <span className="text-xs font-semibold tracking-tight hidden sm:inline">
         Chat on WhatsApp
       </span>

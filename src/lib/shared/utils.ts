@@ -53,7 +53,7 @@ export function computeDiscountPercent(price: number, compareAtPrice?: number): 
   return Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
 }
 
-export const FREE_SHIPPING_THRESHOLD = 499;
+export const FREE_SHIPPING_THRESHOLD = 299;
 export const STANDARD_SHIPPING_FEE = 59;
 export const COD_FEE = 49;
 
@@ -377,13 +377,13 @@ export function getOrderStatusMeta(status: OrderStatus): {
   step: number;
 } {
   const map: Record<OrderStatus, { label: string; colorClass: string; step: number }> = {
-    pending: { label: "Pending", colorClass: "bg-amber-100 text-amber-800 border-amber-200", step: 0 },
-    confirmed: { label: "Confirmed", colorClass: "bg-blue-100 text-blue-800 border-blue-200", step: 1 },
-    printing: { label: "Printing", colorClass: "bg-purple-100 text-purple-800 border-purple-200", step: 2 },
-    packed: { label: "Packed", colorClass: "bg-cyan-100 text-cyan-800 border-cyan-200", step: 3 },
-    shipped: { label: "Shipped", colorClass: "bg-indigo-100 text-indigo-800 border-indigo-200", step: 4 },
-    delivered: { label: "Delivered", colorClass: "bg-emerald-100 text-emerald-800 border-emerald-200", step: 5 },
-    cancelled: { label: "Cancelled", colorClass: "bg-red-100 text-red-800 border-red-200", step: -1 },
+    pending: { label: "Pending", colorClass: "bg-[#FFFFFF] text-[#111111] border-[#111111]/25", step: 0 },
+    confirmed: { label: "Confirmed", colorClass: "bg-[#FFD600]/30 text-[#111111] border-[#FFD600]", step: 1 },
+    printing: { label: "Printing", colorClass: "bg-[#FFD600]/55 text-[#111111] border-[#FFD600]", step: 2 },
+    packed: { label: "Packed", colorClass: "bg-[#FFD600]/80 text-[#111111] border-[#FFD600]", step: 3 },
+    shipped: { label: "Shipped", colorClass: "bg-[#FFD600] text-[#111111] border-[#111111]", step: 4 },
+    delivered: { label: "Delivered", colorClass: "bg-[#111111] text-[#111111] border-[#111111]", step: 5 },
+    cancelled: { label: "Cancelled", colorClass: "bg-[#F7F7F7] text-[#555555] border-[#E5E5E5] line-through", step: -1 },
   };
   return map[status];
 }
@@ -432,22 +432,22 @@ export function getCustomRequestStatusMeta(status: CustomRequestStatus): {
   colorClass: string;
 } {
   const map: Record<CustomRequestStatus, { label: string; colorClass: string }> = {
-    pending_review: { label: "Pending Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
-    new: { label: "Pending Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
-    in_review: { label: "In Review", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
-    approved: { label: "Approved", colorClass: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-    awaiting_payment: { label: "Awaiting Payment", colorClass: "bg-blue-50 text-blue-800 border-blue-200" },
-    payment_verification: { label: "Payment Verification", colorClass: "bg-indigo-50 text-indigo-800 border-indigo-200" },
-    payment_confirmed: { label: "Payment Confirmed", colorClass: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-    printing: { label: "Printing", colorClass: "bg-purple-50 text-purple-800 border-purple-200" },
-    printed: { label: "Printed", colorClass: "bg-purple-50 text-purple-800 border-purple-200" },
-    packed: { label: "Packed", colorClass: "bg-cyan-50 text-cyan-800 border-cyan-200" },
-    shipped: { label: "Shipped", colorClass: "bg-indigo-50 text-indigo-800 border-indigo-200" },
-    delivered: { label: "Delivered", colorClass: "bg-emerald-100 text-emerald-900 border-emerald-300" },
-    rejected: { label: "Rejected", colorClass: "bg-red-50 text-red-800 border-red-200" },
-    revision_required: { label: "Revision Required", colorClass: "bg-orange-50 text-orange-800 border-orange-200" },
-    revision_requested: { label: "Revision Required", colorClass: "bg-orange-50 text-orange-800 border-orange-200" },
-    cancelled: { label: "Cancelled", colorClass: "bg-neutral-100 text-neutral-700 border-neutral-300" },
+    pending_review: { label: "Pending Review", colorClass: "bg-[#FFFFFF] text-[#111111] border-[#111111]/25" },
+    new: { label: "Pending Review", colorClass: "bg-[#FFFFFF] text-[#111111] border-[#111111]/25" },
+    in_review: { label: "In Review", colorClass: "bg-[#FFD600]/25 text-[#111111] border-[#FFD600]" },
+    approved: { label: "Approved", colorClass: "bg-[#FFD600] text-[#111111] border-[#FFD600]" },
+    awaiting_payment: { label: "Awaiting Payment", colorClass: "bg-[#FFD600]/40 text-[#111111] border-[#FFD600]" },
+    payment_verification: { label: "Payment Verification", colorClass: "bg-[#FFD600]/65 text-[#111111] border-[#111111]/30" },
+    payment_confirmed: { label: "Payment Confirmed", colorClass: "bg-[#111111] text-[#111111] border-[#111111]" },
+    printing: { label: "Printing", colorClass: "bg-[#FFD600]/55 text-[#111111] border-[#FFD600]" },
+    printed: { label: "Printed", colorClass: "bg-[#FFD600]/55 text-[#111111] border-[#FFD600]" },
+    packed: { label: "Packed", colorClass: "bg-[#FFD600]/80 text-[#111111] border-[#FFD600]" },
+    shipped: { label: "Shipped", colorClass: "bg-[#FFD600] text-[#111111] border-[#111111]" },
+    delivered: { label: "Delivered", colorClass: "bg-[#111111] text-[#111111] border-[#111111]" },
+    rejected: { label: "Rejected", colorClass: "bg-[#111111] text-[#FFFFFF] border-[#111111]" },
+    revision_required: { label: "Revision Required", colorClass: "bg-[#F7F7F7] text-[#111111] border-[#111111]/40" },
+    revision_requested: { label: "Revision Required", colorClass: "bg-[#F7F7F7] text-[#111111] border-[#111111]/40" },
+    cancelled: { label: "Cancelled", colorClass: "bg-[#F7F7F7] text-[#555555] border-[#E5E5E5] line-through" },
   };
   return map[status];
 }

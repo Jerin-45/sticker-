@@ -334,7 +334,7 @@ export default function CustomizeStickerPage() {
   if (submittedRequest) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 sm:py-20 text-center space-y-6">
-        <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-white shadow-card">
+        <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-primary shadow-card">
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <div className="space-y-2">
@@ -584,7 +584,7 @@ export default function CustomizeStickerPage() {
                     "linear-gradient(45deg, #ECEAE4 25%, transparent 25%), linear-gradient(-45deg, #ECEAE4 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ECEAE4 75%), linear-gradient(-45deg, transparent 75%, #ECEAE4 75%)",
                   backgroundSize: "20px 20px",
                   backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
-                  backgroundColor: "#FAF9F6",
+                  backgroundColor: "#FFFFFF",
                 }}
               >
                 <div
@@ -721,7 +721,7 @@ export default function CustomizeStickerPage() {
                   onClick={() => setFinish(f.id)}
                   className={`w-full min-w-0 min-h-[44px] rounded-xl p-3 border text-left transition-colors ${
                     finish === f.id
-                      ? "border-accent bg-accent text-white"
+                      ? "border-accent bg-accent text-primary"
                       : "border-secondary bg-background text-primary hover:border-primary/40"
                   }`}
                 >
@@ -828,7 +828,7 @@ export default function CustomizeStickerPage() {
             </Button>
 
             <p className="text-xs text-muted flex items-center justify-center gap-1.5 text-center">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#111111] shrink-0" />
               No payment required now. Approved requests move to print confirmation.
             </p>
           </div>

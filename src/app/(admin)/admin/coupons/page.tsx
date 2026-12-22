@@ -57,7 +57,7 @@ export default function AdminCouponsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#111111] mb-1">
           Promotions
         </p>
         <h1 className="font-display font-black uppercase text-3xl">Coupons ({coupons.length})</h1>
@@ -106,10 +106,10 @@ export default function AdminCouponsPage() {
             className="border border-hairline bg-canvas px-3 py-2.5 font-mono text-sm"
           />
         </div>
-        {error && <p className="text-xs text-vermilion">{error}</p>}
+        {error && <p className="text-xs text-[#111111]">{error}</p>}
         <button
           type="submit"
-          className="inline-flex items-center gap-2 bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-vermilion hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-accent hover:text-primary transition-colors"
         >
           <Plus className="w-4 h-4" /> Create Coupon
         </button>
@@ -124,7 +124,7 @@ export default function AdminCouponsPage() {
               </span>
               <button
                 onClick={() => remove(c.id)}
-                className="text-ink-muted hover:text-vermilion"
+                className="text-ink-muted hover:text-[#111111]"
                 aria-label="Delete coupon"
               >
                 <Trash2 className="w-4 h-4" />
@@ -145,7 +145,7 @@ export default function AdminCouponsPage() {
               onClick={() => toggle(c)}
               className={`w-full py-2 font-mono text-[11px] uppercase tracking-wider border ${
                 c.active
-                  ? "bg-emerald-100 border-emerald-300 text-emerald-800"
+                  ? "bg-[#FFD600]/25 border-[#FFD600] text-[#111111]"
                   : "bg-canvas border-hairline text-ink-muted"
               }`}
             >

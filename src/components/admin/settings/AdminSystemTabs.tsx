@@ -65,9 +65,9 @@ export function SecurityTab({ settings, errors, onChange }: SecurityTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-900 space-y-1">
+      <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/15 p-4 flex items-start gap-3">
+        <ShieldCheck className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#111111] space-y-1">
           <p className="font-semibold">Demo Authentication Mode</p>
           <p>
             Passwords and API secrets are never stored or exposed in browser storage. Production
@@ -128,7 +128,7 @@ export function SecurityTab({ settings, errors, onChange }: SecurityTabProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-vermilion hover:text-vermilion transition-colors min-h-[38px]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-[#111111] hover:text-[#111111] transition-colors min-h-[38px]"
           >
             <LogOut className="w-3.5 h-3.5" /> Sign Out Admin
           </button>
@@ -170,7 +170,7 @@ export function SecurityTab({ settings, errors, onChange }: SecurityTabProps) {
           {pwdFeedback && (
             <p
               className={`text-xs font-medium ${
-                pwdFeedback.ok ? "text-emerald-700" : "text-red-600"
+                pwdFeedback.ok ? "text-[#111111]" : "text-[#111111]"
               }`}
             >
               {pwdFeedback.text}
@@ -273,12 +273,12 @@ export function SystemTab({
                   {item.name}
                 </p>
                 {item.badge === "connected" ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#111111] shrink-0" />
                 ) : (
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
                       item.badge === "demo"
-                        ? "bg-amber-100 text-amber-800"
+                        ? "bg-[#FFD600]/20 text-[#111111]"
                         : "bg-neutral-200 text-neutral-700"
                     }`}
                   >
@@ -293,14 +293,14 @@ export function SystemTab({
       </SectionCard>
 
       {!isProd && services.mode === "mock" && (
-        <section className="rounded-xl border-2 border-red-200 bg-red-50/60 p-5 space-y-3">
+        <section className="rounded-xl border-2 border-[#111111]/25 bg-[#111111]/5/60 p-5 space-y-3">
           <div className="flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <ShieldAlert className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <h3 className="font-display font-bold text-base text-red-900">
+              <h3 className="font-display font-bold text-base text-[#111111]">
                 Danger Zone — Demo Environment Only
               </h3>
-              <p className="text-xs text-red-800 leading-relaxed">
+              <p className="text-xs text-[#111111] leading-relaxed">
                 Resetting demo data restores all Business Settings, products, orders, and coupons
                 back to the initial seed. This action cannot be undone and is automatically hidden
                 in production builds.
@@ -310,7 +310,7 @@ export function SystemTab({
           <button
             type="button"
             onClick={onRequestReset}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 text-white px-4 py-2.5 text-xs font-semibold hover:bg-red-700 transition-colors min-h-[42px]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#111111]/5 text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#111111]/5 transition-colors min-h-[42px]"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset All Demo Data
           </button>

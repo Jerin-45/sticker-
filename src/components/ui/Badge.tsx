@@ -3,12 +3,12 @@ import React from "react";
 export type BadgeVariant = "default" | "accent" | "dark" | "outline" | "success" | "muted";
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
-  default: "bg-secondary text-primary",
-  accent: "bg-accent text-white",
+  default: "bg-surface-subtle text-primary border border-secondary",
+  accent: "bg-accent text-primary font-semibold",
   dark: "bg-primary text-background",
   outline: "bg-surface border border-secondary text-primary",
-  success: "bg-emerald-50 text-emerald-800 border border-emerald-200",
-  muted: "bg-background text-muted border border-secondary",
+  success: "bg-accent text-primary font-semibold",
+  muted: "bg-surface-subtle text-muted border border-secondary",
 };
 
 export function Badge({

@@ -150,8 +150,8 @@ function CustomPayContent() {
             </Button>
           </form>
         ) : (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/25 p-4 text-xs text-[#111111] flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">
                 Payment reference received ({request.paymentReference ?? "Verified"}).
@@ -165,7 +165,7 @@ function CustomPayContent() {
         )}
 
         <p className="text-xs text-muted flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-emerald-700" />
+          <ShieldCheck className="w-4 h-4 text-[#111111]" />
           Approved pricing is locked by admin and cannot be altered.
         </p>
       </div>

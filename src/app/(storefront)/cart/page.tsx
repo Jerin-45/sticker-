@@ -60,7 +60,7 @@ export default function CartPage() {
             Shopping Bag ({totals.itemCount})
           </h1>
         </div>
-        <Link href="/shop" className="text-xs font-semibold underline hover:text-accent">
+        <Link href="/shop" className="text-xs font-semibold underline hover:text-primary">
           Continue Shopping
         </Link>
       </div>
@@ -79,7 +79,7 @@ export default function CartPage() {
                   className="h-full w-full object-cover"
                 />
                 {item.customDesign && (
-                  <span className="absolute top-1.5 left-1.5 rounded-md bg-accent text-white text-[9px] font-semibold px-1.5 py-0.5">
+                  <span className="absolute top-1.5 left-1.5 rounded-md bg-accent text-primary text-[9px] font-semibold px-1.5 py-0.5">
                     Custom
                   </span>
                 )}
@@ -90,7 +90,7 @@ export default function CartPage() {
                   <div>
                     <Link
                       href={item.customDesign ? "/customize" : `/product/${item.slug}`}
-                      className="font-display font-bold text-lg text-primary hover:text-accent"
+                      className="font-display font-bold text-lg text-primary hover:text-primary"
                     >
                       {item.title}
                     </Link>
@@ -122,7 +122,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => removeItem(item.key)}
-                    className="rounded-lg p-1.5 text-muted hover:text-accent hover:bg-background"
+                    className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-background"
                     aria-label={`Remove ${item.title}`}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -206,13 +206,13 @@ export default function CartPage() {
               <span className="font-medium text-primary">{formatINR(totals.subtotal)}</span>
             </div>
             {totals.bundleDiscount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-medium">
+              <div className="flex justify-between text-[#111111] font-medium">
                 <span>{totals.bundleLabel}</span>
                 <span>-{formatINR(totals.bundleDiscount)}</span>
               </div>
             )}
             {totals.couponDiscount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-medium">
+              <div className="flex justify-between text-[#111111] font-medium">
                 <span>Coupon ({totals.couponCode})</span>
                 <span>-{formatINR(totals.couponDiscount)}</span>
               </div>

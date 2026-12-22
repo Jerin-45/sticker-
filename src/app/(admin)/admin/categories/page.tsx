@@ -12,7 +12,7 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [productType, setProductType] = useState<ProductType>("poster");
-  const [accentColor, setAccentColor] = useState("#FF5722");
+  const [accentColor, setAccentColor] = useState("#FFD600");
 
   const load = () => {
     services.products.listCategories().then(setCategories);
@@ -43,7 +43,7 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Catalog Structure
         </p>
         <h1 className="font-display font-bold text-3xl text-[#111111]">
@@ -62,12 +62,12 @@ export default function AdminCategoriesPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Category Name (e.g. Retro)"
-            className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+            className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
           />
           <select
             value={productType}
             onChange={(e) => setProductType(e.target.value as ProductType)}
-            className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+            className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
           >
             <option value="poster">Poster Category</option>
             <option value="sticker">Sticker Category</option>
@@ -78,18 +78,18 @@ export default function AdminCategoriesPage() {
             value={accentColor}
             onChange={(e) => setAccentColor(e.target.value)}
             aria-label="Accent color"
-            className="h-10 w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-1 cursor-pointer"
+            className="h-10 w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-1 cursor-pointer"
           />
         </div>
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Short description..."
-          className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+          className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5722] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#E64A19] transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
         >
           <Plus className="w-4 h-4" /> Create Category
         </button>

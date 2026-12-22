@@ -25,7 +25,7 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
               type="button"
               onClick={() => setOpenIndex(isOpen ? null : idx)}
               aria-expanded={isOpen}
-              className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left font-display font-bold text-base sm:text-lg text-primary hover:text-accent transition-colors"
+              className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left font-display font-bold text-base sm:text-lg text-primary hover:text-primary transition-colors"
             >
               <span>{item.question}</span>
               <span className="h-8 w-8 rounded-xl bg-background border border-secondary flex items-center justify-center shrink-0">

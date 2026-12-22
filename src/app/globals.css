@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --gz-white: #FFFFFF;
+  --gz-yellow: #FFD600;
+  --gz-yellow-hover: #E6C100;
+  --gz-black: #111111;
+  --gz-surface-subtle: #F7F7F7;
+  --gz-border: #E5E5E5;
+  --gz-muted: #555555;
+}
+
 @layer base {
   *,
   *::before,
@@ -11,15 +21,15 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: #FAF9F6;
-    color: #111111;
+    background-color: var(--gz-white);
+    color: var(--gz-black);
     overflow-x: clip;
   }
 
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: #FAF9F6;
-    color: #111111;
+    background-color: var(--gz-white);
+    color: var(--gz-black);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
@@ -31,12 +41,12 @@
   }
 
   ::selection {
-    background-color: #FF5722;
-    color: #FFFFFF;
+    background-color: var(--gz-yellow);
+    color: var(--gz-black);
   }
 
   :focus-visible {
-    outline: 2px solid #FF5722;
+    outline: 2px solid var(--gz-yellow);
     outline-offset: 2px;
   }
 }
@@ -51,7 +61,7 @@
   }
 
   .skeleton-shimmer {
-    background: linear-gradient(90deg, #ECEAE4 25%, #F5F4F0 50%, #ECEAE4 75%);
+    background: linear-gradient(90deg, #F0F0F0 25%, #FAFAFA 50%, #F0F0F0 75%);
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
   }

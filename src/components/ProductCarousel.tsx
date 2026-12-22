@@ -85,11 +85,11 @@ export function ProductCarousel({
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent mb-1.5">
+          <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider mb-2">
             {eyebrow}
-          </p>
+          </span>
           <h2
-            className={`font-display font-bold text-3xl sm:text-4xl ${
+            className={`font-display font-bold text-2xl sm:text-3xl lg:text-4xl ${
               dark ? "text-surface" : "text-primary"
             }`}
           >
@@ -148,7 +148,7 @@ export function ProductCarousel({
           <Link
             href={viewAllHref}
             className={`inline-flex items-center gap-1.5 text-sm font-semibold transition-colors pl-2 ${
-              dark ? "text-accent hover:text-white" : "text-primary hover:text-accent"
+              dark ? "text-accent hover:text-white" : "text-primary hover:text-primary"
             }`}
           >
             {viewAllLabel} <ArrowRight className="w-4 h-4" />

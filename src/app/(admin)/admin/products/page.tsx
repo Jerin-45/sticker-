@@ -207,7 +207,7 @@ export default function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
             Catalog Management
           </p>
           <h1 className="font-display font-bold text-3xl text-[#111111]">
@@ -224,7 +224,7 @@ export default function AdminProductsPage() {
           </button>
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#FF5722] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#E64A19] transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FFD600] text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
           >
             <Plus className="w-4 h-4" /> Add Product
           </Link>
@@ -305,8 +305,8 @@ export default function AdminProductsPage() {
                 onClick={() => handleTogglePublish(p)}
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold border ${
                   p.published
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-amber-50 text-amber-700 border-amber-200"
+                    ? "bg-[#FFD600]/25 text-[#111111] border-[#FFD600]"
+                    : "bg-[#FFD600]/20 text-[#111111] border-[#FFD600]"
                 }`}
               >
                 {p.published ? "Published" : "Draft"}
@@ -330,7 +330,7 @@ export default function AdminProductsPage() {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(p)}
-                  className="rounded-lg p-2 border border-[#E5E5E5] text-[#FF5722]"
+                  className="rounded-lg p-2 border border-[#E5E5E5] text-[#111111]"
                   aria-label="Delete"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -344,7 +344,7 @@ export default function AdminProductsPage() {
       {/* Desktop/Tablet Product Table */}
       <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+          <thead className="bg-[#FFFFFF] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>
               <th className="px-5 py-3">Product</th>
               <th className="px-5 py-3">Category</th>
@@ -356,7 +356,7 @@ export default function AdminProductsPage() {
           </thead>
           <tbody className="divide-y divide-[#E5E5E5]">
             {filtered.map((p) => (
-              <tr key={p.id} className="hover:bg-[#FAF9F6]/60">
+              <tr key={p.id} className="hover:bg-[#FFFFFF]/60">
                 <td className="px-5 py-3">
                   <div className="flex items-center gap-3">
                     <img
@@ -381,8 +381,8 @@ export default function AdminProductsPage() {
                     onClick={() => handleTogglePublish(p)}
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
                       p.published
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                        : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                        ? "bg-[#FFD600]/25 text-[#111111] border-[#FFD600] hover:bg-[#FFD600]/25"
+                        : "bg-[#FFD600]/20 text-[#111111] border-[#FFD600] hover:bg-[#FFD600]/20"
                     }`}
                   >
                     {p.published ? (
@@ -418,7 +418,7 @@ export default function AdminProductsPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(p)}
-                      className="rounded-lg p-2 border border-[#E5E5E5] hover:border-[#FF5722] hover:text-[#FF5722]"
+                      className="rounded-lg p-2 border border-[#E5E5E5] hover:border-[#FFD600] hover:text-[#111111]"
                       aria-label="Delete product"
                       title="Delete"
                     >
@@ -453,7 +453,7 @@ export default function AdminProductsPage() {
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="rounded-xl bg-[#FF5722] text-white px-4 py-2 text-xs font-semibold hover:bg-[#E64A19]"
+                className="rounded-xl bg-[#FFD600] text-[#111111] px-4 py-2 text-xs font-semibold hover:bg-[#E6C100]"
               >
                 Delete Product
               </button>
@@ -482,10 +482,10 @@ export default function AdminProductsPage() {
               rows={7}
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3 font-mono text-xs"
+              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3 font-mono text-xs"
             />
             {bulkErrors.length > 0 && (
-              <div className="rounded-xl bg-[#FF5722]/10 border border-[#FF5722] p-3 text-xs text-[#FF5722] space-y-1">
+              <div className="rounded-xl bg-[#FFD600]/10 border border-[#FFD600] p-3 text-xs text-[#111111] space-y-1">
                 {bulkErrors.map((err, i) => (
                   <p key={i}>{err}</p>
                 ))}
@@ -503,7 +503,7 @@ export default function AdminProductsPage() {
                 type="button"
                 disabled={bulkImporting}
                 onClick={handleBulkImport}
-                className="rounded-xl bg-[#FF5722] text-white px-5 py-2 text-xs font-semibold hover:bg-[#E64A19] disabled:opacity-60"
+                className="rounded-xl bg-[#FFD600] text-[#111111] px-5 py-2 text-xs font-semibold hover:bg-[#E6C100] disabled:opacity-60"
               >
                 {bulkImporting ? "Importing..." : "Validate & Import"}
               </button>

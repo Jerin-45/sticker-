@@ -72,11 +72,11 @@ export function Field({
     <div className="space-y-1.5 min-w-0">
       <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
         {label}
-        {required && <span className="text-vermilion ml-1">*</span>}
+        {required && <span className="text-[#111111] ml-1">*</span>}
       </label>
       {children}
       {error ? (
-        <p className="text-xs font-medium text-red-600">{error}</p>
+        <p className="text-xs font-medium text-[#111111]">{error}</p>
       ) : hint ? (
         <p className="text-xs text-ink-muted">{hint}</p>
       ) : null}
@@ -157,7 +157,7 @@ export function ImageUploadField({
   hint,
   value,
   onChange,
-  accept = "image/png,image/jpeg,image/webp,image/svg+xml",
+  accept = "image/png,image/jpeg,image/webp,image/svg+xml,image/gif",
   aspectNote,
 }: {
   label: string;
@@ -221,7 +221,7 @@ export function ImageUploadField({
               <button
                 type="button"
                 onClick={() => onChange("")}
-                className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink-muted hover:text-red-600 hover:border-red-300 transition-colors min-h-[38px]"
+                className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink-muted hover:text-[#111111] hover:border-[#111111]/25 transition-colors min-h-[38px]"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Remove
@@ -268,7 +268,7 @@ export function ConfirmDialog({
           <div className="flex items-center gap-2.5">
             <div
               className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
-                danger ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
+                danger ? "bg-[#111111]/5 text-[#111111]" : "bg-[#FFD600]/20 text-[#111111]"
               }`}
             >
               <AlertTriangle className="w-5 h-5" />
@@ -297,7 +297,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             className={`rounded-lg px-4 py-2.5 text-xs font-semibold text-white min-h-[42px] ${
-              danger ? "bg-red-600 hover:bg-red-700" : "bg-ink hover:bg-vermilion"
+              danger ? "bg-[#111111]/5 hover:bg-[#111111]/5" : "bg-ink hover:bg-vermilion"
             }`}
           >
             {confirmLabel}

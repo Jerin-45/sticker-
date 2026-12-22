@@ -101,7 +101,7 @@ export function CartDrawer() {
               <div className="flex items-center gap-2 text-xs font-medium mb-2">
                 <Truck className="w-4 h-4 text-accent" />
                 {totals.freeShippingRemaining === 0 && items.length > 0 ? (
-                  <span className="text-emerald-700 font-semibold">
+                  <span className="text-[#111111] font-semibold">
                     Free Pan-India Express Shipping unlocked!
                   </span>
                 ) : (
@@ -132,7 +132,7 @@ export function CartDrawer() {
                     <Link
                       href="/shop"
                       onClick={closeDrawer}
-                      className="rounded-xl px-5 py-2.5 bg-accent text-white text-xs font-semibold hover:bg-accent-hover transition-colors"
+                      className="rounded-xl px-5 py-2.5 bg-accent text-primary text-xs font-semibold hover:bg-accent-hover transition-colors"
                     >
                       Explore Drops
                     </Link>
@@ -158,7 +158,7 @@ export function CartDrawer() {
                         className="h-full w-full object-cover"
                       />
                       {item.customDesign && (
-                        <span className="absolute top-1 left-1 rounded-md bg-accent text-white text-[9px] font-semibold px-1.5 py-0.5">
+                        <span className="absolute top-1 left-1 rounded-md bg-accent text-primary text-[9px] font-semibold px-1.5 py-0.5">
                           Custom
                         </span>
                       )}
@@ -169,7 +169,7 @@ export function CartDrawer() {
                           <Link
                             href={item.customDesign ? "/customize" : `/product/${item.slug}`}
                             onClick={closeDrawer}
-                            className="font-display font-bold text-sm text-primary hover:text-accent line-clamp-1"
+                            className="font-display font-bold text-sm text-primary hover:text-primary line-clamp-1"
                           >
                             {item.title}
                           </Link>
@@ -190,7 +190,7 @@ export function CartDrawer() {
                         <button
                           type="button"
                           onClick={() => removeItem(item.key)}
-                          className="rounded-lg p-1 text-muted hover:text-accent hover:bg-background"
+                          className="rounded-lg p-1 text-muted hover:text-primary hover:bg-background"
                           aria-label={`Remove ${item.title}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -288,7 +288,7 @@ export function CartDrawer() {
                   </form>
                 )}
                 {couponMsg && !coupon && (
-                  <p className={`text-xs ${couponMsg.ok ? "text-emerald-700" : "text-accent"}`}>
+                  <p className={`text-xs ${couponMsg.ok ? "text-[#111111]" : "text-accent"}`}>
                     {couponMsg.text}
                   </p>
                 )}
@@ -299,13 +299,13 @@ export function CartDrawer() {
                     <span className="font-medium text-primary">{formatINR(totals.subtotal)}</span>
                   </div>
                   {totals.bundleDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-[#111111] font-medium">
                       <span>{totals.bundleLabel}</span>
                       <span>-{formatINR(totals.bundleDiscount)}</span>
                     </div>
                   )}
                   {totals.couponDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-[#111111] font-medium">
                       <span>Coupon ({totals.couponCode})</span>
                       <span>-{formatINR(totals.couponDiscount)}</span>
                     </div>
@@ -333,7 +333,7 @@ export function CartDrawer() {
                   <Link
                     href="/checkout"
                     onClick={closeDrawer}
-                    className="flex items-center justify-center gap-1.5 rounded-xl py-3 bg-accent text-white text-xs font-semibold hover:bg-accent-hover transition-colors"
+                    className="flex items-center justify-center gap-1.5 rounded-xl py-3 bg-accent text-primary text-xs font-semibold hover:bg-accent-hover transition-colors"
                   >
                     Checkout <ArrowRight className="w-3.5 h-3.5" />
                   </Link>

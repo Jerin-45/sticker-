@@ -169,7 +169,7 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
           />
         </div>
         {(errors["customPrinting.allowPortrait"] || errors["customPrinting.enableMatteFinish"]) && (
-          <p className="text-xs text-red-600 font-medium">
+          <p className="text-xs text-[#111111] font-medium">
             {errors["customPrinting.allowPortrait"] || errors["customPrinting.enableMatteFinish"]}
           </p>
         )}
@@ -211,7 +211,7 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
                   onClick={() =>
                     setCp({ paperMaterials: cp.paperMaterials.filter((m) => m !== mat) })
                   }
-                  className="text-ink-muted hover:text-red-600"
+                  className="text-ink-muted hover:text-[#111111]"
                   aria-label={`Remove ${mat}`}
                 >
                   ×
@@ -251,7 +251,7 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
                   ],
                 })
               }
-              className="text-xs font-semibold text-vermilion hover:underline"
+              className="text-xs font-semibold text-[#111111] hover:underline"
             >
               + Add Frame Option
             </button>
@@ -309,7 +309,7 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
                     onClick={() =>
                       setCp({ frameOptions: cp.frameOptions.filter((f) => f.id !== frm.id) })
                     }
-                    className="text-ink-muted hover:text-red-600 p-1"
+                    className="text-ink-muted hover:text-[#111111] p-1"
                     aria-label="Delete frame option"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -475,14 +475,14 @@ export function NotificationsTab({ settings, errors, onChange }: TabProps) {
       <div
         className={`rounded-xl border p-4 flex items-start gap-3 ${
           cloudConnected
-            ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-            : "border-amber-300 bg-amber-50 text-amber-900"
+            ? "border-[#FFD600] bg-[#FFD600]/15 text-[#111111]"
+            : "border-[#FFD600] bg-[#FFD600]/15 text-[#111111]"
         }`}
       >
         {cloudConnected ? (
-          <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
         ) : (
-          <BellOff className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <BellOff className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
         )}
         <div className="text-xs space-y-1">
           <p className="font-semibold">
@@ -505,7 +505,7 @@ export function NotificationsTab({ settings, errors, onChange }: TabProps) {
           <span
             className={`rounded-full px-2.5 py-1 text-[10px] font-mono uppercase ${
               cloudConnected
-                ? "bg-emerald-100 text-emerald-800"
+                ? "bg-[#FFD600] text-[#111111]"
                 : "bg-neutral-100 border border-hairline text-ink-muted"
             }`}
           >
@@ -678,10 +678,10 @@ export function NotificationsTab({ settings, errors, onChange }: TabProps) {
                     <span
                       className={`font-mono text-[10px] uppercase px-2 py-0.5 rounded-full font-semibold ${
                         log.status === "sent"
-                          ? "bg-emerald-100 text-emerald-800"
+                          ? "bg-[#FFD600] text-[#111111]"
                           : log.status === "failed"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-amber-100 text-amber-800"
+                          ? "bg-[#111111]/5 text-[#111111]"
+                          : "bg-[#FFD600]/20 text-[#111111]"
                       }`}
                     >
                       {log.status === "manual_ready" ? "Manual wa.me" : log.status}
@@ -690,7 +690,7 @@ export function NotificationsTab({ settings, errors, onChange }: TabProps) {
                   <p className="text-ink-muted truncate">
                     To: +{log.recipientPhone} · {formatShortDate(log.createdAt)}
                   </p>
-                  {log.error && <p className="text-red-600 font-medium">{log.error}</p>}
+                  {log.error && <p className="text-[#111111] font-medium">{log.error}</p>}
                 </div>
 
                 {log.status === "failed" && (
@@ -729,9 +729,9 @@ export function PoliciesTab({ settings, errors, onChange }: TabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-900 space-y-1">
+      <div className="rounded-xl border border-[#FFD600] bg-[#FFD600]/15 p-4 flex items-start gap-3">
+        <AlertTriangle className="w-5 h-5 text-[#111111] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#111111] space-y-1">
           <p className="font-semibold">Legal Review Notice</p>
           <p>
             Default texts are clearly marked as demo draft templates. Replace them with your

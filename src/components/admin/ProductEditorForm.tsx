@@ -304,7 +304,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               <select
                 value={type}
                 onChange={(e) => handleTypeChange(e.target.value as ProductType)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               >
                 <option value="poster">Poster</option>
                 <option value="sticker">Sticker</option>
@@ -317,7 +317,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Neon Skyline Poster"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -325,7 +325,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.slug}>
@@ -343,7 +343,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="e.g. 300 GSM matte cyberpunk art print"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -355,7 +355,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 min={0}
                 value={productionCost}
                 onChange={(e) => setProductionCost(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -366,7 +366,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
             />
           </div>
 
@@ -376,7 +376,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               <input
                 value={materialSpec}
                 onChange={(e) => setMaterialSpec(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -385,7 +385,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 value={finish}
                 onChange={(e) => setFinish(e.target.value)}
                 placeholder="Glare-Free Matte / Glossy UV"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -397,7 +397,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             <h2 className="font-display font-bold text-base">
               2. Product Images ({images.length})
             </h2>
-            <label className="inline-flex items-center gap-2 rounded-xl border border-[#111111] px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[#FAF9F6]">
+            <label className="inline-flex items-center gap-2 rounded-xl border border-[#111111] px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[#FFFFFF]">
               <ImagePlus className="w-3.5 h-3.5" />
               {uploading ? "Uploading..." : "Upload Images"}
               <input
@@ -415,12 +415,12 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               value={imageUrlInput}
               onChange={(e) => setImageUrlInput(e.target.value)}
               placeholder="Or paste image URL (e.g. /images/poster-ronin.svg)"
-              className="flex-1 rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] px-3.5 py-2 text-xs font-mono"
+              className="flex-1 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 text-xs font-mono"
             />
             <button
               type="button"
               onClick={addImageUrl}
-              className="rounded-xl bg-[#111111] text-white px-4 py-2 text-xs font-semibold hover:bg-[#FF5722]"
+              className="rounded-xl bg-[#111111] text-white px-4 py-2 text-xs font-semibold hover:bg-[#FFD600]"
             >
               Add URL
             </button>
@@ -430,7 +430,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             {images.map((img, idx) => (
               <div
                 key={`${img}-${idx}`}
-                className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-2 space-y-2"
+                className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-2 space-y-2"
               >
                 <div className="relative aspect-[3/4] rounded-lg overflow-hidden bg-white">
                   <img src={img} alt={`Preview ${idx + 1}`} className="h-full w-full object-cover" />
@@ -464,7 +464,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                   <button
                     type="button"
                     onClick={() => removeImage(idx)}
-                    className="rounded-lg p-1 text-[#6B6B6B] hover:text-[#FF5722]"
+                    className="rounded-lg p-1 text-[#6B6B6B] hover:text-[#111111]"
                     aria-label="Remove image"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -494,7 +494,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             {variants.map((v, idx) => (
               <div
                 key={v.id}
-                className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3 items-end"
+                className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3 items-end"
               >
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-semibold text-[#6B6B6B] mb-1">
@@ -563,7 +563,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                     type="button"
                     disabled={variants.length <= 1}
                     onClick={() => removeVariantRow(idx)}
-                    className="rounded-lg p-2 text-[#6B6B6B] hover:text-[#FF5722] disabled:opacity-30"
+                    className="rounded-lg p-2 text-[#6B6B6B] hover:text-[#111111] disabled:opacity-30"
                     aria-label="Remove variant"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -585,7 +585,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 type="checkbox"
                 checked={featured}
                 onChange={(e) => setFeatured(e.target.checked)}
-                className="accent-[#FF5722] h-4 w-4"
+                className="accent-[#FFD600] h-4 w-4"
               />
               Featured Product
             </label>
@@ -594,7 +594,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 type="checkbox"
                 checked={trending}
                 onChange={(e) => setTrending(e.target.checked)}
-                className="accent-[#FF5722] h-4 w-4"
+                className="accent-[#FFD600] h-4 w-4"
               />
               Trending Product
             </label>
@@ -603,7 +603,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                 type="checkbox"
                 checked={isNewDrop}
                 onChange={(e) => setIsNewDrop(e.target.checked)}
-                className="accent-[#FF5722] h-4 w-4"
+                className="accent-[#FFD600] h-4 w-4"
               />
               New Arrival
             </label>
@@ -611,7 +611,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
         </section>
 
         {error && (
-          <p role="alert" className="text-xs font-semibold text-[#FF5722]">
+          <p role="alert" className="text-xs font-semibold text-[#111111]">
             {error}
           </p>
         )}
@@ -628,7 +628,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             type="button"
             disabled={saving}
             onClick={() => saveWithPublishState(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-white text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#FAF9F6] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-white text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#FFFFFF] disabled:opacity-60"
           >
             <Save className="w-4 h-4" /> Save Draft
           </button>
@@ -636,7 +636,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             type="button"
             disabled={saving}
             onClick={() => saveWithPublishState(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5722] text-white px-6 py-2.5 text-xs font-semibold hover:bg-[#E64A19] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-6 py-2.5 text-xs font-semibold hover:bg-[#E6C100] disabled:opacity-60"
           >
             <Send className="w-4 h-4" /> {saving ? "Saving..." : "Publish Product"}
           </button>

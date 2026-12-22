@@ -52,7 +52,7 @@ export default function AdminReportsPage() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
             Analytics
           </p>
           <h1 className="font-display font-bold text-3xl text-[#111111]">
@@ -61,7 +61,7 @@ export default function AdminReportsPage() {
         </div>
         <button
           onClick={exportCsv}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#111111] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#FF5722] transition-colors self-start"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#111111] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#FFD600] transition-colors self-start"
         >
           <Download className="w-4 h-4" /> Export Orders CSV
         </button>
@@ -78,7 +78,7 @@ export default function AdminReportsPage() {
         </div>
         <div className="rounded-2xl border border-[#111111] bg-[#111111] text-white p-6">
           <p className="text-xs text-white/70">Estimated Net Profit</p>
-          <p className="font-display font-bold text-3xl mt-1 text-[#FF5722]">
+          <p className="font-display font-bold text-3xl mt-1 text-[#111111]">
             {formatINR(profit)}
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function AdminReportsPage() {
             {byPayment.map((row) => (
               <div
                 key={row.method}
-                className="flex items-center justify-between rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3.5 text-sm"
+                className="flex items-center justify-between rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5 text-sm"
               >
                 <div>
                   <p className="font-semibold">{row.method}</p>
@@ -106,15 +106,15 @@ export default function AdminReportsPage() {
         <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6 space-y-4">
           <h2 className="font-display font-bold text-lg">Catalog Mix</h2>
           <div className="space-y-3 text-sm">
-            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3.5">
+            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5">
               <span>Wall Posters</span>
               <strong>{products.filter((p) => p.type === "poster").length}</strong>
             </div>
-            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3.5">
+            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5">
               <span>Vinyl Stickers</span>
               <strong>{products.filter((p) => p.type === "sticker").length}</strong>
             </div>
-            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3.5">
+            <div className="flex justify-between rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5">
               <span>Combo Wall Packs</span>
               <strong>{products.filter((p) => p.type === "wall_pack").length}</strong>
             </div>

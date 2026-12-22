@@ -48,7 +48,7 @@ export function PrintQualitySummary({
       {aspectMessage && (
         <p
           className={`flex items-center gap-1.5 ${
-            aspectWarning ? "text-amber-700" : "text-emerald-700"
+            aspectWarning ? "text-[#111111]" : "text-[#111111]"
           }`}
         >
           {aspectWarning ? (
@@ -64,14 +64,14 @@ export function PrintQualitySummary({
         <div
           className={`rounded-xl p-3 border flex items-start gap-2.5 ${
             dpiReport.tier === "excellent"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              ? "bg-[#FFD600]/25 border-[#FFD600] text-[#111111]"
               : dpiReport.tier === "review_flagged"
-              ? "bg-amber-50 border-amber-200 text-amber-900"
+              ? "bg-[#FFD600]/15 border-[#FFD600] text-[#111111]"
               : "bg-accent/10 border-accent text-primary"
           }`}
         >
           {dpiReport.tier === "excellent" ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" />
           ) : (
             <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           )}

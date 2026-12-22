@@ -197,7 +197,7 @@ function StudioContent() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/customize/poster"
-            className="rounded-xl bg-accent text-white px-4 py-2.5 text-xs font-semibold hover:bg-accent-hover transition-colors"
+            className="rounded-xl bg-accent text-primary px-4 py-2.5 text-xs font-semibold hover:bg-accent-hover transition-colors"
           >
             Poster Studio →
           </Link>
@@ -475,7 +475,7 @@ function StudioContent() {
                       onClick={() => setPosterBorder(b.id)}
                       className={`rounded-xl px-2 py-2.5 border text-xs font-semibold transition-colors ${
                         posterBorder === b.id
-                          ? "border-accent bg-accent text-white"
+                          ? "border-accent bg-accent text-primary"
                           : "border-secondary bg-background text-primary hover:border-primary/40"
                       }`}
                     >
@@ -543,7 +543,7 @@ function StudioContent() {
                         onClick={() => setStickerFinish(f.id)}
                         className={`w-full rounded-lg py-1.5 px-2.5 border text-xs font-medium text-left transition-colors ${
                           stickerFinish === f.id
-                            ? "border-accent bg-accent text-white"
+                            ? "border-accent bg-accent text-primary"
                             : "border-secondary bg-background hover:border-primary/40"
                         }`}
                       >
@@ -602,7 +602,7 @@ function StudioContent() {
               <div>
                 <p className="text-xs font-medium text-muted">Estimated Total</p>
                 {kind === "sticker" && (
-                  <p className="text-xs text-emerald-700 font-medium">
+                  <p className="text-xs text-[#111111] font-medium">
                     {formatINR(stickerCalc.perSticker)}/sticker
                     {stickerCalc.savingsPercent > 0 && ` · Save ${stickerCalc.savingsPercent}%`}
                   </p>
@@ -634,7 +634,7 @@ function StudioContent() {
 
             {showProofForm &&
               (submittedProofNo ? (
-                <div className="rounded-xl p-4 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                <div className="rounded-xl p-4 bg-[#FFD600]/25 border border-[#FFD600] text-xs text-[#111111] space-y-1">
                   <p className="font-bold inline-flex items-center gap-1.5">
                     <Check className="w-4 h-4" /> Request {submittedProofNo} received!
                   </p>

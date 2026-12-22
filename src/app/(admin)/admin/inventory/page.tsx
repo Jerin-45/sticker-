@@ -36,7 +36,7 @@ export default function AdminInventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
             Stock Control
           </p>
           <h1 className="font-display font-bold text-3xl text-[#111111]">Inventory</h1>
@@ -45,7 +45,7 @@ export default function AdminInventoryPage() {
           onClick={() => setOnlyLow((v) => !v)}
           className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors ${
             onlyLow
-              ? "bg-[#FF5722] border-[#FF5722] text-white"
+              ? "bg-[#FFD600] border-[#FFD600] text-white"
               : "bg-white border-[#E5E5E5] text-[#111111]"
           }`}
         >
@@ -86,7 +86,7 @@ export default function AdminInventoryPage() {
 
       <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+          <thead className="bg-[#FFFFFF] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>
               <th className="px-5 py-3">Product</th>
               <th className="px-5 py-3">Variant / Size</th>
@@ -100,7 +100,7 @@ export default function AdminInventoryPage() {
               const isLow = variant.stock <= 15;
               const isOut = variant.stock === 0;
               return (
-                <tr key={`${product.id}_${variant.id}`} className="hover:bg-[#FAF9F6]/60">
+                <tr key={`${product.id}_${variant.id}`} className="hover:bg-[#FFFFFF]/60">
                   <td className="px-5 py-3 font-medium">{product.title}</td>
                   <td className="px-5 py-3 text-xs text-[#6B6B6B]">{variant.label}</td>
                   <td className="px-5 py-3 font-mono text-xs">{variant.sku}</td>
@@ -108,10 +108,10 @@ export default function AdminInventoryPage() {
                     <span
                       className={`rounded-full text-xs font-semibold px-2.5 py-0.5 border ${
                         isOut
-                          ? "bg-red-50 text-red-700 border-red-200"
+                          ? "bg-[#111111]/5 text-[#111111] border-[#111111]/25"
                           : isLow
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          ? "bg-[#FFD600]/20 text-[#111111] border-[#FFD600]"
+                          : "bg-[#FFD600]/25 text-[#111111] border-[#FFD600]"
                       }`}
                     >
                       {variant.stock} units
@@ -132,7 +132,7 @@ export default function AdminInventoryPage() {
                         onClick={() =>
                           updateStock(product.id, variant.id, variant.stock + 10)
                         }
-                        className="h-8 px-2.5 rounded-lg bg-[#111111] text-white text-xs font-semibold hover:bg-[#FF5722] inline-flex items-center gap-1"
+                        className="h-8 px-2.5 rounded-lg bg-[#111111] text-white text-xs font-semibold hover:bg-[#FFD600] inline-flex items-center gap-1"
                       >
                         <Plus className="w-3 h-3" /> 10
                       </button>

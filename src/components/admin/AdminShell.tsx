@@ -109,7 +109,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col bg-[#111111] text-white border-r border-white/10">
       <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
         <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden">
-          <span className="h-8 w-8 rounded-lg bg-[#FF5722] text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+          <span className="h-8 w-8 rounded-lg bg-[#FFD600] text-[#111111] font-display font-bold text-sm flex items-center justify-center shrink-0">
             GZ
           </span>
           {(!collapsed || isMobile) && (
@@ -148,10 +148,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Admin navigation" className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const active =
-            item.href === "/"
-              ? pathname === "/"
-              : item.href === "/products"
-              ? pathname === "/products"
+            item.href === "/admin"
+              ? pathname === "/admin"
+              : item.href === "/admin/products"
+              ? pathname === "/admin/products"
               : pathname.startsWith(item.href);
           return (
             <Link
@@ -161,7 +161,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={() => setSidebarOpen(false)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-[#FF5722] text-white font-semibold"
+                  ? "bg-[#FFD600] text-[#111111] font-semibold"
                   : "text-white/75 hover:bg-white/10 hover:text-white"
               } ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
             >
@@ -187,7 +187,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={handleSignOut}
-            className="p-2 rounded-lg text-white/65 hover:text-[#FF5722] hover:bg-white/10 transition-colors"
+            className="p-2 rounded-lg text-white/65 hover:text-[#111111] hover:bg-white/10 transition-colors"
             aria-label="Sign out"
             title="Sign out"
           >
@@ -199,7 +199,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#FAF9F6]">
+    <div className="min-h-screen flex bg-[#FFFFFF]">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
@@ -227,7 +227,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg p-1.5 text-[#111111] hover:bg-[#FAF9F6]"
+              className="lg:hidden rounded-lg p-1.5 text-[#111111] hover:bg-[#FFFFFF]"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
@@ -240,7 +240,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2">
             <Link
               href="/admin/products/new"
-              className="inline-flex items-center gap-1 rounded-xl bg-[#FF5722] text-white px-3 py-1.5 text-xs font-semibold hover:bg-[#E64A19] transition-colors"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#FFD600] text-[#111111] px-3 py-1.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span className="hidden xs:inline sm:inline">Add Product</span>
@@ -248,13 +248,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border ${
                 services.mode === "mock"
-                  ? "bg-[#FAF9F6] border-[#E5E5E5] text-[#111111]"
-                  : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  ? "bg-[#FFFFFF] border-[#E5E5E5] text-[#111111]"
+                  : "bg-[#FFD600]/25 border-[#FFD600] text-[#111111]"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  services.mode === "mock" ? "bg-[#FF5722]" : "bg-emerald-600"
+                  services.mode === "mock" ? "bg-[#FFD600]" : "bg-[#FFD600]/25"
                 }`}
               />
               {services.mode === "mock" ? "Demo Mode" : "Firebase Live"}

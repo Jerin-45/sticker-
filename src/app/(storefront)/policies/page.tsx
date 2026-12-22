@@ -55,8 +55,8 @@ export default function PoliciesPage() {
       </div>
 
       {policies.isDraftPlaceholder && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <div className="rounded-2xl border border-[#FFD600] bg-[#FFD600]/15 p-4 flex items-start gap-3 text-xs text-[#111111]">
+          <AlertTriangle className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">Demo Policy Notice</p>
             <p className="mt-0.5">

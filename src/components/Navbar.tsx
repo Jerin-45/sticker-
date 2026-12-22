@@ -93,12 +93,12 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors py-1 ${
+                className={`relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
                   link.highlight
-                    ? "text-accent hover:text-accent-hover font-semibold"
+                    ? "bg-accent text-primary px-3 py-1 rounded-full font-semibold hover:bg-accent-hover"
                     : active
-                    ? "text-primary font-semibold"
-                    : "text-muted hover:text-primary"
+                    ? "text-primary font-semibold py-1"
+                    : "text-muted hover:text-primary py-1"
                 }`}
               >
                 {link.highlight && <Sparkles className="w-3.5 h-3.5" />}

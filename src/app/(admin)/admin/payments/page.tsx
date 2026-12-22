@@ -36,7 +36,7 @@ export default function AdminPaymentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Finance &amp; Reconciliation
         </p>
         <h1 className="font-display font-bold text-3xl text-[#111111]">Payments</h1>
@@ -45,19 +45,19 @@ export default function AdminPaymentsPage() {
       <div className="grid sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
           <p className="text-xs text-[#6B6B6B] flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Verified Payments
+            <CheckCircle2 className="w-4 h-4 text-[#111111]" /> Verified Payments
           </p>
           <p className="font-display font-bold text-2xl mt-2">{formatINR(verifiedTotal)}</p>
         </div>
         <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
           <p className="text-xs text-[#6B6B6B] flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-amber-600" /> Pending COD / Collection
+            <Clock className="w-4 h-4 text-[#111111]" /> Pending COD / Collection
           </p>
           <p className="font-display font-bold text-2xl mt-2">{formatINR(pendingTotal)}</p>
         </div>
         <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
           <p className="text-xs text-[#6B6B6B] flex items-center gap-1.5">
-            <CreditCard className="w-4 h-4 text-[#FF5722]" /> Total Transactions
+            <CreditCard className="w-4 h-4 text-[#111111]" /> Total Transactions
           </p>
           <p className="font-display font-bold text-2xl mt-2">{orders.length}</p>
         </div>
@@ -105,7 +105,7 @@ export default function AdminPaymentsPage() {
 
       <div className="hidden md:block rounded-2xl border border-[#E5E5E5] bg-white overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+          <thead className="bg-[#FFFFFF] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
             <tr>
               <th className="px-5 py-3">Order</th>
               <th className="px-5 py-3">Customer</th>
@@ -118,7 +118,7 @@ export default function AdminPaymentsPage() {
           </thead>
           <tbody className="divide-y divide-[#E5E5E5]">
             {visible.map((o) => (
-              <tr key={o.id} className="hover:bg-[#FAF9F6]/60">
+              <tr key={o.id} className="hover:bg-[#FFFFFF]/60">
                 <td className="px-5 py-3.5 font-mono font-bold text-xs">{o.orderNumber}</td>
                 <td className="px-5 py-3.5 font-medium">{o.customerName}</td>
                 <td className="px-5 py-3.5 text-xs uppercase">{o.paymentMethod.replace("_", " ")}</td>
@@ -129,10 +129,10 @@ export default function AdminPaymentsPage() {
                   <span
                     className={`rounded-full text-[11px] font-medium px-2.5 py-0.5 border capitalize ${
                       o.paymentStatus === "paid"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        ? "bg-[#FFD600]/25 text-[#111111] border-[#FFD600]"
                         : o.paymentStatus === "pending"
-                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                        : "bg-red-50 text-red-700 border-red-200"
+                        ? "bg-[#FFD600]/20 text-[#111111] border-[#FFD600]"
+                        : "bg-[#111111]/5 text-[#111111] border-[#111111]/25"
                     }`}
                   >
                     {o.paymentStatus}
@@ -143,7 +143,7 @@ export default function AdminPaymentsPage() {
                   {o.paymentStatus !== "paid" ? (
                     <button
                       onClick={() => markStatus(o.id, "paid")}
-                      className="rounded-lg bg-[#111111] text-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FF5722] transition-colors"
+                      className="rounded-lg bg-[#111111] text-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FFD600] transition-colors"
                     >
                       Verify Paid
                     </button>

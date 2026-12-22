@@ -62,7 +62,7 @@ export default function ContactPage() {
               href={social.instagram.url}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-3 text-xs font-medium hover:text-accent"
+              className="flex items-center gap-3 text-xs font-medium hover:text-primary"
             >
               <Instagram className="w-4 h-4 text-accent shrink-0" /> Instagram
             </a>
@@ -74,7 +74,7 @@ export default function ContactPage() {
                 href={contact.googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-accent underline underline-offset-2"
+                className="hover:text-primary underline underline-offset-2"
               >
                 {general.city}, {general.state} — View on Google Maps
               </a>
@@ -90,7 +90,7 @@ export default function ContactPage() {
       <div className="lg:col-span-7 rounded-2xl border border-secondary bg-surface p-8 shadow-subtle">
         {sent ? (
           <div className="py-12 text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+            <CheckCircle2 className="w-10 h-10 text-[#111111] mx-auto" />
             <h2 className="font-display font-bold text-2xl">We got your note!</h2>
             <p className="text-sm text-muted">
               Our studio typically replies within 24 hours on email and Instagram DM.

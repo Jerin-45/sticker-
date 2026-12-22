@@ -32,7 +32,7 @@ export default function EditProductPage() {
     return (
       <div className="py-20 text-center space-y-3">
         <h1 className="font-display font-bold text-2xl">Product not found</h1>
-        <Link href="/admin/products" className="text-xs font-semibold text-[#FF5722] underline">
+        <Link href="/admin/products" className="text-xs font-semibold text-[#111111] underline">
           Back to Products
         </Link>
       </div>

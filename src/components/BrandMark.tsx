@@ -11,7 +11,7 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
         className={`relative flex h-9 w-9 items-center justify-center rounded-xl font-display font-bold text-sm tracking-tight transition-colors duration-200 ${
           dark
             ? "bg-surface text-primary"
-            : "bg-primary text-background group-hover:bg-accent group-hover:text-white"
+            : "bg-primary text-background group-hover:bg-accent group-hover:text-primary"
         }`}
       >
         GZ

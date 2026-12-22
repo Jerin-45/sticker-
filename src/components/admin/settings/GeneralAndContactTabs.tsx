@@ -243,7 +243,7 @@ export function ContactTab({ settings, errors, onChange }: TabProps) {
         title="Private Seller Notification Endpoints"
         subtitle="Internal only — never exposed on the public customer website."
         badge={
-          <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-[10px] font-mono font-bold uppercase">
+          <span className="rounded-full bg-[#FFD600]/20 text-[#111111] px-2.5 py-1 text-[10px] font-mono font-bold uppercase">
             Private
           </span>
         }
@@ -446,7 +446,7 @@ export function SocialTab({ settings, errors, onChange }: TabProps) {
                       },
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#111111] hover:underline"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Remove
                 </button>

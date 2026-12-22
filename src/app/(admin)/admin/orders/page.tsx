@@ -119,7 +119,7 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-vermilion mb-1">
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#111111] mb-1">
           Fulfillment
         </p>
         <h1 className="font-display font-black uppercase text-3xl">Orders ({orders.length})</h1>
@@ -201,7 +201,7 @@ export default function AdminOrdersPage() {
                   <td className="px-5 py-3.5 font-mono text-[10px] uppercase">
                     <span
                       className={
-                        order.paymentStatus === "paid" ? "text-emerald-700 font-bold" : "text-amber-700"
+                        order.paymentStatus === "paid" ? "text-[#111111] font-bold" : "text-[#111111]"
                       }
                     >
                       {order.paymentStatus}
@@ -231,7 +231,7 @@ export default function AdminOrdersPage() {
           <div className="w-full max-w-lg bg-surface border-l border-ink h-full overflow-y-auto p-6 space-y-6">
             <div className="flex items-start justify-between border-b border-hairline pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase text-vermilion">Order Detail</p>
+                <p className="font-mono text-[10px] uppercase text-[#111111]">Order Detail</p>
                 <h2 className="font-display font-black text-2xl">{selected.orderNumber}</h2>
               </div>
               <button onClick={() => setSelected(null)} className="p-1" aria-label="Close order drawer">
@@ -257,7 +257,7 @@ export default function AdminOrdersPage() {
                 {selected.shippingAddress.pinCode}
               </p>
               {selected.notes && (
-                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1">
+                <p className="text-xs text-[#111111] bg-[#FFD600]/20 border border-[#FFD600] rounded-lg px-2.5 py-1.5 mt-1">
                   Note: {selected.notes}
                 </p>
               )}
@@ -271,7 +271,7 @@ export default function AdminOrdersPage() {
                   {selected.paymentMethod.replace("_", " ")} ·{" "}
                   <span
                     className={
-                      selected.paymentStatus === "paid" ? "text-emerald-700" : "text-amber-700"
+                      selected.paymentStatus === "paid" ? "text-[#111111]" : "text-[#111111]"
                     }
                   >
                     {selected.paymentStatus === "paid" ? "Verified (Paid)" : selected.paymentStatus}
@@ -282,12 +282,12 @@ export default function AdminOrdersPage() {
                 <button
                   type="button"
                   onClick={handleVerifyPayment}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 text-white px-3.5 py-2 text-xs font-semibold hover:bg-emerald-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFD600] text-[#111111] px-3.5 py-2 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" /> Verify Payment
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#111111]">
                   <CheckCircle2 className="w-4 h-4" /> Verified
                 </span>
               )}
@@ -303,7 +303,7 @@ export default function AdminOrdersPage() {
                     <p className="font-bold truncate">{item.title}</p>
                     <p className="font-mono text-[10px] text-ink-muted">{item.variantLabel}</p>
                     {item.customDesign && (
-                      <p className="font-mono text-[10px] text-vermilion mt-1">
+                      <p className="font-mono text-[10px] text-[#111111] mt-1">
                         CUSTOM: {item.customDesign.fileName}
                         {item.customDesign.caption ? ` · “${item.customDesign.caption}”` : ""}
                       </p>
@@ -397,7 +397,7 @@ export default function AdminOrdersPage() {
                   type="button"
                   disabled={sendingWa}
                   onClick={() => dispatchWhatsApp(selected, waEvent, true)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-white px-4 py-2 text-xs font-semibold hover:bg-[#1EBE5D] disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#111111] text-white px-4 py-2 text-xs font-semibold hover:bg-[#FFD600] disabled:opacity-60 transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   {sendingWa ? "Sending..." : "Send / Resend WhatsApp"}

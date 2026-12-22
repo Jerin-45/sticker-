@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#FF5722] mb-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
             Dashboard Overview
           </p>
           <h1 className="font-display font-bold text-3xl sm:text-4xl text-[#111111]">
@@ -163,7 +163,7 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/products/new"
-            className="rounded-xl bg-[#FF5722] text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#E64A19] transition-colors"
+            className="rounded-xl bg-[#FFD600] text-[#111111] px-4 py-2.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
           >
             + Add Product
           </Link>
@@ -200,7 +200,7 @@ export default function AdminDashboardPage() {
               </span>
               <span
                 className={`h-8 w-8 rounded-xl flex items-center justify-center ${
-                  kpi.highlight ? "bg-[#FF5722] text-white" : "bg-[#FAF9F6] text-[#111111]"
+                  kpi.highlight ? "bg-[#FFD600] text-[#111111]" : "bg-[#FFFFFF] text-[#111111]"
                 }`}
               >
                 <kpi.icon className="w-4 h-4" />
@@ -232,7 +232,7 @@ export default function AdminDashboardPage() {
                 Demo sales trend in INR · Switch between daily &amp; monthly
               </p>
             </div>
-            <div className="inline-flex rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-1">
+            <div className="inline-flex rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-1">
               <button
                 type="button"
                 onClick={() => setChartMode("daily")}
@@ -271,7 +271,7 @@ export default function AdminDashboardPage() {
                     transition={{ duration: 0.4, delay: idx * 0.04 }}
                     className={`w-full max-w-[44px] rounded-t-xl ${
                       idx === chartSeries.length - 1 || bar.label === "Sat"
-                        ? "bg-[#FF5722]"
+                        ? "bg-[#FFD600]"
                         : "bg-[#111111]"
                     }`}
                   />
@@ -282,11 +282,11 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="pt-3 border-t border-[#E5E5E5] flex items-center justify-between text-xs text-[#6B6B6B]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
               <TrendingUp className="w-4 h-4" />
               {chartMode === "daily" ? "Weekly Total: ₹38,400" : "6-Month Total: ₹3,80,100"}
             </span>
-            <Link href="/admin/reports" className="font-semibold text-[#FF5722] hover:underline">
+            <Link href="/admin/reports" className="font-semibold text-[#111111] hover:underline">
               Full Sales Report →
             </Link>
           </div>
@@ -298,7 +298,7 @@ export default function AdminDashboardPage() {
             <h2 className="font-display font-bold text-lg text-[#111111]">Recent Activity</h2>
             <Link
               href="/admin/orders"
-              className="text-xs font-semibold text-[#FF5722] inline-flex items-center gap-1 hover:underline"
+              className="text-xs font-semibold text-[#111111] inline-flex items-center gap-1 hover:underline"
             >
               All Orders <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -308,7 +308,7 @@ export default function AdminDashboardPage() {
               <Link
                 key={act.id}
                 href={act.href}
-                className="block rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-3.5 hover:border-[#111111] transition-colors"
+                className="block rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3.5 hover:border-[#111111] transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-[#111111] truncate">{act.title}</p>
@@ -329,14 +329,14 @@ export default function AdminDashboardPage() {
           <h2 className="font-display font-bold text-lg text-[#111111]">Recent Orders</h2>
           <Link
             href="/admin/orders"
-            className="text-xs font-semibold text-[#FF5722] inline-flex items-center gap-1 hover:underline"
+            className="text-xs font-semibold text-[#111111] inline-flex items-center gap-1 hover:underline"
           >
             Manage Orders <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#FAF9F6] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
+            <thead className="bg-[#FFFFFF] border-b border-[#E5E5E5] text-xs font-semibold text-[#6B6B6B]">
               <tr>
                 <th className="px-6 py-3">Order</th>
                 <th className="px-6 py-3">Customer</th>
@@ -350,7 +350,7 @@ export default function AdminDashboardPage() {
               {orders.slice(0, 6).map((order) => {
                 const meta = getOrderStatusMeta(order.status);
                 return (
-                  <tr key={order.id} className="hover:bg-[#FAF9F6]/70">
+                  <tr key={order.id} className="hover:bg-[#FFFFFF]/70">
                     <td className="px-6 py-3.5 font-mono font-bold text-xs">{order.orderNumber}</td>
                     <td className="px-6 py-3.5">
                       <p className="font-semibold">{order.customerName}</p>
