@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, Minus, Plus, Sparkles, Tag, Trash2, Truck } from "lucide-react";
 import { formatINR } from "@/lib/shared";
 import { useCart } from "@/components/CartProvider";
 import { Button, buttonClasses } from "@/components/ui";
@@ -164,11 +164,52 @@ export default function CartPage() {
             Order Summary
           </h2>
 
-          {totals.posterCount > 0 && totals.posterCount < 4 && (
-            <div className="rounded-xl p-3.5 bg-background border border-secondary flex items-center gap-2 text-xs text-primary">
-              <Sparkles className="w-4 h-4 text-accent shrink-0" />
+          {/* Free Delivery Progress Indicator */}
+          <div className="rounded-xl border border-secondary bg-background p-3.5 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-primary">
+              <Truck className="w-4 h-4 text-primary shrink-0" />
+              {totals.freeShippingRemaining === 0 ? (
+                <span className="font-semibold">Free delivery unlocked (₹{totals.freeShippingThreshold}+)!</span>
+              ) : (
+                <span>
+                  Add <strong>{formatINR(totals.freeShippingRemaining)}</strong> more for{" "}
+                  <strong>FREE delivery</strong> (₹{totals.freeShippingThreshold}+)
+                </span>
+              )}
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+              <div
+                className="h-full rounded-full bg-accent transition-all duration-300"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((totals.freeShippingThreshold - totals.freeShippingRemaining) /
+                        Math.max(1, totals.freeShippingThreshold)) *
+                        100
+                    )
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          {totals.postersNeeded > 0 && (
+            <div className="rounded-xl p-3.5 bg-accent/20 border border-accent flex items-center gap-2 text-xs text-primary">
+              <Sparkles className="w-4 h-4 text-primary shrink-0" />
               <span>
-                Add {4 - totals.posterCount} more poster(s) to unlock <strong>20% off</strong>.
+                Add <strong>{totals.postersNeeded} more poster(s)</strong> to meet the{" "}
+                <strong>5-poster minimum</strong> order requirement.
+              </span>
+            </div>
+          )}
+
+          {totals.minOrderValueRemaining > 0 && (
+            <div className="rounded-xl p-3.5 bg-surface-subtle border border-primary/25 flex items-center gap-2 text-xs text-primary">
+              <Sparkles className="w-4 h-4 text-primary shrink-0" />
+              <span>
+                Add <strong>{formatINR(totals.minOrderValueRemaining)}</strong> more to meet the{" "}
+                <strong>₹199 minimum order value</strong>.
               </span>
             </div>
           )}
@@ -188,7 +229,7 @@ export default function CartPage() {
                 <input
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="GENZ10 / DROP20 / FIRST100"
+                  placeholder="Enter coupon code (GENZ10)"
                   aria-label="Coupon code"
                   className="flex-1 rounded-xl border border-secondary bg-background px-3 py-2 text-xs uppercase focus:outline-none focus:border-primary"
                 />
@@ -229,12 +270,18 @@ export default function CartPage() {
             </div>
           </div>
 
-          <Link
-            href="/checkout"
-            className={buttonClasses({ variant: "primary", size: "lg", fullWidth: true })}
-          >
-            Proceed to Checkout <ArrowRight className="w-4 h-4" />
-          </Link>
+          {totals.canCheckout ? (
+            <Link
+              href="/checkout"
+              className={buttonClasses({ variant: "primary", size: "lg", fullWidth: true })}
+            >
+              Proceed to Checkout <ArrowRight className="w-4 h-4" />
+            </Link>
+          ) : (
+            <Button type="button" variant="secondary" size="lg" fullWidth disabled>
+              Meet Order Minimums to Checkout
+            </Button>
+          )}
         </div>
       </div>
     </div>

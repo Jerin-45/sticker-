@@ -53,6 +53,8 @@ export function computeDiscountPercent(price: number, compareAtPrice?: number): 
   return Math.round(((compareAtPrice - price) / compareAtPrice) * 100);
 }
 
+export const MIN_POSTER_ORDER_QTY = 5;
+export const MIN_ORDER_VALUE_INR = 199;
 export const FREE_SHIPPING_THRESHOLD = 299;
 export const STANDARD_SHIPPING_FEE = 59;
 export const COD_FEE = 49;
@@ -64,7 +66,7 @@ export const POSTER_PRINT_DIMENSIONS_MM = {
   A2: { id: "A2", label: "A2", widthMm: 420, heightMm: 594, basePrice: 499, note: "420 × 594 mm · Large gallery" },
 } as const;
 
-export const DEFAULT_MAX_UPLOAD_MB = 25;
+export const DEFAULT_MAX_UPLOAD_MB = 10;
 export const TARGET_PRINT_DPI = 300;
 export const DEFAULT_MIN_PRINT_DPI = 150;
 
@@ -141,6 +143,32 @@ export function calculateCustomPosterOrderPrice(
     unitPrice,
     totalPrice: unitPrice * Math.max(1, quantity),
   };
+}
+
+export function calculateConfiguredCustomPosterPrice(
+  sizeId: string,
+  sheetTypeId: string | undefined,
+  gsmId: string | undefined,
+  customPrinting: {
+    posterSizes: Array<{ id: string; price: number }>;
+    sheetTypes?: Array<{ id: string; surcharge: number }>;
+    gsmOptions?: Array<{ id: string; surcharge: number }>;
+    matteSurcharge?: number;
+    glossySurcharge?: number;
+  }
+): number {
+  const sizeSpec = customPrinting.posterSizes.find((s) => s.id === sizeId);
+  const base =
+    sizeSpec?.price ??
+    POSTER_PRINT_DIMENSIONS_MM[sizeId as keyof typeof POSTER_PRINT_DIMENSIONS_MM]?.basePrice ??
+    179;
+  const sheetSpec = customPrinting.sheetTypes?.find((s) => s.id === sheetTypeId);
+  const sheetSurcharge =
+    sheetSpec?.surcharge ??
+    (sheetTypeId === "glossy" ? customPrinting.glossySurcharge ?? 20 : 0);
+  const gsmSpec = customPrinting.gsmOptions?.find((g) => g.id === gsmId);
+  const gsmSurcharge = gsmSpec?.surcharge ?? 0;
+  return base + sheetSurcharge + gsmSurcharge;
 }
 
 export const STICKER_PRINT_SIZES = [
@@ -279,6 +307,8 @@ export function calculateCartTotals(
     freeShippingThreshold?: number;
     standardShippingFee?: number;
     codFeeAmount?: number;
+    minPosterOrderQty?: number;
+    minOrderValue?: number;
     bundleOfferEnabled?: boolean;
     bundleOfferMinQty?: number;
     bundleOfferDiscountPercent?: number;
@@ -288,15 +318,13 @@ export function calculateCartTotals(
   const freeThreshold = options?.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD;
   const baseShippingFee = options?.standardShippingFee ?? STANDARD_SHIPPING_FEE;
   const baseCodFee = options?.codFeeAmount ?? COD_FEE;
-  const bundleOfferEnabled = options?.bundleOfferEnabled ?? true;
-  const bundleOfferMinQty = options?.bundleOfferMinQty ?? 4;
-  const bundleOfferDiscountPercent = options?.bundleOfferDiscountPercent ?? 20;
+  const minPosterQty = options?.minPosterOrderQty ?? MIN_POSTER_ORDER_QTY;
+  const minOrderVal = options?.minOrderValue ?? MIN_ORDER_VALUE_INR;
 
   let subtotal = 0;
   let itemCount = 0;
   let posterCount = 0;
   let stickerCount = 0;
-  let posterSubtotal = 0;
 
   for (const item of items) {
     const line = item.unitPrice * item.quantity + (item.addOnGlueDots ? 29 * item.quantity : 0);
@@ -304,32 +332,19 @@ export function calculateCartTotals(
     itemCount += item.quantity;
     if (item.type === "poster") {
       posterCount += item.quantity;
-      posterSubtotal += item.unitPrice * item.quantity;
+    } else if (item.type === "wall_pack") {
+      posterCount += item.quantity * (item.pieceCount ?? 6);
     } else if (item.type === "sticker") {
       stickerCount += item.quantity;
     }
   }
 
-  // Automatic Bundle Offer engine (respects configured StoreSettings)
-  let bundleDiscount = 0;
-  let bundleLabel: string | null = null;
-  if (bundleOfferEnabled && posterCount > 0) {
-    if (posterCount >= 6) {
-      const pct = Math.max(bundleOfferDiscountPercent, 25);
-      bundleDiscount = Math.round((posterSubtotal * pct) / 100);
-      bundleLabel = `Mega Drop: ${pct}% off 6+ posters`;
-    } else if (posterCount >= bundleOfferMinQty) {
-      bundleDiscount = Math.round((posterSubtotal * bundleOfferDiscountPercent) / 100);
-      bundleLabel = `Wall Builder: ${bundleOfferDiscountPercent}% off ${bundleOfferMinQty}+ posters`;
-    } else if (posterCount >= 3 && bundleOfferMinQty > 3) {
-      bundleDiscount = Math.round(posterSubtotal * 0.12);
-      bundleLabel = "Trio Bundle: 12% off 3+ posters";
-    }
-  }
+  // Automatic 12%/20%/25% bundle discounts are disabled per business rules
+  const bundleDiscount = 0;
+  const bundleLabel: string | null = null;
+  const afterBundle = subtotal;
 
-  const afterBundle = Math.max(0, subtotal - bundleDiscount);
-
-  // Coupon discount
+  // Coupon discount (GENZ10: 10%)
   let couponDiscount = 0;
   let couponCode: string | null = null;
   const coupon = options?.coupon;
@@ -352,6 +367,14 @@ export function calculateCartTotals(
     items.length === 0 || qualifiesForFreeShipping ? 0 : baseShippingFee;
   const codFee =
     items.length > 0 && options?.paymentMethod === "cod" ? baseCodFee : 0;
+  const total = discountedSubtotal + shippingFee + codFee;
+
+  const postersNeeded =
+    posterCount > 0 ? Math.max(0, minPosterQty - posterCount) : 0;
+  const minOrderValueRemaining =
+    items.length > 0 ? Math.max(0, minOrderVal - subtotal) : minOrderVal;
+  const canCheckout =
+    items.length > 0 && postersNeeded === 0 && minOrderValueRemaining === 0;
 
   return {
     subtotal,
@@ -364,10 +387,15 @@ export function calculateCartTotals(
     couponCode,
     shippingFee,
     codFee,
-    total: discountedSubtotal + shippingFee + codFee,
+    total,
+    razorpayAmountPaise: Math.round(total * 100),
     freeShippingRemaining: freeShippingEnabled
       ? Math.max(0, freeThreshold - discountedSubtotal)
       : 0,
+    freeShippingThreshold: freeThreshold,
+    postersNeeded,
+    minOrderValueRemaining,
+    canCheckout,
   };
 }
 

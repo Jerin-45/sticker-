@@ -13,8 +13,8 @@ export function AnimatedHeroLogo() {
   const configuredLogo = settings.general.logoUrl?.trim();
   const [gifError, setGifError] = useState(false);
 
-  // Use owner-supplied GIF/image from Admin Settings or /images/genz-logo.gif if present
-  const logoSrc = configuredLogo || (!gifError ? "/images/genz-logo.gif" : "");
+  // Use owner-supplied GIF/image from Admin Settings when configured
+  const logoSrc = configuredLogo && !gifError ? configuredLogo : "";
 
   if (logoSrc) {
     return (
@@ -23,9 +23,7 @@ export function AnimatedHeroLogo() {
         <img
           src={logoSrc}
           alt={settings.general.storeName || "GENZ POSTERS"}
-          onError={() => {
-            if (!configuredLogo) setGifError(true);
-          }}
+          onError={() => setGifError(true)}
           className="h-28 sm:h-36 md:h-44 w-auto max-w-full object-contain select-none"
         />
       </div>

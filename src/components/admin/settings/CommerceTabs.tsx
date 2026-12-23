@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, Eye, ShieldAlert } from "lucide-react";
-import { formatINR, type StoreSettings } from "@/lib/shared";
+import { AlertCircle, Eye, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { formatINR, generateId, type StoreSettings } from "@/lib/shared";
 import {
   Field,
   ImageUploadField,
@@ -57,6 +57,35 @@ export function ShippingTab({ settings, errors, onChange }: TabProps) {
               value={sh.freeShippingThreshold}
               onChange={(e) => setSh({ freeShippingThreshold: Math.max(0, Number(e.target.value)) })}
               className={`${inputClass} font-mono disabled:opacity-50`}
+            />
+          </Field>
+          <Field
+            label="Minimum Poster Order Quantity"
+            error={errors["shipping.minPosterOrderQty"]}
+          >
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={sh.minPosterOrderQty ?? 5}
+              onChange={(e) =>
+                setSh({ minPosterOrderQty: Math.max(1, Number(e.target.value)) })
+              }
+              className={`${inputClass} font-mono`}
+            />
+          </Field>
+          <Field
+            label="Minimum Order Value (₹)"
+            error={errors["shipping.minOrderValue"]}
+          >
+            <input
+              type="number"
+              min={0}
+              value={sh.minOrderValue ?? 199}
+              onChange={(e) =>
+                setSh({ minOrderValue: Math.max(0, Number(e.target.value)) })
+              }
+              className={`${inputClass} font-mono`}
             />
           </Field>
         </div>
@@ -478,6 +507,194 @@ export function StorefrontTab({ settings, errors, onChange }: TabProps) {
             checked={sf.maintenanceMode}
             onChange={(maintenanceMode) => setSf({ maintenanceMode })}
           />
+        </div>
+      </SectionCard>
+
+      {/* Gallery Wall Images Manager */}
+      <SectionCard
+        title="Homepage Gallery Wall Images"
+        subtitle="Manage the posters arranged in the homepage Gallery Wall section."
+        badge={
+          <button
+            type="button"
+            onClick={() =>
+              setSf({
+                galleryWallImages: [
+                  ...(sf.galleryWallImages ?? []),
+                  {
+                    id: generateId("gw"),
+                    src: "/images/poster-minimal.svg",
+                    alt: "Gallery wall poster",
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-ink text-white px-3 py-1.5 text-xs font-semibold hover:bg-accent hover:text-ink"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Tile
+          </button>
+        }
+      >
+        <div className="space-y-3">
+          {(sf.galleryWallImages ?? []).map((tile) => (
+            <div
+              key={tile.id}
+              className="rounded-xl border border-hairline bg-canvas/50 p-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={tile.src}
+                alt={tile.alt}
+                className="h-14 w-12 rounded-lg object-cover border border-hairline sm:col-span-2"
+              />
+              <input
+                value={tile.src}
+                onChange={(e) =>
+                  setSf({
+                    galleryWallImages: (sf.galleryWallImages ?? []).map((g) =>
+                      g.id === tile.id ? { ...g, src: e.target.value } : g
+                    ),
+                  })
+                }
+                placeholder="/images/poster-ronin.svg"
+                className={`${inputClass} font-mono text-xs sm:col-span-5`}
+              />
+              <input
+                value={tile.alt}
+                onChange={(e) =>
+                  setSf({
+                    galleryWallImages: (sf.galleryWallImages ?? []).map((g) =>
+                      g.id === tile.id ? { ...g, alt: e.target.value } : g
+                    ),
+                  })
+                }
+                placeholder="Poster description"
+                className={`${inputClass} sm:col-span-4`}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setSf({
+                    galleryWallImages: (sf.galleryWallImages ?? []).filter(
+                      (g) => g.id !== tile.id
+                    ),
+                  })
+                }
+                className="sm:col-span-1 text-ink-muted hover:text-[#111111] p-1.5 justify-self-end"
+                aria-label="Remove gallery wall tile"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      {/* Genuine Customer Reviews Manager */}
+      <SectionCard
+        title="Homepage Customer Reviews"
+        subtitle="Manage the genuine customer reviews displayed on the storefront homepage."
+        badge={
+          <button
+            type="button"
+            onClick={() =>
+              setSf({
+                featuredReviews: [
+                  ...(sf.featuredReviews ?? []),
+                  {
+                    id: generateId("rev"),
+                    authorName: "Customer Name",
+                    rating: 5,
+                    title: "Great print quality",
+                    comment: "Clean matte finish and safe delivery.",
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-ink text-white px-3 py-1.5 text-xs font-semibold hover:bg-accent hover:text-ink"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Review
+          </button>
+        }
+      >
+        <div className="space-y-3">
+          {(sf.featuredReviews ?? []).map((rev) => (
+            <div
+              key={rev.id}
+              className="rounded-xl border border-hairline bg-canvas/50 p-3.5 space-y-2.5"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                <input
+                  value={rev.authorName}
+                  onChange={(e) =>
+                    setSf({
+                      featuredReviews: (sf.featuredReviews ?? []).map((r) =>
+                        r.id === rev.id ? { ...r, authorName: e.target.value } : r
+                      ),
+                    })
+                  }
+                  placeholder="Customer Name"
+                  className={`${inputClass} sm:col-span-4`}
+                />
+                <input
+                  value={rev.title}
+                  onChange={(e) =>
+                    setSf({
+                      featuredReviews: (sf.featuredReviews ?? []).map((r) =>
+                        r.id === rev.id ? { ...r, title: e.target.value } : r
+                      ),
+                    })
+                  }
+                  placeholder="Review Title"
+                  className={`${inputClass} sm:col-span-5`}
+                />
+                <select
+                  value={rev.rating}
+                  onChange={(e) =>
+                    setSf({
+                      featuredReviews: (sf.featuredReviews ?? []).map((r) =>
+                        r.id === rev.id ? { ...r, rating: Number(e.target.value) } : r
+                      ),
+                    })
+                  }
+                  className={`${inputClass} sm:col-span-2`}
+                >
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>
+                      {n} ★
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSf({
+                      featuredReviews: (sf.featuredReviews ?? []).filter(
+                        (r) => r.id !== rev.id
+                      ),
+                    })
+                  }
+                  className="sm:col-span-1 text-ink-muted hover:text-[#111111] p-1.5 justify-self-end"
+                  aria-label="Remove review"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <textarea
+                rows={2}
+                value={rev.comment}
+                onChange={(e) =>
+                  setSf({
+                    featuredReviews: (sf.featuredReviews ?? []).map((r) =>
+                      r.id === rev.id ? { ...r, comment: e.target.value } : r
+                    ),
+                  })
+                }
+                placeholder="Customer review comment..."
+                className={inputClass}
+              />
+            </div>
+          ))}
         </div>
       </SectionCard>
 

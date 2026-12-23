@@ -55,7 +55,11 @@ function writeNotificationLogs(logs: WhatsAppNotificationLog[]): void {
 
 export function formatOrderItemsSummary(order: Order): string {
   return order.items
-    .map((i) => `${i.title} (${i.variantLabel}) x${i.quantity} — ${formatINR(i.unitPrice * i.quantity)}`)
+    .map((i) => {
+      const size = i.customDesign?.size ?? i.variantLabel;
+      const gsmPart = i.customDesign?.gsm ? `, ${i.customDesign.gsm} GSM` : "";
+      return `${i.title} (Size: ${size}${gsmPart}, Qty: ${i.quantity}) — ${formatINR(i.unitPrice * i.quantity)}`;
+    })
     .join(", ");
 }
 

@@ -261,11 +261,12 @@ export function Navbar() {
                 </Link>
               </nav>
               <div className="m-4 rounded-2xl p-4 bg-background border border-secondary">
-                <p className="text-xs font-semibold text-accent mb-1">
-                  Auto Bundle Discount
+                <p className="text-xs font-semibold text-primary mb-1">
+                  Free Delivery &amp; Offers
                 </p>
                 <p className="text-xs text-muted leading-relaxed">
-                  Add 3+ posters for 12% off, 4+ for 20% off, or 6+ for 25% off automatically.
+                  Free delivery on orders of ₹299 or more. Use code <strong>GENZ10</strong> for
+                  10% off.
                 </p>
               </div>
             </motion.div>

@@ -229,10 +229,199 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
             <button
               type="button"
               onClick={addMaterial}
-              className="inline-flex items-center gap-1 rounded-lg bg-ink text-white px-3.5 py-2 text-xs font-semibold shrink-0 hover:bg-vermilion"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink text-white px-3.5 py-2 text-xs font-semibold shrink-0 hover:bg-accent hover:text-ink"
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
+          </div>
+        </div>
+
+        {/* Sheet Types */}
+        <div className="space-y-2 pt-2 border-t border-hairline">
+          <div className="flex items-center justify-between">
+            <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+              Sheet Types
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                setCp({
+                  sheetTypes: [
+                    ...(cp.sheetTypes ?? []),
+                    { id: generateId("sht"), label: "New Sheet Type", surcharge: 0, enabled: true },
+                  ],
+                })
+              }
+              className="text-xs font-semibold text-ink underline hover:no-underline"
+            >
+              + Add Sheet Type
+            </button>
+          </div>
+          <div className="space-y-2">
+            {(cp.sheetTypes ?? []).map((sht) => (
+              <div
+                key={sht.id}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-hairline bg-canvas/50 p-2.5"
+              >
+                <input
+                  value={sht.label}
+                  onChange={(e) =>
+                    setCp({
+                      sheetTypes: (cp.sheetTypes ?? []).map((s) =>
+                        s.id === sht.id ? { ...s, label: e.target.value } : s
+                      ),
+                    })
+                  }
+                  className={`${inputClass} sm:col-span-6`}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={sht.surcharge}
+                  onChange={(e) =>
+                    setCp({
+                      sheetTypes: (cp.sheetTypes ?? []).map((s) =>
+                        s.id === sht.id
+                          ? { ...s, surcharge: Math.max(0, Number(e.target.value)) }
+                          : s
+                      ),
+                    })
+                  }
+                  className={`${inputClass} font-mono sm:col-span-3`}
+                />
+                <div className="sm:col-span-3 flex items-center justify-between gap-2 px-1">
+                  <label className="inline-flex items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={sht.enabled}
+                      onChange={(e) =>
+                        setCp({
+                          sheetTypes: (cp.sheetTypes ?? []).map((s) =>
+                            s.id === sht.id ? { ...s, enabled: e.target.checked } : s
+                          ),
+                        })
+                      }
+                      className="accent-vermilion h-4 w-4"
+                    />
+                    Active
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCp({
+                        sheetTypes: (cp.sheetTypes ?? []).filter((s) => s.id !== sht.id),
+                      })
+                    }
+                    className="text-ink-muted hover:text-[#111111] p-1"
+                    aria-label="Delete sheet type"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* GSM Options */}
+        <div className="space-y-2 pt-2 border-t border-hairline">
+          <div className="flex items-center justify-between">
+            <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink">
+              Paper GSM Values
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                setCp({
+                  gsmOptions: [
+                    ...(cp.gsmOptions ?? []),
+                    { id: generateId("gsm"), label: "300 GSM", gsm: 300, surcharge: 0, enabled: true },
+                  ],
+                })
+              }
+              className="text-xs font-semibold text-ink underline hover:no-underline"
+            >
+              + Add GSM Option
+            </button>
+          </div>
+          <div className="space-y-2">
+            {(cp.gsmOptions ?? []).map((g) => (
+              <div
+                key={g.id}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-hairline bg-canvas/50 p-2.5"
+              >
+                <input
+                  value={g.label}
+                  onChange={(e) =>
+                    setCp({
+                      gsmOptions: (cp.gsmOptions ?? []).map((opt) =>
+                        opt.id === g.id ? { ...opt, label: e.target.value } : opt
+                      ),
+                    })
+                  }
+                  className={`${inputClass} sm:col-span-4`}
+                />
+                <input
+                  type="number"
+                  min={100}
+                  max={600}
+                  value={g.gsm}
+                  onChange={(e) =>
+                    setCp({
+                      gsmOptions: (cp.gsmOptions ?? []).map((opt) =>
+                        opt.id === g.id ? { ...opt, gsm: Math.max(100, Number(e.target.value)) } : opt
+                      ),
+                    })
+                  }
+                  className={`${inputClass} font-mono sm:col-span-2`}
+                  placeholder="GSM"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={g.surcharge}
+                  onChange={(e) =>
+                    setCp({
+                      gsmOptions: (cp.gsmOptions ?? []).map((opt) =>
+                        opt.id === g.id
+                          ? { ...opt, surcharge: Math.max(0, Number(e.target.value)) }
+                          : opt
+                      ),
+                    })
+                  }
+                  className={`${inputClass} font-mono sm:col-span-3`}
+                />
+                <div className="sm:col-span-3 flex items-center justify-between gap-2 px-1">
+                  <label className="inline-flex items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={g.enabled}
+                      onChange={(e) =>
+                        setCp({
+                          gsmOptions: (cp.gsmOptions ?? []).map((opt) =>
+                            opt.id === g.id ? { ...opt, enabled: e.target.checked } : opt
+                          ),
+                        })
+                      }
+                      className="accent-vermilion h-4 w-4"
+                    />
+                    Active
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCp({
+                        gsmOptions: (cp.gsmOptions ?? []).filter((opt) => opt.id !== g.id),
+                      })
+                    }
+                    className="text-ink-muted hover:text-[#111111] p-1"
+                    aria-label="Delete GSM option"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

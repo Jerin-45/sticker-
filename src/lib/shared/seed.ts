@@ -21,7 +21,7 @@ export const DEMO_CATEGORIES: Category[] = [
     name: "Anime",
     description: "Neo-Tokyo silhouettes, mecha units & ink horizons.",
     image: "/images/poster-ronin.svg",
-    accentColor: "#FF5722",
+    accentColor: "#FFD600",
     productType: "poster",
     featured: true,
   },
@@ -111,7 +111,7 @@ export const DEMO_CATEGORIES: Category[] = [
     name: "Stickers",
     description: "Waterproof die-cut & holographic vinyl packs.",
     image: "/images/stickers-pack.svg",
-    accentColor: "#FF5722",
+    accentColor: "#FFD600",
     productType: "sticker",
     featured: true,
   },
@@ -967,11 +967,11 @@ export const DEMO_COUPONS: Coupon[] = [
   {
     id: "cpn_genz10",
     code: "GENZ10",
-    description: "Flat 10% off on orders above ₹299",
+    description: "Flat 10% off on orders of ₹199 or more",
     discountType: "percent",
     value: 10,
-    minSubtotal: 299,
-    maxDiscount: 250,
+    minSubtotal: 199,
+    maxDiscount: 500,
     active: true,
     usageCount: 184,
     usageLimit: 1000,
@@ -980,12 +980,12 @@ export const DEMO_COUPONS: Coupon[] = [
   {
     id: "cpn_drop20",
     code: "DROP20",
-    description: "20% off first wall pack or custom drop above ₹699",
+    description: "Archived promo",
     discountType: "percent",
     value: 20,
     minSubtotal: 699,
     maxDiscount: 400,
-    active: true,
+    active: false,
     usageCount: 72,
     usageLimit: 500,
     expiresAt: "2027-03-31T23:59:59.000Z",
@@ -993,11 +993,11 @@ export const DEMO_COUPONS: Coupon[] = [
   {
     id: "cpn_first100",
     code: "FIRST100",
-    description: "Flat ₹100 off orders above ₹599",
+    description: "Archived promo",
     discountType: "fixed",
     value: 100,
     minSubtotal: 599,
-    active: true,
+    active: false,
     usageCount: 41,
     usageLimit: 300,
     expiresAt: "2027-12-31T23:59:59.000Z",
@@ -1332,10 +1332,10 @@ export const DEMO_SETTINGS: StoreSettings = {
   standardShippingFee: 59,
   codFee: 49,
   announcementText:
-    "FREE DELIVERY ON ORDERS OF ₹299 OR MORE · BUY 4+ POSTERS SAVE 20% · CODE: GENZ10",
-  bundleOfferEnabled: true,
-  bundleOfferMinQty: 4,
-  bundleOfferDiscountPercent: 20,
+    "FREE DELIVERY ON ORDERS OF ₹299 OR MORE · USE CODE: GENZ10 FOR 10% OFF",
+  bundleOfferEnabled: false,
+  bundleOfferMinQty: 5,
+  bundleOfferDiscountPercent: 0,
 
   general: {
     storeName: "GENZ POSTERS",
@@ -1382,6 +1382,8 @@ export const DEMO_SETTINGS: StoreSettings = {
     standardShippingFee: 59,
     freeShippingEnabled: true,
     freeShippingThreshold: 299,
+    minPosterOrderQty: 5,
+    minOrderValue: 199,
     codEnabled: false,
     codFee: 49,
     estimatedDeliveryMinDays: 3,
@@ -1407,8 +1409,8 @@ export const DEMO_SETTINGS: StoreSettings = {
   storefront: {
     announcementEnabled: true,
     announcementText:
-      "Free Delivery on Orders of ₹299 or More · Buy 4+ Posters & Save 20% · Use Code GENZ10",
-    promotionalMessage: "Buy 4+ Posters & Save 20% Automatically",
+      "Free Delivery on Orders of ₹299 or More · Use Code GENZ10 for 10% Off",
+    promotionalMessage: "Use Code GENZ10 for 10% Off",
     promoCouponCode: "GENZ10",
     heroBannerImageUrl: "/images/hero-wall.svg",
     heroHeading: "Art that owns the room.",
@@ -1420,9 +1422,43 @@ export const DEMO_SETTINGS: StoreSettings = {
     whatsappButtonEnabled: true,
     footerCopyrightText: "© 2026 GENZ POSTERS. Your Space. Your Vibe.",
     maintenanceMode: false,
-    bundleOfferEnabled: true,
-    bundleOfferMinQty: 4,
-    bundleOfferDiscountPercent: 20,
+    bundleOfferEnabled: false,
+    bundleOfferMinQty: 5,
+    bundleOfferDiscountPercent: 0,
+    galleryWallImages: [
+      { id: "gw_1", src: "/images/poster-ronin.svg", alt: "Crimson Sun Ronin poster on gallery wall" },
+      { id: "gw_2", src: "/images/poster-drift.svg", alt: "Midnight Run drift poster" },
+      { id: "gw_3", src: "/images/poster-vinyl.svg", alt: "Chrome Vinyl music poster" },
+      { id: "gw_4", src: "/images/poster-apex.svg", alt: "Apex Cricketers & Sports poster" },
+      { id: "gw_5", src: "/images/poster-minimal.svg", alt: "Bauhaus aesthetic poster" },
+      { id: "gw_6", src: "/images/poster-cinema.svg", alt: "Neo-noir cinema poster" },
+    ],
+    featuredReviews: [
+      {
+        id: "rev_1",
+        authorName: "Aarav M.",
+        rating: 5,
+        title: "Zero glare under LED strips",
+        comment:
+          "Demo review: The 300 GSM matte finish looks super rich under my desk light bar. Packed in a thick kraft box with zero bent corners.",
+      },
+      {
+        id: "rev_2",
+        authorName: "Riya K.",
+        rating: 5,
+        title: "Built a 6-poster collage wall",
+        comment:
+          "Demo review: Ordered 6 posters across Anime and Music categories. Crisp black ink and fast Pan-India delivery.",
+      },
+      {
+        id: "rev_3",
+        authorName: "Devansh P.",
+        rating: 5,
+        title: "Custom poster came out sharp",
+        comment:
+          "Demo review: Cropped my own photography in the 3:2 editor and got it in A4 300 GSM matte. Looks gallery-grade.",
+      },
+    ],
   },
 
   customPrinting: {
@@ -1449,13 +1485,23 @@ export const DEMO_SETTINGS: StoreSettings = {
     enableGlossyFinish: true,
     matteSurcharge: 0,
     glossySurcharge: 20,
+    sheetTypes: [
+      { id: "matte-art", label: "Matte Art Sheet", surcharge: 0, enabled: true },
+      { id: "glossy-photo", label: "Glossy Photo Sheet", surcharge: 20, enabled: true },
+      { id: "satin-velvet", label: "Satin Velvet Sheet", surcharge: 40, enabled: true },
+    ],
+    gsmOptions: [
+      { id: "250gsm", label: "250 GSM", gsm: 250, surcharge: 0, enabled: true },
+      { id: "300gsm", label: "300 GSM", gsm: 300, surcharge: 30, enabled: true },
+      { id: "350gsm", label: "350 GSM", gsm: 350, surcharge: 60, enabled: true },
+    ],
     frameOptions: [
       { id: "unframed", label: "Unframed Print", surcharge: 0, enabled: true },
       { id: "matte-black", label: "Matte Black Frame", surcharge: 349, enabled: true },
     ],
     minOrderQuantityPoster: 1,
     minOrderQuantitySticker: 5,
-    maxUploadSizeMb: 25,
+    maxUploadSizeMb: 10,
     recommendedPrintDpi: 300,
     minAcceptedPrintDpi: 150,
     requireCustomApproval: true,
@@ -1469,7 +1515,7 @@ export const DEMO_SETTINGS: StoreSettings = {
       orderConfirmation:
         "Hi {{customerName}}! Thanks for your GENZ POSTERS order ({{orderNumber}}). Items: {{itemsSummary}}. Shipping: {{shippingFee}}. Total: {{total}}. Payment: {{paymentStatus}} · Status: {{orderStatus}}. We'll update you right here on WhatsApp!",
       paymentConfirmation:
-        "Hi {{customerName}}! Payment of {{total}} for your GENZ POSTERS order ({{orderNumber}}) is VERIFIED. Your order is now confirmed for printing!",
+        "Hi {{customerName}}! Payment of {{total}} for your GENZ POSTERS order ({{orderNumber}}) is VERIFIED. Items: {{itemsSummary}}. Status: {{orderStatus}}. Your order is now confirmed for printing!",
       shippingNotification:
         "Hi {{customerName}}! Your GENZ POSTERS order ({{orderNumber}}) has been SHIPPED via {{courierName}}. AWB: {{trackingNumber}}. Track here: {{trackingUrl}}",
       deliveryConfirmation:
@@ -1494,7 +1540,7 @@ export const DEMO_SETTINGS: StoreSettings = {
     termsAndConditions:
       "DEMO DRAFT POLICY — Replace with your reviewed legal Terms & Conditions before launch. By placing an order on GENZ POSTERS, you confirm you hold the rights or personal license to print any artwork uploaded through the Custom Studio. Promotional codes and bundle discounts apply according to active store rules.",
     shippingPolicy:
-      "DEMO DRAFT POLICY — All orders are packed in rigid, bend-proof kraft mailers and dispatched within 24–48 business hours. Free Pan-India express shipping applies on eligible orders above the configured threshold. Delivery typically takes 3–6 business days.",
+      "DEMO DRAFT POLICY — All orders are packed in rigid, bend-proof kraft mailers and dispatched within 24–48 business hours. Minimum poster order is 5 posters and minimum order value is ₹199. Free Pan-India delivery applies on orders of ₹299 or more. Delivery typically takes 3–6 business days.",
     refundAndCancellationPolicy:
       "DEMO DRAFT POLICY — Orders can be cancelled before they enter printing. If a standard poster or sticker pack arrives damaged or misprinted, share an unboxing photo within 48 hours of delivery for a free replacement or refund.",
     customProductReturnPolicy:

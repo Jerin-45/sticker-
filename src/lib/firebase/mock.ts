@@ -202,7 +202,25 @@ export function createMockServices(): GenzServices {
         return loadDb().products.find((p) => p.id === id) ?? null;
       },
       async listCategories() {
-        return [...loadDb().categories];
+        if (typeof window !== "undefined") {
+          try {
+            const res = await fetch("/api/categories/public", { cache: "no-store" });
+            if (res.ok) {
+              const data = (await res.json()) as { categories?: Category[] };
+              if (Array.isArray(data.categories) && data.categories.length > 0) {
+                const db = loadDb();
+                db.categories = data.categories;
+                persistDb(db);
+                return data.categories;
+              }
+            }
+          } catch {
+            // fallback to local demo store
+          }
+        }
+        return [...loadDb().categories].sort(
+          (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+        );
       },
       async createProduct(data) {
         const db = loadDb();
@@ -237,8 +255,37 @@ export function createMockServices(): GenzServices {
         persistDb(db);
       },
       async createCategory(data) {
+        if (typeof window !== "undefined") {
+          try {
+            const res = await fetch("/api/admin/categories", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+            if (res.ok) {
+              const json = (await res.json()) as {
+                category: Category;
+                categories?: Category[];
+              };
+              const db = loadDb();
+              if (Array.isArray(json.categories)) {
+                db.categories = json.categories;
+              } else {
+                db.categories.push(json.category);
+              }
+              persistDb(db);
+              return json.category;
+            }
+          } catch {
+            // fallback to local demo store
+          }
+        }
         const db = loadDb();
-        const cat: Category = { ...data, id: generateId("cat") };
+        const cat: Category = {
+          ...data,
+          id: generateId("cat"),
+          displayOrder: data.displayOrder ?? db.categories.length,
+        };
         db.categories.push(cat);
         persistDb(db);
         return cat;

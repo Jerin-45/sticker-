@@ -103,8 +103,12 @@ export default function AdminOrdersPage() {
       trackingUrl: trackingUrl.trim() || undefined,
     });
     setSelected(updated);
-    setWaEvent(mapOrderStatusToWhatsAppEvent(status));
+    const nextEvent = mapOrderStatusToWhatsAppEvent(status);
+    setWaEvent(nextEvent);
     load();
+    if (status === "shipped" || status === "delivered") {
+      await dispatchWhatsApp(updated, nextEvent);
+    }
   };
 
   const handleVerifyPayment = async () => {

@@ -8,7 +8,7 @@ import { formatINR, formatShortDate, type Order } from "@/lib/shared";
 export default function AdminPaymentsPage() {
   const services = getServices();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<"all" | "paid" | "pending" | "refunded">("all");
+  const [filter, setFilter] = useState<"all" | "paid" | "pending" | "failed" | "refunded">("all");
 
   const load = () => {
     services.orders.listOrders().then(setOrders);
@@ -64,7 +64,7 @@ export default function AdminPaymentsPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {(["all", "paid", "pending", "refunded"] as const).map((st) => (
+        {(["all", "paid", "pending", "failed", "refunded"] as const).map((st) => (
           <button
             key={st}
             onClick={() => setFilter(st)}
@@ -121,7 +121,12 @@ export default function AdminPaymentsPage() {
               <tr key={o.id} className="hover:bg-[#FFFFFF]/60">
                 <td className="px-5 py-3.5 font-mono font-bold text-xs">{o.orderNumber}</td>
                 <td className="px-5 py-3.5 font-medium">{o.customerName}</td>
-                <td className="px-5 py-3.5 text-xs uppercase">{o.paymentMethod.replace("_", " ")}</td>
+                <td className="px-5 py-3.5 text-xs uppercase">
+                  <p>{o.paymentMethod.replace("_", " ")}</p>
+                  {o.razorpayPaymentId && (
+                    <p className="font-mono text-[10px] text-[#555555]">{o.razorpayPaymentId}</p>
+                  )}
+                </td>
                 <td className="px-5 py-3.5 text-xs text-[#6B6B6B]">
                   {formatShortDate(o.createdAt)}
                 </td>

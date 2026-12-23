@@ -46,8 +46,8 @@ export function CartDrawer() {
   const progress = Math.min(
     100,
     Math.round(
-      ((FREE_SHIPPING_THRESHOLD - totals.freeShippingRemaining) /
-        FREE_SHIPPING_THRESHOLD) *
+      ((totals.freeShippingThreshold - totals.freeShippingRemaining) /
+        Math.max(1, totals.freeShippingThreshold)) *
         100
     )
   );
@@ -242,12 +242,22 @@ export function CartDrawer() {
                 ))
               )}
 
-              {items.length > 0 && totals.posterCount > 0 && totals.posterCount < 3 && (
-                <div className="rounded-xl p-3.5 bg-surface border border-secondary flex items-center gap-2.5 text-xs text-primary">
-                  <Sparkles className="w-4 h-4 text-accent shrink-0" />
+              {items.length > 0 && totals.postersNeeded > 0 && (
+                <div className="rounded-xl p-3.5 bg-accent/20 border border-accent flex items-center gap-2.5 text-xs text-primary">
+                  <Sparkles className="w-4 h-4 text-primary shrink-0" />
                   <span>
-                    Add <strong>{3 - totals.posterCount} more poster(s)</strong> to unlock{" "}
-                    <span className="text-accent font-semibold">12% Trio Bundle off</span>.
+                    Add <strong>{totals.postersNeeded} more poster(s)</strong> to meet the{" "}
+                    <strong>5-poster minimum</strong> order requirement.
+                  </span>
+                </div>
+              )}
+
+              {items.length > 0 && totals.minOrderValueRemaining > 0 && (
+                <div className="rounded-xl p-3.5 bg-surface border border-primary/25 flex items-center gap-2.5 text-xs text-primary">
+                  <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                  <span>
+                    Add <strong>{formatINR(totals.minOrderValueRemaining)}</strong> more to reach
+                    the <strong>₹199 minimum order value</strong>.
                   </span>
                 </div>
               )}
@@ -278,7 +288,7 @@ export function CartDrawer() {
                     <input
                       value={codeInput}
                       onChange={(e) => setCodeInput(e.target.value)}
-                      placeholder="Coupon code (try GENZ10)"
+                      placeholder="Coupon code (GENZ10)"
                       aria-label="Coupon code"
                       className="flex-1 rounded-xl bg-background border border-secondary px-3 py-2 text-xs uppercase focus:outline-none focus:border-primary"
                     />
@@ -330,13 +340,23 @@ export function CartDrawer() {
                   >
                     View Bag
                   </Link>
-                  <Link
-                    href="/checkout"
-                    onClick={closeDrawer}
-                    className="flex items-center justify-center gap-1.5 rounded-xl py-3 bg-accent text-primary text-xs font-semibold hover:bg-accent-hover transition-colors"
-                  >
-                    Checkout <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  {totals.canCheckout ? (
+                    <Link
+                      href="/checkout"
+                      onClick={closeDrawer}
+                      className="flex items-center justify-center gap-1.5 rounded-xl py-3 bg-accent text-primary text-xs font-semibold hover:bg-accent-hover transition-colors"
+                    >
+                      Checkout <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="flex items-center justify-center gap-1.5 rounded-xl py-3 bg-secondary text-muted text-xs font-semibold cursor-not-allowed"
+                    >
+                      Checkout Locked
+                    </button>
+                  )}
                 </div>
               </div>
             )}

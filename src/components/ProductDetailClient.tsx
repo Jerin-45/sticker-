@@ -217,6 +217,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
     unitPrice,
     compareAtPrice: originalUnitPrice,
     quantity: qty,
+    pieceCount: product.pieceCount,
     image: galleryImages[0],
     addOnGlueDots: withGlueDots,
   });
@@ -701,9 +702,10 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
           {product.type === "poster" && (
             <div className="rounded-xl p-3.5 bg-surface border border-secondary flex items-center gap-2.5 text-xs text-primary">
-              <Sparkles className="w-4 h-4 text-accent shrink-0" />
+              <Sparkles className="w-4 h-4 text-primary shrink-0" />
               <span>
-                <strong>Combo Offer:</strong> Buy 3+ posters for 12% off · 4+ for 20% off · 6+ for 25% off.
+                <strong>Order Rules:</strong> Minimum 5 posters per order (mix &amp; match any
+                designs/sizes) · Min order ₹199 · Free delivery at ₹299+.
               </span>
             </div>
           )}
@@ -779,10 +781,10 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               {infoTab === "shipping" && (
                 <div className="space-y-2.5 text-muted leading-relaxed">
                   <p className="flex items-start gap-2 text-primary">
-                    <Truck className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                    <Truck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <span>
                       Dispatched in 24–48 hours in rigid bend-proof kraft mailers. Free
-                      Pan-India shipping over ₹499 (₹59 below).
+                      Pan-India delivery on orders of ₹299 or more (₹59 below).
                     </span>
                   </p>
                   <p className="flex items-start gap-2 text-primary">

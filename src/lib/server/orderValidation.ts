@@ -1,0 +1,241 @@
+import {
+  calculateCartTotals,
+  calculateConfiguredCustomPosterPrice,
+  calculateCustomPosterPrice,
+  calculateCustomStickerPackPrice,
+  checkoutSchema,
+  DEMO_COUPONS,
+  DEMO_PRODUCTS,
+  generateId,
+  generateOrderNumber,
+  type CartItem,
+  type CartTotals,
+  type Order,
+  type OrderItem,
+} from "@/lib/shared";
+import { readSharedStoreSettingsServer } from "@/lib/server/settingsStore";
+
+export type ValidatedOrderResult =
+  | { ok: true; order: Order; totals: CartTotals }
+  | { ok: false; status: number; error: string };
+
+export function validateAndBuildAuthoritativeOrder(
+  rawBody: unknown
+): ValidatedOrderResult {
+  const parsed = checkoutSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      status: 400,
+      error: parsed.error.issues[0]?.message ?? "Invalid checkout payload.",
+    };
+  }
+
+  const {
+    shippingAddress,
+    paymentMethod,
+    couponCode,
+    notes,
+    whatsappConsent,
+    idempotencyKey,
+    items,
+  } = parsed.data;
+
+  const storeSettings = readSharedStoreSettingsServer();
+  if (paymentMethod === "cod" && !storeSettings.shipping.codEnabled) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Cash on Delivery is currently disabled by store settings.",
+    };
+  }
+
+  if (!items || items.length === 0) {
+    return { ok: false, status: 400, error: "Your cart is empty." };
+  }
+
+  const verifiedCartItems: CartItem[] = [];
+  const orderItems: OrderItem[] = [];
+
+  for (const rawItem of items) {
+    if (rawItem.customDesign) {
+      const spec = rawItem.customDesign;
+      if (spec.kind === "poster" && !/\.(jpg|jpeg|png|webp|svg)$/i.test(spec.fileName)) {
+        return {
+          ok: false,
+          status: 400,
+          error: `Invalid artwork file type for "${rawItem.title}".`,
+        };
+      }
+      const authoritativePrice =
+        spec.kind === "poster"
+          ? spec.sheetType || spec.gsm
+            ? calculateConfiguredCustomPosterPrice(
+                spec.size,
+                spec.sheetType,
+                spec.gsm,
+                storeSettings.customPrinting
+              )
+            : calculateCustomPosterPrice(spec.size, spec.finish)
+          : calculateCustomStickerPackPrice(
+              spec.size,
+              spec.finish,
+              spec.quantityPack ?? 10
+            ).total;
+
+      verifiedCartItems.push({
+        key: `${rawItem.productId}_${rawItem.variantId}`,
+        productId: rawItem.productId,
+        variantId: rawItem.variantId,
+        slug: "customize",
+        title: rawItem.title,
+        type: rawItem.type,
+        variantLabel: rawItem.variantLabel,
+        selectedSize: spec.size,
+        selectedFinish: spec.finish,
+        unitPrice: authoritativePrice,
+        quantity: rawItem.quantity,
+        image: rawItem.image,
+        customDesign: spec,
+        addOnGlueDots: rawItem.addOnGlueDots,
+      });
+
+      orderItems.push({
+        productId: rawItem.productId,
+        variantId: rawItem.variantId,
+        title: rawItem.title,
+        type: rawItem.type,
+        variantLabel: rawItem.variantLabel,
+        unitPrice: authoritativePrice + (rawItem.addOnGlueDots ? 29 : 0),
+        quantity: rawItem.quantity,
+        image: rawItem.image,
+        customDesign: spec,
+      });
+      continue;
+    }
+
+    const product = DEMO_PRODUCTS.find((p) => p.id === rawItem.productId);
+    if (!product || !product.published || product.status !== "active") {
+      return {
+        ok: false,
+        status: 409,
+        error: `"${rawItem.title}" is currently unavailable.`,
+      };
+    }
+
+    const baseVariantId = rawItem.variantId.replace(/_(matte|glossy)$/, "");
+    const variant =
+      product.variants.find((v) => v.id === baseVariantId) ?? product.variants[0];
+
+    if (!variant || !product.inStock || variant.stock < rawItem.quantity) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Insufficient stock for "${product.title}" (${variant?.size ?? "selected size"}).`,
+      };
+    }
+
+    const finishSurcharge = rawItem.selectedFinish === "Glossy Finish" ? 20 : 0;
+    const authoritativePrice = variant.price + finishSurcharge;
+
+    verifiedCartItems.push({
+      key: `${product.id}_${variant.id}`,
+      productId: product.id,
+      variantId: rawItem.variantId,
+      slug: product.slug,
+      title: product.title,
+      type: product.type,
+      variantLabel: rawItem.variantLabel,
+      selectedSize: rawItem.selectedSize ?? variant.size,
+      selectedFinish: rawItem.selectedFinish ?? variant.finish,
+      unitPrice: authoritativePrice,
+      quantity: rawItem.quantity,
+      pieceCount: product.pieceCount,
+      image: product.images[0],
+      addOnGlueDots: rawItem.addOnGlueDots,
+    });
+
+    orderItems.push({
+      productId: product.id,
+      variantId: rawItem.variantId,
+      title: product.title,
+      type: product.type,
+      variantLabel: rawItem.variantLabel,
+      unitPrice: authoritativePrice + (rawItem.addOnGlueDots ? 29 : 0),
+      quantity: rawItem.quantity,
+      image: product.images[0],
+    });
+  }
+
+  const settingsTotalsOpts = {
+    paymentMethod,
+    freeShippingEnabled: storeSettings.shipping.freeShippingEnabled,
+    freeShippingThreshold: storeSettings.shipping.freeShippingThreshold,
+    standardShippingFee: storeSettings.shipping.standardShippingFee,
+    codFeeAmount: storeSettings.shipping.codFee,
+    minPosterOrderQty: storeSettings.shipping.minPosterOrderQty,
+    minOrderValue: storeSettings.shipping.minOrderValue,
+  };
+
+  const initialTotals = calculateCartTotals(verifiedCartItems, settingsTotalsOpts);
+
+  if (initialTotals.postersNeeded > 0) {
+    const minQty = storeSettings.shipping.minPosterOrderQty ?? 5;
+    return {
+      ok: false,
+      status: 400,
+      error: `Minimum order quantity is ${minQty} posters. Please add ${initialTotals.postersNeeded} more poster(s).`,
+    };
+  }
+
+  if (initialTotals.minOrderValueRemaining > 0) {
+    const minVal = storeSettings.shipping.minOrderValue ?? 199;
+    return {
+      ok: false,
+      status: 400,
+      error: `Minimum order value is ₹${minVal}. Please add ₹${initialTotals.minOrderValueRemaining} more to continue.`,
+    };
+  }
+
+  const validCoupon = couponCode
+    ? DEMO_COUPONS.find(
+        (c) =>
+          c.code.toUpperCase() === couponCode.trim().toUpperCase() &&
+          c.active &&
+          initialTotals.subtotal >= c.minSubtotal
+      ) ?? null
+    : null;
+
+  const totals = calculateCartTotals(verifiedCartItems, {
+    ...settingsTotalsOpts,
+    coupon: validCoupon,
+  });
+
+  const now = new Date().toISOString();
+  const order: Order = {
+    id: generateId("ord"),
+    orderNumber: generateOrderNumber(),
+    customerName: shippingAddress.fullName,
+    customerEmail: shippingAddress.email ?? "",
+    customerPhone: shippingAddress.phone,
+    shippingAddress,
+    items: orderItems,
+    subtotal: totals.subtotal,
+    bundleDiscount: totals.bundleDiscount,
+    couponDiscount: totals.couponDiscount,
+    couponCode: totals.couponCode ?? undefined,
+    shippingFee: totals.shippingFee,
+    codFee: totals.codFee,
+    total: totals.total,
+    paymentMethod,
+    paymentStatus: "pending",
+    status: "pending",
+    whatsappConsent,
+    idempotencyKey,
+    notes,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  return { ok: true, order, totals };
+}

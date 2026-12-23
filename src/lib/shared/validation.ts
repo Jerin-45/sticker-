@@ -35,6 +35,7 @@ export const checkoutItemInputSchema = z.object({
   selectedSize: z.string().optional(),
   selectedFinish: z.string().optional(),
   quantity: z.number().int().min(1).max(100),
+  pieceCount: z.number().int().min(1).max(50).optional(),
   addOnGlueDots: z.boolean().optional(),
   image: z.string().min(1),
   customDesign: z.lazy(() => customDesignSchema).optional(),
@@ -42,10 +43,11 @@ export const checkoutItemInputSchema = z.object({
 
 export const checkoutSchema = z.object({
   shippingAddress: addressSchema,
-  paymentMethod: z.enum(["prepaid_upi", "card", "cod"]),
+  paymentMethod: z.enum(["razorpay", "prepaid_upi", "card", "cod"]),
   upiId: z.string().trim().max(80).optional(),
   couponCode: z.string().trim().max(30).optional(),
   notes: z.string().trim().max(300).optional(),
+  idempotencyKey: z.string().trim().max(80).optional(),
   whatsappConsent: z
     .boolean()
     .refine((val) => val === true, "Please consent to receive transactional WhatsApp order updates"),
@@ -61,6 +63,11 @@ export const customDesignSchema = z.object({
   backgroundColor: z.string().trim().max(20).optional(),
   size: z.string().min(1),
   finish: z.string().min(1),
+  sheetType: z.string().trim().max(60).optional(),
+  gsm: z.string().trim().max(40).optional(),
+  fitMode: z.enum(["fit-with-border", "secondary-crop"]).optional(),
+  originalImageUrl: z.string().optional(),
+  orientation: z.enum(["portrait", "landscape"]).optional(),
   border: z.enum(["full-bleed", "gallery-white", "polaroid"]).optional(),
   shape: z
     .enum(["square", "circle", "rectangle", "die-cut", "rounded-square", "retro-pill"])
@@ -304,6 +311,8 @@ export const storeSettingsSchema = z.object({
       standardShippingFee: z.number().min(0, "Shipping fee cannot be negative"),
       freeShippingEnabled: z.boolean(),
       freeShippingThreshold: z.number().min(0, "Threshold cannot be negative"),
+      minPosterOrderQty: z.number().int().min(1).max(50).optional(),
+      minOrderValue: z.number().min(0).max(10000).optional(),
       codEnabled: z.boolean(),
       codFee: z.number().min(0, "COD fee cannot be negative"),
       estimatedDeliveryMinDays: z.number().int().min(1).max(30),
@@ -345,6 +354,26 @@ export const storeSettingsSchema = z.object({
     bundleOfferEnabled: z.boolean(),
     bundleOfferMinQty: z.number().int().min(1).max(20),
     bundleOfferDiscountPercent: z.number().min(0).max(80),
+    galleryWallImages: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          src: z.string().min(1),
+          alt: z.string().trim().min(1).max(140),
+        })
+      )
+      .optional(),
+    featuredReviews: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          authorName: z.string().trim().min(1).max(80),
+          rating: z.number().int().min(1).max(5),
+          title: z.string().trim().min(1).max(120),
+          comment: z.string().trim().min(1).max(600),
+        })
+      )
+      .optional(),
   }),
 
   customPrinting: z
@@ -378,6 +407,27 @@ export const storeSettingsSchema = z.object({
       enableGlossyFinish: z.boolean(),
       matteSurcharge: z.number().min(0),
       glossySurcharge: z.number().min(0),
+      sheetTypes: z
+        .array(
+          z.object({
+            id: z.string().min(1),
+            label: z.string().trim().min(1),
+            surcharge: z.number().min(0),
+            enabled: z.boolean(),
+          })
+        )
+        .optional(),
+      gsmOptions: z
+        .array(
+          z.object({
+            id: z.string().min(1),
+            label: z.string().trim().min(1),
+            gsm: z.number().int().min(100).max(600),
+            surcharge: z.number().min(0),
+            enabled: z.boolean(),
+          })
+        )
+        .optional(),
       frameOptions: z.array(
         z.object({
           id: z.string().min(1),

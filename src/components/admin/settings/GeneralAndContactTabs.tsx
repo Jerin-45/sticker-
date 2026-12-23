@@ -73,11 +73,11 @@ export function GeneralTab({ settings, errors, onChange }: TabProps) {
 
         <div className="grid sm:grid-cols-2 gap-4 pt-2">
           <ImageUploadField
-            label="Business Logo"
+            label="Website Animated GIF / Business Logo"
             value={g.logoUrl}
             onChange={(logoUrl) => setG({ logoUrl })}
-            hint="PNG, SVG or WebP"
-            aspectNote="Recommended 240×80 px"
+            hint="Animated GIF, PNG, SVG or WebP"
+            aspectNote="Preserves original animation"
           />
           <ImageUploadField
             label="Favicon"

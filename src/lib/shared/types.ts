@@ -66,6 +66,7 @@ export interface Category {
   image: string;
   accentColor: string;
   productType?: ProductType;
+  displayOrder?: number;
   featured: boolean;
 }
 
@@ -77,6 +78,21 @@ export interface CropCoordinates {
   zoom: number;
   rotation: number;
   aspectRatio: number;
+}
+
+export interface CustomSheetOption {
+  id: string;
+  label: string;
+  surcharge: number;
+  enabled: boolean;
+}
+
+export interface CustomGsmOption {
+  id: string;
+  label: string;
+  gsm: number;
+  surcharge: number;
+  enabled: boolean;
 }
 
 export interface CustomDesignSpec {
@@ -98,6 +114,9 @@ export interface CustomDesignSpec {
   backgroundColor?: string;
   size: string;
   finish: string;
+  sheetType?: string;
+  gsm?: string;
+  fitMode?: "fit-with-border" | "secondary-crop";
   border?: PosterBorder;
   shape?: StickerShape;
   quantityPack?: number;
@@ -117,6 +136,7 @@ export interface CartItem {
   unitPrice: number;
   compareAtPrice?: number;
   quantity: number;
+  pieceCount?: number;
   image: string;
   customDesign?: CustomDesignSpec;
   addOnGlueDots?: boolean;
@@ -137,7 +157,7 @@ export interface Address {
   country: string;
 }
 
-export type PaymentMethod = "prepaid_upi" | "card" | "cod";
+export type PaymentMethod = "razorpay" | "prepaid_upi" | "card" | "cod";
 
 export type OrderStatus =
   | "pending"
@@ -177,8 +197,14 @@ export interface Order {
   codFee: number;
   total: number;
   paymentMethod: PaymentMethod;
-  paymentStatus: "paid" | "pending" | "refunded";
+  paymentStatus: "paid" | "pending" | "failed" | "refunded";
   status: OrderStatus;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySignatureVerified?: boolean;
+  paymentCaptured?: boolean;
+  paymentFailureReason?: string;
+  idempotencyKey?: string;
   trackingNumber?: string;
   courierName?: string;
   trackingUrl?: string;
@@ -396,6 +422,8 @@ export interface StoreSettingsShipping {
   standardShippingFee: number;
   freeShippingEnabled: boolean;
   freeShippingThreshold: number;
+  minPosterOrderQty?: number;
+  minOrderValue?: number;
   codEnabled: boolean;
   codFee: number;
   estimatedDeliveryMinDays: number;
@@ -416,6 +444,20 @@ export interface StoreSettingsPayment {
   isDemoPayment: boolean;
 }
 
+export interface GalleryWallTile {
+  id: string;
+  src: string;
+  alt: string;
+}
+
+export interface StorefrontReviewItem {
+  id: string;
+  authorName: string;
+  rating: number;
+  title: string;
+  comment: string;
+}
+
 export interface StoreSettingsStorefront {
   announcementEnabled: boolean;
   announcementText: string;
@@ -433,6 +475,8 @@ export interface StoreSettingsStorefront {
   bundleOfferEnabled: boolean;
   bundleOfferMinQty: number;
   bundleOfferDiscountPercent: number;
+  galleryWallImages?: GalleryWallTile[];
+  featuredReviews?: StorefrontReviewItem[];
 }
 
 export interface StoreSettingsCustomPrinting {
@@ -445,6 +489,8 @@ export interface StoreSettingsCustomPrinting {
   enableGlossyFinish: boolean;
   matteSurcharge: number;
   glossySurcharge: number;
+  sheetTypes?: CustomSheetOption[];
+  gsmOptions?: CustomGsmOption[];
   frameOptions: CustomFrameOptionConfig[];
   minOrderQuantityPoster: number;
   minOrderQuantitySticker: number;
@@ -553,7 +599,12 @@ export interface CartTotals {
   shippingFee: number;
   codFee: number;
   total: number;
+  razorpayAmountPaise: number;
   freeShippingRemaining: number;
+  freeShippingThreshold: number;
+  postersNeeded: number;
+  minOrderValueRemaining: number;
+  canCheckout: boolean;
 }
 
 export interface ContactInquiry {

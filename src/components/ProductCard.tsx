@@ -40,6 +40,7 @@ export function ProductCard({
       unitPrice: selectedVariant.price,
       compareAtPrice: selectedVariant.compareAtPrice,
       quantity: 1,
+      pieceCount: product.pieceCount,
       image: product.images[0],
     });
     showToast(`Added ${product.title} (${selectedVariant.size}) to cart`);

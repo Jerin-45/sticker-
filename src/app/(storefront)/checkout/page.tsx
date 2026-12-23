@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
+import Script from "next/script";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
   CreditCard,
-  ImagePlus,
   MessageCircle,
-  QrCode,
+  RefreshCw,
   ShieldCheck,
-  Smartphone,
-  Trash2,
   Truck,
   UserCheck,
 } from "lucide-react";
@@ -19,6 +17,7 @@ import { getServices } from "@/lib/firebase";
 import {
   checkoutSchema,
   formatINR,
+  generateId,
   INDIAN_STATES,
   type Order,
   type PaymentMethod,
@@ -53,9 +52,9 @@ export default function CheckoutPage() {
   const [notes, setNotes] = useState("");
 
   // Payment
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("prepaid_upi");
-  const [upiId, setUpiId] = useState("genzdemo@okicici");
-  const [paymentScreenshot, setPaymentScreenshot] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("razorpay");
+  const idempotencyKeyRef = useRef<string>(generateId("idem"));
+  const [paymentFailedMsg, setPaymentFailedMsg] = useState<string | null>(null);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -78,13 +77,22 @@ export default function CheckoutPage() {
         </motion.div>
 
         <div className="space-y-2">
-          <Badge variant="dark">Order Placed · Payment Verification Pending</Badge>
+          <Badge variant="dark">
+            {placedOrder.paymentStatus === "paid"
+              ? "Payment Verified · Order Confirmed"
+              : "Order Placed · Pending Collection"}
+          </Badge>
           <h1 className="font-display font-bold text-3xl sm:text-4xl text-primary pt-1">
             Thank you for your order!
           </h1>
           <p className="text-sm font-mono font-semibold text-primary">
             Order ID: {placedOrder.orderNumber}
           </p>
+          {placedOrder.razorpayPaymentId && (
+            <p className="text-xs font-mono text-muted">
+              Razorpay Payment ID: {placedOrder.razorpayPaymentId}
+            </p>
+          )}
           <p className="text-sm text-muted max-w-lg mx-auto">
             Thank you, <strong className="text-primary">{placedOrder.customerName}</strong>. All
             production, shipping, and delivery updates will be sent directly to your WhatsApp (
@@ -206,9 +214,9 @@ export default function CheckoutPage() {
         country: "India",
       },
       paymentMethod,
-      upiId: paymentMethod === "prepaid_upi" ? upiId : undefined,
       couponCode: coupon?.code,
       notes,
+      idempotencyKey: idempotencyKeyRef.current,
       whatsappConsent,
       items: items.map((i) => ({
         productId: i.productId,
@@ -219,6 +227,7 @@ export default function CheckoutPage() {
         selectedSize: i.selectedSize,
         selectedFinish: i.selectedFinish,
         quantity: i.quantity,
+        pieceCount: i.pieceCount,
         addOnGlueDots: i.addOnGlueDots,
         image: i.customDesign?.imageUrl || i.image,
         customDesign: i.customDesign,
@@ -239,10 +248,160 @@ export default function CheckoutPage() {
 
     setFieldErrors({});
     setFormError(null);
+    setPaymentFailedMsg(null);
     setSubmitting(true);
 
     try {
-      // 1. Server-side validation, price verification & inventory check
+      if (paymentMethod === "razorpay") {
+        const createRes = await fetch("/api/razorpay/create-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const createData = (await createRes.json()) as {
+          ok?: boolean;
+          order?: Order;
+          razorpayOrderId?: string;
+          amountPaise?: number;
+          currency?: string;
+          keyId?: string;
+          error?: string;
+        };
+
+        if (!createRes.ok || !createData.order || !createData.razorpayOrderId || !createData.keyId) {
+          setFormError(createData.error ?? "Unable to initialize Razorpay order.");
+          setSubmitting(false);
+          return;
+        }
+
+        const RazorpayCtor = (
+          window as unknown as {
+            Razorpay?: new (opts: Record<string, unknown>) => {
+              open: () => void;
+              on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+            };
+          }
+        ).Razorpay;
+
+        if (!RazorpayCtor) {
+          setFormError("Razorpay Checkout script is still loading. Please try again.");
+          setSubmitting(false);
+          return;
+        }
+
+        const serverOrder = createData.order;
+        const rzp = new RazorpayCtor({
+          key: createData.keyId,
+          amount: createData.amountPaise,
+          currency: createData.currency ?? "INR",
+          name: settings.general.storeName || "GENZ POSTERS",
+          description: `Order ${serverOrder.orderNumber}`,
+          order_id: createData.razorpayOrderId,
+          prefill: {
+            name: fullName,
+            email: email || undefined,
+            contact: resolvedWhatsapp,
+          },
+          theme: { color: "#FFD600" },
+          handler: async (rpResponse: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            try {
+              const verifyRes = await fetch("/api/razorpay/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  orderId: serverOrder.id,
+                  ...rpResponse,
+                }),
+              });
+              const verifyData = (await verifyRes.json()) as {
+                ok?: boolean;
+                order?: Order;
+                error?: string;
+              };
+              if (!verifyRes.ok || !verifyData.order) {
+                setPaymentFailedMsg(
+                  verifyData.error ?? "Payment signature verification failed. Please retry."
+                );
+                setSubmitting(false);
+                return;
+              }
+              const persisted = await getServices().orders.createOrder({
+                userId: user?.uid,
+                customerName: verifyData.order.customerName,
+                customerEmail: verifyData.order.customerEmail,
+                customerPhone: verifyData.order.customerPhone,
+                shippingAddress: verifyData.order.shippingAddress,
+                items: verifyData.order.items,
+                subtotal: verifyData.order.subtotal,
+                bundleDiscount: verifyData.order.bundleDiscount,
+                couponDiscount: verifyData.order.couponDiscount,
+                couponCode: verifyData.order.couponCode,
+                shippingFee: verifyData.order.shippingFee,
+                codFee: verifyData.order.codFee,
+                total: verifyData.order.total,
+                paymentMethod: "razorpay",
+                paymentStatus: "paid",
+                status: "confirmed",
+                razorpayOrderId: verifyData.order.razorpayOrderId,
+                razorpayPaymentId: verifyData.order.razorpayPaymentId,
+                razorpaySignatureVerified: true,
+                paymentCaptured: true,
+                whatsappConsent: verifyData.order.whatsappConsent,
+                whatsappNotificationStatus: verifyData.order.whatsappNotificationStatus,
+                notes: verifyData.order.notes,
+              });
+              setPlacedOrder(persisted);
+              clearCart();
+              showToast(`Payment verified! Order ${persisted.orderNumber} confirmed.`);
+            } catch {
+              setPaymentFailedMsg("Unable to verify payment. Please contact support or retry.");
+            } finally {
+              setSubmitting(false);
+            }
+          },
+          modal: {
+            ondismiss: async () => {
+              await fetch("/api/razorpay/failure", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  orderId: serverOrder.id,
+                  razorpayOrderId: createData.razorpayOrderId,
+                  reason: "Customer closed Razorpay Checkout before completing payment.",
+                }),
+              }).catch(() => {});
+              idempotencyKeyRef.current = generateId("idem");
+              setPaymentFailedMsg("Payment was not completed. You can retry below.");
+              setSubmitting(false);
+            },
+          },
+        });
+
+        rzp.on("payment.failed", async (resp) => {
+          const reason = resp.error?.description || "Payment failed in Razorpay.";
+          await fetch("/api/razorpay/failure", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: serverOrder.id,
+              razorpayOrderId: createData.razorpayOrderId,
+              reason,
+            }),
+          }).catch(() => {});
+          idempotencyKeyRef.current = generateId("idem");
+          setPaymentFailedMsg(`${reason} Please retry your payment.`);
+          setSubmitting(false);
+        });
+
+        rzp.open();
+        return;
+      }
+
+      // COD flow
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -255,7 +414,6 @@ export default function CheckoutPage() {
         return;
       }
 
-      // 2. Persist into active client service (local demo store / Firestore)
       const persisted = await getServices().orders.createOrder({
         userId: user?.uid,
         customerName: data.order.customerName,
@@ -284,19 +442,21 @@ export default function CheckoutPage() {
     } catch {
       setFormError("Could not place order. Please try again.");
     } finally {
-      setSubmitting(false);
+      if (paymentMethod !== "razorpay") {
+        setSubmitting(false);
+      }
     }
   };
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-10 lg:py-14">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <div className="border-b border-secondary pb-6 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <Badge variant="accent">
               <UserCheck className="w-3 h-3" /> Guest Checkout · No Account Required
             </Badge>
-            <Badge variant="muted">Demo Payment Mode</Badge>
           </div>
           <h1 className="font-display font-bold text-4xl text-primary">Checkout</h1>
         </div>
@@ -461,137 +621,16 @@ export default function CheckoutPage() {
             />
           </div>
 
-          {/* 3. Demo Payment Options */}
+          {/* 3. Razorpay Standard Checkout */}
           <div className="rounded-2xl border border-secondary bg-surface p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-lg">3. Payment Method (Demo)</h2>
-              <Badge variant="muted">No Real Charge</Badge>
+              <h2 className="font-display font-bold text-lg">3. Payment Method</h2>
+              <Badge variant="muted">Razorpay Secured</Badge>
             </div>
             <div className="space-y-3">
-              {/* Demo UPI */}
-              {settings.payment.upiEnabled && (
-              <div
-                className={`rounded-xl border transition-colors ${
-                  paymentMethod === "prepaid_upi"
-                    ? "border-primary bg-background"
-                    : "border-secondary bg-surface"
-                }`}
-              >
-                <label className="flex items-center justify-between p-4 cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={paymentMethod === "prepaid_upi"}
-                      onChange={() => setPaymentMethod("prepaid_upi")}
-                      className="accent-accent h-4 w-4"
-                    />
-                    <Smartphone className="w-5 h-5 text-accent" />
-                    <div>
-                      <p className="text-sm font-semibold text-primary">
-                        {settings.payment.isDemoPayment ? "Demo " : ""}UPI (GPay / PhonePe / Paytm)
-                      </p>
-                      <p className="text-xs text-muted">
-                        Pay to {settings.payment.accountHolderName} · Zero extra fee
-                      </p>
-                    </div>
-                  </div>
-                </label>
-
-                {paymentMethod === "prepaid_upi" && (
-                  <div className="px-4 pb-4 pt-3 border-t border-secondary/70 space-y-4">
-                    <div className="grid sm:grid-cols-12 gap-4 items-center">
-                      <div className="sm:col-span-8 space-y-2">
-                        <div className="rounded-xl border border-secondary bg-surface p-3 text-xs space-y-1">
-                          <p className="text-muted">Business UPI ID</p>
-                          <p className="font-mono font-bold text-primary">{settings.payment.upiId}</p>
-                          <p className="text-[11px] text-muted">{settings.payment.paymentInstructions}</p>
-                        </div>
-                        <Input
-                          label="Your UPI ID (for reference)"
-                          value={upiId}
-                          onChange={(e) => setUpiId(e.target.value)}
-                          placeholder="yourname@okaxis"
-                          hint={
-                            settings.payment.isDemoPayment
-                              ? "Demo mode — no real transaction is triggered."
-                              : "Used for manual payment verification."
-                          }
-                        />
-                      </div>
-                      <div className="sm:col-span-4 rounded-xl border border-secondary bg-surface p-3 flex flex-col items-center text-center gap-1.5">
-                        {settings.payment.gpayQrUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={settings.payment.gpayQrUrl}
-                            alt="Business UPI QR"
-                            className="h-24 w-24 object-contain"
-                          />
-                        ) : (
-                          <QrCode className="w-10 h-10 text-primary" />
-                        )}
-                        <span className="text-[10px] font-semibold text-muted">
-                          {settings.payment.isDemoPayment ? "Demo " : ""}GPay / UPI QR
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-dashed border-secondary bg-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-xs">
-                        <p className="font-semibold text-primary">
-                          Payment Screenshot{" "}
-                          {settings.payment.requirePaymentScreenshot
-                            ? "(Required for Verification)"
-                            : "(Optional)"}
-                        </p>
-                        <p className="text-[11px] text-muted">
-                          Attach UPI payment screenshot for manual seller verification.
-                        </p>
-                      </div>
-                      {paymentScreenshot ? (
-                        <div className="flex items-center gap-2">
-                          <img
-                            src={paymentScreenshot}
-                            alt="Payment screenshot preview"
-                            className="h-10 w-10 rounded-lg object-cover border border-secondary"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setPaymentScreenshot(null)}
-                            className="rounded-lg p-1.5 text-muted hover:text-primary"
-                            aria-label="Remove payment screenshot"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="inline-flex items-center gap-1.5 rounded-xl border border-secondary bg-background px-3 py-2 text-xs font-semibold cursor-pointer hover:border-primary">
-                          <ImagePlus className="w-3.5 h-3.5 text-accent" />
-                          Upload Screenshot
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (!f) return;
-                              const reader = new FileReader();
-                              reader.onload = () =>
-                                setPaymentScreenshot(String(reader.result));
-                              reader.readAsDataURL(f);
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-              )}
-
               <label
                 className={`flex items-center justify-between rounded-xl p-4 border cursor-pointer transition-colors ${
-                  paymentMethod === "card"
+                  paymentMethod === "razorpay"
                     ? "border-primary bg-background"
                     : "border-secondary bg-surface hover:border-primary/40"
                 }`}
@@ -600,14 +639,18 @@ export default function CheckoutPage() {
                   <input
                     type="radio"
                     name="payment"
-                    checked={paymentMethod === "card"}
-                    onChange={() => setPaymentMethod("card")}
+                    checked={paymentMethod === "razorpay"}
+                    onChange={() => setPaymentMethod("razorpay")}
                     className="accent-accent h-4 w-4"
                   />
                   <CreditCard className="w-5 h-5 text-primary" />
                   <div>
-                    <p className="text-sm font-semibold text-primary">Demo Card Payment</p>
-                    <p className="text-xs text-muted">Simulated prepaid card gateway</p>
+                    <p className="text-sm font-semibold text-primary">
+                      Razorpay Standard Checkout (UPI, Cards, Netbanking, Wallets)
+                    </p>
+                    <p className="text-xs text-muted">
+                      Instant server-verified payment capture · Zero extra fee
+                    </p>
                   </div>
                 </div>
               </label>
@@ -643,10 +686,25 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {paymentFailedMsg && (
+            <div
+              role="alert"
+              className="rounded-xl p-4 border border-primary bg-accent/15 text-primary text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3"
+            >
+              <span>{paymentFailedMsg}</span>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent text-primary px-3.5 py-2 text-xs font-bold hover:bg-accent-hover"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Retry Payment
+              </button>
+            </div>
+          )}
+
           {formError && (
             <div
               role="alert"
-              className="rounded-xl p-3.5 border border-accent bg-accent/10 text-accent text-sm font-medium"
+              className="rounded-xl p-3.5 border border-primary bg-surface-subtle text-primary text-sm font-medium"
             >
               {formError}
             </div>
@@ -716,18 +774,41 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {!totals.canCheckout && (
+            <div className="rounded-xl p-4 border border-accent bg-accent/15 text-xs text-primary space-y-1.5">
+              {totals.postersNeeded > 0 && (
+                <p>
+                  Minimum poster order is <strong>5 posters</strong>. Please add{" "}
+                  <strong>{totals.postersNeeded} more poster(s)</strong>.
+                </p>
+              )}
+              {totals.minOrderValueRemaining > 0 && (
+                <p>
+                  Minimum order value is <strong>₹199</strong>. Please add{" "}
+                  <strong>{formatINR(totals.minOrderValueRemaining)}</strong> more.
+                </p>
+              )}
+              <Link href="/posters" className="inline-block font-semibold underline pt-1">
+                Browse Posters to Complete Order
+              </Link>
+            </div>
+          )}
+
           <Button
             type="submit"
             variant="primary"
             size="lg"
             fullWidth
+            disabled={!totals.canCheckout}
             loading={submitting}
           >
-            Place Demo Order · {formatINR(totals.total)}
+            {paymentMethod === "razorpay"
+              ? `Pay ${formatINR(totals.total)} via Razorpay`
+              : `Place COD Order · ${formatINR(totals.total)}`}
           </Button>
           <p className="text-xs text-muted flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#111111]" />
-            Server-validated pricing &amp; inventory · No real payment charged.
+            Server-validated pricing &amp; HMAC-verified Razorpay checkout.
           </p>
         </div>
       </form>

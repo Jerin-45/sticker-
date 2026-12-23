@@ -15,6 +15,7 @@ import { AnimatedHeroLogo } from "@/components/AnimatedHeroLogo";
 import { CategoryTwoRowSlider } from "@/components/CategoryTwoRowSlider";
 import { Reveal } from "@/components/MotionPrimitives";
 import { ProductCarousel } from "@/components/ProductCarousel";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import { buttonClasses } from "@/components/ui";
 
 const GALLERY_WALL_ART = [
@@ -51,6 +52,7 @@ const GALLERY_WALL_ART = [
 ];
 
 export default function HomePage() {
+  const settings = useStoreSettings();
   const [products, setProducts] = useState<Product[]>(DEMO_PRODUCTS);
   const [categories, setCategories] = useState<Category[]>(DEMO_CATEGORIES);
 
@@ -74,7 +76,15 @@ export default function HomePage() {
     return list.slice(0, 6);
   }, [products]);
 
-  const reviews = DEMO_REVIEWS.slice(0, 3);
+  const galleryWallArt =
+    settings.storefront.galleryWallImages && settings.storefront.galleryWallImages.length > 0
+      ? settings.storefront.galleryWallImages
+      : GALLERY_WALL_ART;
+
+  const reviews =
+    settings.storefront.featuredReviews && settings.storefront.featuredReviews.length > 0
+      ? settings.storefront.featuredReviews
+      : DEMO_REVIEWS.slice(0, 3);
 
   return (
     <div className="w-full bg-background text-primary">
@@ -167,20 +177,30 @@ export default function HomePage() {
           <Reveal className="lg:col-span-7 min-w-0" delay={0.08}>
             <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-6 shadow-subtle">
               <div className="grid grid-cols-4 gap-3 sm:gap-4 auto-rows-[90px] sm:auto-rows-[120px] md:auto-rows-[135px]">
-                {GALLERY_WALL_ART.map((tile) => (
-                  <div
-                    key={tile.src}
-                    className={`${tile.span} overflow-hidden rounded-xl border-2 border-primary bg-surface p-1.5 shadow-subtle`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={tile.src}
-                      alt={tile.alt}
-                      loading="lazy"
-                      className="h-full w-full object-cover rounded-lg"
-                    />
-                  </div>
-                ))}
+                {galleryWallArt.map((tile, idx) => {
+                  const spanClass =
+                    "span" in tile && typeof tile.span === "string"
+                      ? tile.span
+                      : idx === 0
+                        ? "col-span-2 row-span-2"
+                        : idx === galleryWallArt.length - 1
+                          ? "col-span-2 row-span-1"
+                          : "col-span-1 row-span-1";
+                  return (
+                    <div
+                      key={`${tile.src}-${idx}`}
+                      className={`${spanClass} overflow-hidden rounded-xl border-2 border-primary bg-surface p-1.5 shadow-subtle`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={tile.src}
+                        alt={tile.alt}
+                        loading="lazy"
+                        className="h-full w-full object-cover rounded-lg"
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </Reveal>

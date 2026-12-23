@@ -12,7 +12,7 @@ export default function AdminCouponsPage() {
   const [description, setDescription] = useState("");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [value, setValue] = useState("15");
-  const [minSubtotal, setMinSubtotal] = useState("499");
+  const [minSubtotal, setMinSubtotal] = useState("199");
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
