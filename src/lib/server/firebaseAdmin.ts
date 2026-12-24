@@ -14,7 +14,33 @@ export type AdminAuthDiagnosticCode =
 
 function normalizePrivateKey(raw: string): string {
   let key = raw.trim().replace(/^['"]+|['"]+$/g, "").trim();
+  if (!key) return "";
+
+  // Handle base64-encoded PEM if user stored base64 in Vercel env
+  if (!key.includes("PRIVATE KEY")) {
+    try {
+      const decoded = Buffer.from(key, "base64").toString("utf8").trim();
+      if (decoded.includes("PRIVATE KEY")) {
+        key = decoded;
+      }
+    } catch {
+      // Not valid base64; continue normal normalization
+    }
+  }
+
   key = key.replace(/\\\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n");
+
+  // If PEM was flattened onto one line with spaces around headers, restore newlines
+  if (!key.includes("\n") && key.includes("-----BEGIN PRIVATE KEY-----")) {
+    key = key
+      .replace("-----BEGIN PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----\n")
+      .replace("-----END PRIVATE KEY-----", "\n-----END PRIVATE KEY-----")
+      .replace(/ +/g, "\n")
+      .replace(/\n+/g, "\n")
+      .replace("-----BEGIN\nPRIVATE\nKEY-----", "-----BEGIN PRIVATE KEY-----")
+      .replace("-----END\nPRIVATE\nKEY-----", "-----END PRIVATE KEY-----");
+  }
+
   return key;
 }
 
@@ -29,16 +55,33 @@ function getAdminCredentials() {
   return { projectId, clientEmail, privateKey };
 }
 
-export function isFirebaseAdminConfigured(): boolean {
+export function getFirebaseAdminDiagnostics() {
   const { projectId, clientEmail, privateKey } = getAdminCredentials();
-  return Boolean(
-    projectId &&
-      clientEmail &&
-      privateKey &&
-      !projectId.startsWith("your_") &&
-      !clientEmail.startsWith("your_") &&
-      privateKey.includes("PRIVATE KEY")
+  return {
+    vercelEnv: process.env.VERCEL_ENV || "local",
+    hasProjectId: Boolean(projectId && !projectId.startsWith("your_")),
+    hasClientEmail: Boolean(clientEmail && !clientEmail.startsWith("your_")),
+    hasPrivateKey: Boolean(privateKey),
+    privateKeyLength: privateKey.length,
+    hasPemBegin: privateKey.includes("-----BEGIN PRIVATE KEY-----"),
+    hasPemEnd: privateKey.includes("-----END PRIVATE KEY-----"),
+    hasNewlines: privateKey.includes("\n"),
+  };
+}
+
+export function isFirebaseAdminConfigured(): boolean {
+  const d = getFirebaseAdminDiagnostics();
+  const configured = Boolean(
+    d.hasProjectId &&
+      d.hasClientEmail &&
+      d.hasPrivateKey &&
+      d.hasPemBegin &&
+      d.hasPemEnd
   );
+  if (!configured) {
+    console.warn("[firebase-admin] unconfigured", d);
+  }
+  return configured;
 }
 
 let cachedAdminApp: App | null = null;
@@ -61,7 +104,11 @@ function getAdminApp(): App | null {
       }),
     });
     return cachedAdminApp;
-  } catch {
+  } catch (err) {
+    console.error("[firebase-admin] cert/initializeApp failed", {
+      ...getFirebaseAdminDiagnostics(),
+      errorName: err instanceof Error ? err.name : "UnknownError",
+    });
     return null;
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminEmailAllowlist } from "@/lib/firebase";
 import {
+  getFirebaseAdminDiagnostics,
   isFirebaseAdminConfigured,
   verifyFirebaseAdminIdToken,
 } from "@/lib/server/firebaseAdmin";
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest) {
           {
             error: "Firebase Admin SDK is not configured on the server.",
             code: "ERR_FIREBASE_ADMIN_UNCONFIGURED",
+            diagnostics: getFirebaseAdminDiagnostics(),
           },
           { status: 503 }
         );
