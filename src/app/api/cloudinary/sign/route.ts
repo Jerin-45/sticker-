@@ -6,7 +6,11 @@ import {
 } from "@/lib/server/cloudinary";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const ADMIN_UPLOAD_PRESET = "genz_posters_products";
+const ADMIN_DEFAULT_FOLDER = "genz-posters/products";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,12 +39,30 @@ export async function POST(req: NextRequest) {
 
     const { cloudName, apiKey, apiSecret } = getCloudinaryServerConfig();
     const timestamp = Math.floor(Date.now() / 1000);
-    const folder = (body.folder || (scope === "admin" ? "genz-posters/admin" : "genz-posters/custom-artwork"))
-      .replace(/[^a-zA-Z0-9/_-]/g, "");
-    const type = scope === "custom_artwork" ? "authenticated" : "upload";
+    const defaultFolder =
+      scope === "admin" ? ADMIN_DEFAULT_FOLDER : "genz-posters/custom-artwork";
+    const folder = (body.folder || defaultFolder).replace(/[^a-zA-Z0-9/_-]/g, "");
 
-    // Cloudinary signature: sorted params joined by & + apiSecret, SHA-1 hex
-    const toSign = `folder=${folder}&timestamp=${timestamp}&type=${type}${apiSecret}`;
+    const signParams: Record<string, string | number> =
+      scope === "admin"
+        ? {
+            folder,
+            timestamp,
+            upload_preset: ADMIN_UPLOAD_PRESET,
+          }
+        : {
+            folder,
+            timestamp,
+            type: "authenticated",
+          };
+
+    // Cloudinary requires parameters sorted alphabetically, joined with &, followed by apiSecret
+    const toSign =
+      Object.keys(signParams)
+        .sort()
+        .map((k) => `${k}=${signParams[k]}`)
+        .join("&") + apiSecret;
+
     const signature = crypto.createHash("sha1").update(toSign).digest("hex");
 
     return NextResponse.json({
@@ -49,7 +71,8 @@ export async function POST(req: NextRequest) {
       timestamp,
       signature,
       folder,
-      type,
+      upload_preset: scope === "admin" ? ADMIN_UPLOAD_PRESET : undefined,
+      type: scope === "custom_artwork" ? "authenticated" : undefined,
     });
   } catch {
     return NextResponse.json(

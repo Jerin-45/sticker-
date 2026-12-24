@@ -73,15 +73,23 @@ async function uploadWithSignature(
     throw new Error(err.error || `Failed to sign upload (${signRes.status})`);
   }
 
-  const { cloudName, apiKey, timestamp, signature, folder: signedFolder, type } =
-    (await signRes.json()) as {
-      cloudName: string;
-      apiKey: string;
-      timestamp: number;
-      signature: string;
-      folder: string;
-      type: "upload" | "authenticated";
-    };
+  const {
+    cloudName,
+    apiKey,
+    timestamp,
+    signature,
+    folder: signedFolder,
+    upload_preset: uploadPreset,
+    type,
+  } = (await signRes.json()) as {
+    cloudName: string;
+    apiKey: string;
+    timestamp: number;
+    signature: string;
+    folder: string;
+    upload_preset?: string;
+    type?: "upload" | "authenticated";
+  };
 
   const formData = new FormData();
   formData.append("file", file);
@@ -89,7 +97,12 @@ async function uploadWithSignature(
   formData.append("timestamp", String(timestamp));
   formData.append("signature", signature);
   formData.append("folder", signedFolder);
-  formData.append("type", type);
+  if (uploadPreset) {
+    formData.append("upload_preset", uploadPreset);
+  }
+  if (type) {
+    formData.append("type", type);
+  }
 
   const json = await new Promise<{
     secure_url: string;
@@ -113,7 +126,12 @@ async function uploadWithSignature(
           reject(new Error("Invalid Cloudinary upload response"));
         }
       } else {
-        reject(new Error(`Cloudinary upload failed (${xhr.status})`));
+        let details = "";
+        try {
+          const errBody = JSON.parse(xhr.responseText) as { error?: { message?: string } };
+          if (errBody.error?.message) details = `: ${errBody.error.message}`;
+        } catch {}
+        reject(new Error(`Cloudinary upload failed (${xhr.status})${details}`));
       }
     };
     xhr.onerror = () => reject(new Error("Network error during Cloudinary upload"));

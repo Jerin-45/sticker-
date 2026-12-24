@@ -144,12 +144,14 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
     try {
       const uploadedUrls: string[] = [];
       for (const file of Array.from(files)) {
-        const res = await uploadMediaAsset(file, "genz-products");
+        const res = await uploadMediaAsset(file, "genz-posters/products");
         uploadedUrls.push(res.url);
       }
       setImages((prev) => [...prev, ...uploadedUrls]);
-    } catch {
-      setError("One or more image uploads failed.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "One or more image uploads failed."
+      );
     } finally {
       setUploading(false);
     }
