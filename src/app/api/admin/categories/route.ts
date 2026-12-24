@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { slugify, type Category, type ProductType } from "@/lib/shared";
-import { readSharedCategories, writeSharedCategories } from "@/lib/server/categoriesStore";
+import {
+  readPersistentCategories,
+  writePersistentCategories,
+} from "@/lib/server/categoriesStore";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +18,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
   return NextResponse.json(
-    { categories: readSharedCategories() },
+    { categories: await readPersistentCategories() },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -30,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (!name) {
       return NextResponse.json({ error: "Category name is required." }, { status: 400 });
     }
-    const existing = readSharedCategories();
+    const existing = await readPersistentCategories();
     const nextCategory: Category = {
       id: `cat_${Date.now().toString(36)}`,
       name,
@@ -42,7 +45,7 @@ export async function POST(req: NextRequest) {
       featured: body.featured ?? true,
       displayOrder: existing.length,
     };
-    const saved = writeSharedCategories([...existing, nextCategory]);
+    const saved = await writePersistentCategories([...existing, nextCategory]);
     return NextResponse.json({ category: nextCategory, categories: saved });
   } catch {
     return NextResponse.json({ error: "Unable to create category." }, { status: 500 });
@@ -58,7 +61,7 @@ export async function PUT(req: NextRequest) {
     if (!Array.isArray(body.categories) || body.categories.length === 0) {
       return NextResponse.json({ error: "Categories array is required." }, { status: 400 });
     }
-    const saved = writeSharedCategories(body.categories);
+    const saved = await writePersistentCategories(body.categories);
     return NextResponse.json({ categories: saved });
   } catch {
     return NextResponse.json({ error: "Unable to update categories." }, { status: 500 });

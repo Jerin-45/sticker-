@@ -35,11 +35,16 @@ export function isFirebaseConfigured(): boolean {
 }
 
 export function shouldUseMockData(): boolean {
-  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === "true") return true;
-  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === "false" && isFirebaseConfigured()) {
+  if (isFirebaseConfigured()) {
+    if (process.env.NODE_ENV === "production") {
+      return false;
+    }
+    if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === "true") {
+      return true;
+    }
     return false;
   }
-  return !isFirebaseConfigured();
+  return true;
 }
 
 export function getAdminEmailAllowlist(): string[] {
@@ -75,6 +80,7 @@ export function getFirebaseClient(): {
 }
 
 export const COLLECTIONS = {
+  admins: "admins",
   products: "products",
   categories: "categories",
   orders: "orders",

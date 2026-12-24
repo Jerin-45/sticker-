@@ -215,44 +215,88 @@ export function SystemTab({
   onRequestReset: () => void;
 }) {
   const services = getServices();
-  const firebaseReady = isFirebaseConfigured();
-  const cloudinaryReady = isCloudinaryConfigured();
+  const firebaseClientReady = isFirebaseConfigured();
+  const cloudinaryUnsignedReady = isCloudinaryConfigured();
+  const [serverStatus, setServerStatus] = useState<{
+    firebaseClientConfigured?: boolean;
+    firebaseAdminConfigured?: boolean;
+    cloudinarySignedConfigured?: boolean;
+    whatsappConfigured?: boolean;
+    razorpayConfigured?: boolean;
+  } | null>(null);
+
+  React.useEffect(() => {
+    fetch("/api/admin/integrations", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setServerStatus(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const firebaseReady =
+    firebaseClientReady && Boolean(serverStatus?.firebaseAdminConfigured);
+  const cloudinaryReady =
+    Boolean(serverStatus?.cloudinarySignedConfigured) || cloudinaryUnsignedReady;
   const whatsappReady = Boolean(
-    settings.notifications.whatsappCloudApiConfigured ||
-      process.env.NEXT_PUBLIC_WHATSAPP_WEBHOOK_URL
+    serverStatus?.whatsappConfigured ||
+      settings.notifications.whatsappCloudApiConfigured
   );
+  const razorpayReady = Boolean(serverStatus?.razorpayConfigured);
   const isProd = process.env.NODE_ENV === "production";
 
   const integrations = [
     {
       name: "Data Provider",
-      status: services.mode === "mock" ? "Demo Mode (Shared Local Backend)" : "Connected (Firestore)",
-      badge: services.mode === "mock" ? "demo" : "connected",
+      status:
+        services.mode === "mock" && !serverStatus?.firebaseAdminConfigured
+          ? "Demo Mode (Shared Local Backend)"
+          : "Connected (Firestore)",
+      badge:
+        services.mode === "mock" && !serverStatus?.firebaseAdminConfigured
+          ? "demo"
+          : "connected",
     },
     {
       name: "Firebase Authentication",
-      status: firebaseReady ? "Connected" : "Not Configured",
+      status: firebaseReady
+        ? "Connected (Verified with admins collection)"
+        : firebaseClientReady
+          ? "Partial (Add Firebase Admin SDK keys)"
+          : "Not Configured",
       badge: firebaseReady ? "connected" : "unconfigured",
     },
     {
       name: "Firestore Database",
-      status: firebaseReady ? "Connected" : "Not Configured",
+      status: firebaseReady
+        ? "Connected (Persistent)"
+        : serverStatus?.firebaseAdminConfigured
+          ? "Server Connected (Add NEXT_PUBLIC_FIREBASE_* keys)"
+          : "Not Configured",
       badge: firebaseReady ? "connected" : "unconfigured",
     },
     {
       name: "Cloudinary Media",
-      status: cloudinaryReady ? "Connected" : "Not Configured (Local Preview)",
+      status: serverStatus?.cloudinarySignedConfigured
+        ? "Connected (Signed Uploads)"
+        : cloudinaryUnsignedReady
+          ? "Connected (Unsigned Preset)"
+          : "Not Configured (Local Preview)",
       badge: cloudinaryReady ? "connected" : "unconfigured",
     },
     {
       name: "WhatsApp Business API",
-      status: whatsappReady ? "Connected" : "Not Configured (Deep Link Demo)",
+      status: whatsappReady ? "Connected (Cloud API)" : "Not Configured (Manual wa.me Fallback)",
       badge: whatsappReady ? "connected" : "unconfigured",
     },
     {
-      name: "Payment Integration",
-      status: settings.payment.isDemoPayment ? "Demo Mode (Manual UPI)" : "Manual UPI Verification",
-      badge: "demo",
+      name: "Payment Integration (Razorpay)",
+      status: razorpayReady
+        ? "Configured"
+        : settings.payment.isDemoPayment
+          ? "Demo Mode (Not Connected)"
+          : "Not Configured",
+      badge: razorpayReady ? "connected" : "demo",
     },
   ] as const;
 

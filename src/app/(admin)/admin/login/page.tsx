@@ -3,14 +3,21 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { getServices } from "@/lib/firebase";
+import {
+  getFirebaseClient,
+  getServices,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
 import { isAuthorizedAdmin } from "@/lib/admin/authGuard";
 
-const ALLOW_DEMO_LOGIN = process.env.NODE_ENV !== "production";
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const services = getServices();
+  const firebaseConfigured = isFirebaseConfigured();
+  const showDevDemoLogin = !IS_PRODUCTION && !firebaseConfigured && services.mode === "mock";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -19,6 +26,7 @@ export default function AdminLoginPage() {
   const establishSession = async (payload: {
     email: string;
     password?: string;
+    idToken?: string;
     isDemo?: boolean;
   }) => {
     const res = await fetch("/api/admin/auth/session", {
@@ -27,9 +35,19 @@ export default function AdminLoginPage() {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      const err = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(err.error || "Sign in failed.");
+      const err = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+      };
+      const codeSuffix = err.code ? ` (${err.code})` : "";
+      throw new Error(`${err.error || "Sign in failed."}${codeSuffix}`);
     }
+  };
+
+  const redirectToAdmin = () => {
+    const params = new URLSearchParams(window.location.search);
+    const nextPath = params.get("next");
+    router.replace(nextPath && nextPath.startsWith("/admin") ? nextPath : "/admin");
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -37,18 +55,43 @@ export default function AdminLoginPage() {
     setAuthError(null);
     setSubmitting(true);
     try {
-      const signed = await services.auth.signIn(email, password);
-      if (!isAuthorizedAdmin(signed)) {
-        await services.auth.signOut();
+      if (IS_PRODUCTION && !firebaseConfigured) {
         setAuthError(
-          "This account does not have admin access. In Demo Mode, use admin@genzposters.in."
+          "Firebase Web configuration is missing in production (ERR_FIREBASE_CLIENT_UNCONFIGURED)."
         );
         return;
       }
+
+      if (firebaseConfigured) {
+        const signed = await services.auth.signIn(email, password);
+        const client = getFirebaseClient();
+        const idToken = await client?.auth.currentUser?.getIdToken(true);
+        if (!idToken) {
+          await services.auth.signOut();
+          setAuthError(
+            "Unable to retrieve Firebase ID token (ERR_ID_TOKEN_MISSING)."
+          );
+          return;
+        }
+        try {
+          await establishSession({ email: signed.email, idToken });
+        } catch (err) {
+          await services.auth.signOut();
+          throw err;
+        }
+        redirectToAdmin();
+        return;
+      }
+
+      // Local development demo fallback only (never reachable in production)
+      const signed = await services.auth.signIn(email, password);
+      if (!isAuthorizedAdmin(signed)) {
+        await services.auth.signOut();
+        setAuthError("This account does not have admin access (ERR_DEV_NOT_ALLOWLISTED).");
+        return;
+      }
       await establishSession({ email: signed.email, password });
-      const params = new URLSearchParams(window.location.search);
-      const nextPath = params.get("next");
-      router.replace(nextPath && nextPath.startsWith("/admin") ? nextPath : "/admin");
+      redirectToAdmin();
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Sign in failed. Please check your credentials."
@@ -59,14 +102,13 @@ export default function AdminLoginPage() {
   };
 
   const handleDemoLogin = async () => {
+    if (!showDevDemoLogin) return;
     setAuthError(null);
     setSubmitting(true);
     try {
       const signed = await services.auth.signIn("admin@genzposters.in", "demo-admin");
       await establishSession({ email: signed.email, isDemo: true });
-      const params = new URLSearchParams(window.location.search);
-      const nextPath = params.get("next");
-      router.replace(nextPath && nextPath.startsWith("/admin") ? nextPath : "/admin");
+      redirectToAdmin();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Demo sign in failed.");
     } finally {
@@ -140,7 +182,7 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        {ALLOW_DEMO_LOGIN && services.mode === "mock" && (
+        {showDevDemoLogin && (
           <div className="rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-4 space-y-2.5">
             <div className="flex items-start gap-2 text-xs text-[#111111]">
               <Lock className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" />

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
+import { uploadMediaAsset } from "@/lib/firebase";
 import {
   AlertTriangle,
   Bell,
@@ -168,22 +169,25 @@ export function ImageUploadField({
   aspectNote?: string;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      window.alert("Please choose an image under 2 MB for settings assets.");
+    if (file.size > 5 * 1024 * 1024) {
+      window.alert("Please choose an image under 5 MB for settings assets.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChange(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    setUploading(true);
+    try {
+      const uploaded = await uploadMediaAsset(file, "genz-posters/settings");
+      onChange(uploaded.url);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Unable to upload image.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   };
 
   return (
@@ -211,11 +215,12 @@ export function ImageUploadField({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={uploading}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ink text-white px-3 py-2 text-xs font-semibold hover:bg-vermilion transition-colors min-h-[38px]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-ink text-white px-3 py-2 text-xs font-semibold hover:bg-vermilion disabled:opacity-60 transition-colors min-h-[38px]"
             >
               <Upload className="w-3.5 h-3.5" />
-              {value ? "Replace Image" : "Upload Image"}
+              {uploading ? "Uploading..." : value ? "Replace Image" : "Upload Image"}
             </button>
             {value && (
               <button

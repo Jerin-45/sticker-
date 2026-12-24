@@ -121,6 +121,9 @@ export interface CustomDesignSpec {
   shape?: StickerShape;
   quantityPack?: number;
   notes?: string;
+  cloudinaryPublicId?: string;
+  cloudinaryAssetUrl?: string;
+  uploadProvider?: "cloudinary" | "local_demo";
 }
 
 export interface CartItem {
@@ -495,6 +498,7 @@ export interface StoreSettingsCustomPrinting {
   minOrderQuantityPoster: number;
   minOrderQuantitySticker: number;
   maxUploadSizeMb: number;
+  maxBatchImages?: number;
   recommendedPrintDpi: number;
   minAcceptedPrintDpi: number;
   requireCustomApproval: boolean;

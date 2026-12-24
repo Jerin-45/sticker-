@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { COLLECTIONS } from "@/lib/firebase/config";
 import {
   DEMO_SETTINGS,
   syncTopLevelStoreSettings,
@@ -7,6 +8,7 @@ import {
   type PublicStoreSettings,
   type StoreSettings,
 } from "@/lib/shared";
+import { getAdminFirestore } from "./firebaseAdmin";
 
 function resolveSharedSettingsFile(): string {
   // On Vercel serverless, the deployment bundle filesystem is read-only.
@@ -93,4 +95,42 @@ export function readSharedStoreSettingsServer(): StoreSettings {
 
 export function readPublicStoreSettingsServer(): PublicStoreSettings {
   return toPublicStoreSettings(readSharedStoreSettings());
+}
+
+export async function readPersistentStoreSettings(): Promise<StoreSettings> {
+  const db = getAdminFirestore();
+  if (db) {
+    try {
+      const snap = await db.collection(COLLECTIONS.settings).doc("store").get();
+      if (snap.exists) {
+        return mergeWithDefaults(snap.data() as Partial<StoreSettings>);
+      }
+    } catch {
+      // Fallback to local file if Firestore read fails
+    }
+  }
+  return readSharedStoreSettings();
+}
+
+export async function readPublicStoreSettingsPersistent(): Promise<PublicStoreSettings> {
+  const full = await readPersistentStoreSettings();
+  return toPublicStoreSettings(full);
+}
+
+export async function writePersistentStoreSettings(
+  settings: StoreSettings
+): Promise<StoreSettings> {
+  const normalized = writeSharedStoreSettings(settings);
+  const db = getAdminFirestore();
+  if (db) {
+    await db
+      .collection(COLLECTIONS.settings)
+      .doc("store")
+      .set(normalized, { merge: true });
+  }
+  return normalized;
+}
+
+export async function resetPersistentStoreSettings(): Promise<StoreSettings> {
+  return writePersistentStoreSettings(structuredClone(DEMO_SETTINGS));
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resetSharedStoreSettings } from "@/lib/server/settingsStore";
+import { resetPersistentStoreSettings } from "@/lib/server/settingsStore";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,6 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
-  const settings = resetSharedStoreSettings();
+  const settings = await resetPersistentStoreSettings();
   return NextResponse.json({ settings });
 }

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { storeSettingsSchema } from "@/lib/shared";
-import { readSharedStoreSettings, writeSharedStoreSettings } from "@/lib/server/settingsStore";
+import {
+  readPersistentStoreSettings,
+  writePersistentStoreSettings,
+} from "@/lib/server/settingsStore";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (!(await requireAdmin(req))) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
-  const settings = readSharedStoreSettings();
+  const settings = await readPersistentStoreSettings();
   return NextResponse.json(
     { settings },
     { headers: { "Cache-Control": "no-store" } }
@@ -37,7 +40,7 @@ export async function PUT(req: NextRequest) {
         { status: 400 }
       );
     }
-    const saved = writeSharedStoreSettings(parsed.data);
+    const saved = await writePersistentStoreSettings(parsed.data);
     return NextResponse.json({ settings: saved });
   } catch {
     return NextResponse.json(

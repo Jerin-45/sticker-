@@ -1,31 +1,62 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Cropper, { type Area } from "react-easy-crop";
+import type { Area } from "react-easy-crop";
 import {
   AlertCircle,
-  Check,
+  CheckCircle2,
+  CopyCheck,
   Crop,
   ImagePlus,
   Minus,
   Plus,
   RefreshCw,
   ShoppingBag,
-  ZoomIn,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { uploadPrivatePrintAsset } from "@/lib/firebase";
 import {
   calculateConfiguredCustomPosterPrice,
   formatINR,
   type PosterOrientation,
-  type PosterPrintSize,
 } from "@/lib/shared";
 import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { useToast } from "@/components/ToastProvider";
+import { PosterCropModal, renderCroppedDataUrl } from "./PosterCropModal";
 
-const ACCEPTED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ACCEPTED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+
+interface PosterCardItem {
+  id: string;
+  file: File;
+  fileName: string;
+  localPreviewUrl: string;
+  croppedPreviewUrl: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  orientation: PosterOrientation;
+  zoom: number;
+  croppedAreaPixels: Area;
+  sizeId: string;
+  sheetTypeId: string;
+  gsmId: string;
+  fitMode: "fit-with-border" | "secondary-crop";
+  quantity: number;
+  uploadStatus: "uploading" | "uploaded" | "error";
+  uploadProgress: number;
+  uploadError?: string;
+  cloudinaryUrl?: string;
+  cloudinaryPublicId?: string;
+  uploadProvider?: "cloudinary" | "local_demo";
+}
 
 function detectImagePixels(src: string): Promise<{ width: number; height: number }> {
   return new Promise((resolve, reject) => {
@@ -41,40 +72,58 @@ function detectImagePixels(src: string): Promise<{ width: number; height: number
   });
 }
 
-async function renderCroppedDataUrl(
-  imageSrc: string,
-  pixelCrop: Area
-): Promise<string> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = imageSrc;
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read image file"));
+    reader.readAsDataURL(file);
   });
+}
 
-  const canvas = document.createElement("canvas");
-  const maxDim = 1800;
-  const scale = Math.min(1, maxDim / Math.max(pixelCrop.width, pixelCrop.height));
-  canvas.width = Math.max(1, Math.round(pixelCrop.width * scale));
-  canvas.height = Math.max(1, Math.round(pixelCrop.height * scale));
+function computeCenterCropArea(
+  width: number,
+  height: number,
+  orientation: PosterOrientation
+): Area {
+  const aspect = orientation === "landscape" ? 3 / 2 : 2 / 3;
+  const currentAspect = width / Math.max(1, height);
+  if (currentAspect > aspect) {
+    const cropW = Math.round(height * aspect);
+    return {
+      x: Math.round((width - cropW) / 2),
+      y: 0,
+      width: cropW,
+      height,
+    };
+  }
+  const cropH = Math.round(width / aspect);
+  return {
+    x: 0,
+    y: Math.round((height - cropH) / 2),
+    width,
+    height: cropH,
+  };
+}
 
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return imageSrc;
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
-
-  return canvas.toDataURL("image/jpeg", 0.92);
+function estimateEffectiveDpi(
+  cropW: number,
+  cropH: number,
+  sizeId: string
+): number {
+  const dimsMm: Record<string, { w: number; h: number }> = {
+    A5: { w: 148, h: 210 },
+    A4: { w: 210, h: 297 },
+    A3: { w: 297, h: 420 },
+    A2: { w: 420, h: 594 },
+    "13x19": { w: 330, h: 483 },
+  };
+  const mm = dimsMm[sizeId] ?? dimsMm.A4;
+  const longIn = mm.h / 25.4;
+  const shortIn = mm.w / 25.4;
+  const longPx = Math.max(cropW, cropH);
+  const shortPx = Math.min(cropW, cropH);
+  return Math.round(Math.min(longPx / longIn, shortPx / shortIn));
 }
 
 export function UnifiedPosterEditor() {
@@ -83,9 +132,12 @@ export function UnifiedPosterEditor() {
   const { showToast } = useToast();
   const settings = useStoreSettings();
   const cp = settings.customPrinting;
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const multiInputRef = useRef<HTMLInputElement>(null);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
 
   const maxUploadMb = Math.min(10, cp.maxUploadSizeMb || 10);
+  const maxBatchImages = Math.min(25, cp.maxBatchImages || 10);
 
   const enabledSizes = useMemo(() => {
     const list = cp.posterSizes.filter((s) => s.enabled);
@@ -98,7 +150,7 @@ export function UnifiedPosterEditor() {
       ? list
       : [
           { id: "matte-art", label: "Matte Art Sheet", surcharge: 0, enabled: true },
-          { id: "glossy-photo", label: "Glossy Photo Sheet", surcharge: 20, enabled: true },
+          { id: "gloss-art", label: "Gloss Art Sheet", surcharge: 20, enabled: true },
         ];
   }, [cp.sheetTypes]);
 
@@ -112,653 +164,888 @@ export function UnifiedPosterEditor() {
         ];
   }, [cp.gsmOptions]);
 
-  // Step 1-4: Upload, Validate & Crop
-  const [stage, setStage] = useState<"upload" | "crop" | "configure">("upload");
-  const [originalImageUrl, setOriginalImageUrl] = useState<string>("");
-  const [croppedPreviewUrl, setCroppedPreviewUrl] = useState<string>("");
-  const [fileName, setFileName] = useState<string>("");
-  const [fileSizeMb, setFileSizeMb] = useState<number>(0);
-  const [naturalDims, setNaturalDims] = useState<{ width: number; height: number } | null>(
-    null
-  );
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const defaultSizeId = enabledSizes[0]?.id ?? "A4";
+  const defaultSheetId = enabledSheets[0]?.id ?? "matte-art";
+  const defaultGsmId = enabledGsm[0]?.id ?? "250gsm";
 
-  // Cropper State (Fixed 3:2 ratio)
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [confirmingCrop, setConfirmingCrop] = useState(false);
+  const [posters, setPosters] = useState<PosterCardItem[]>([]);
+  const [batchErrors, setBatchErrors] = useState<string[]>([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [croppingId, setCroppingId] = useState<string | null>(null);
+  const [replacingId, setReplacingId] = useState<string | null>(null);
 
-  // Step 6-10: Poster Configuration
-  const [orientation, setOrientation] = useState<PosterOrientation>("landscape");
-  const [sizeId, setSizeId] = useState<PosterPrintSize>(
-    (enabledSizes.find((s) => s.id === "A4")?.id ?? enabledSizes[0]?.id ?? "A4") as PosterPrintSize
-  );
-  const [sheetTypeId, setSheetTypeId] = useState<string>(enabledSheets[0]?.id ?? "matte-art");
-  const [gsmId, setGsmId] = useState<string>(enabledGsm[0]?.id ?? "250gsm");
-  const [fitMode, setFitMode] = useState<"fit-with-border" | "secondary-crop">(
-    "fit-with-border"
-  );
-  const [quantity, setQuantity] = useState<number>(
-    Math.max(1, cp.minOrderQuantityPoster || 1)
-  );
-
-  // Fixed 3:2 ratio (3:2 for horizontal, 2:3 for vertical)
-  const cropAspect = orientation === "landscape" ? 3 / 2 : 2 / 3;
-
-  const selectedSize =
-    enabledSizes.find((s) => s.id === sizeId) ?? enabledSizes[0];
-  const selectedSheet =
-    enabledSheets.find((s) => s.id === sheetTypeId) ?? enabledSheets[0];
-  const selectedGsm = enabledGsm.find((g) => g.id === gsmId) ?? enabledGsm[0];
-
-  const unitPrice = useMemo(
-    () =>
-      calculateConfiguredCustomPosterPrice(
-        selectedSize?.id ?? "A4",
-        selectedSheet?.id,
-        selectedGsm?.id,
-        cp
-      ),
-    [selectedSize, selectedSheet, selectedGsm, cp]
-  );
-
-  const finalPrice = unitPrice * Math.max(1, quantity);
-
-  const handleFileSelected = async (file?: File) => {
-    if (!file) return;
-    setUploadError(null);
-
-    if (!ACCEPTED_MIME_TYPES.includes(file.type)) {
-      setUploadError("Unsupported format. Please upload a JPG, PNG, or WebP image.");
-      return;
-    }
-
-    const sizeMb = file.size / (1024 * 1024);
-    if (sizeMb > maxUploadMb) {
-      setUploadError(
-        `File size (${sizeMb.toFixed(1)} MB) exceeds the ${maxUploadMb} MB limit.`
-      );
-      return;
-    }
-
-    setUploading(true);
-    try {
-      // Server-side validation
-      const valRes = await fetch("/api/custom-upload/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type,
-          sizeBytes: file.size,
-        }),
-      });
-      const valData = (await valRes.json()) as { valid?: boolean; error?: string };
-      if (!valRes.ok || !valData.valid) {
-        setUploadError(valData.error || "File validation failed.");
-        return;
-      }
-
-      const uploaded = await uploadPrivatePrintAsset(file, "genz-custom-poster-originals");
-      const pixels = await detectImagePixels(uploaded.url);
-      setOriginalImageUrl(uploaded.url);
-      setFileName(file.name);
-      setFileSizeMb(Number(sizeMb.toFixed(2)));
-      setNaturalDims(pixels);
-      setOrientation(pixels.width >= pixels.height ? "landscape" : "portrait");
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
-      setCroppedPreviewUrl("");
-      setStage("crop");
-    } catch {
-      setUploadError("Could not process the selected image. Please try another file.");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const onCropComplete = useCallback((_: Area, croppedPixels: Area) => {
-    setCroppedAreaPixels(croppedPixels);
-  }, []);
-
-  const handleConfirmCrop = async () => {
-    if (!originalImageUrl) return;
-    setConfirmingCrop(true);
-    try {
-      const preview = croppedAreaPixels
-        ? await renderCroppedDataUrl(originalImageUrl, croppedAreaPixels)
-        : originalImageUrl;
-      setCroppedPreviewUrl(preview);
-      setStage("configure");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setCroppedPreviewUrl(originalImageUrl);
-      setStage("configure");
-    } finally {
-      setConfirmingCrop(false);
-    }
-  };
-
-  const addConfiguredPosterToCart = () => {
-    if (!originalImageUrl || !croppedPreviewUrl) {
-      showToast("Please upload and crop your artwork first.", "error");
-      return false;
-    }
-
-    const minQty = Math.max(1, cp.minOrderQuantityPoster || 1);
-    const safeQty = Math.max(minQty, quantity);
-    const orientLabel = orientation === "landscape" ? "Horizontal" : "Vertical";
-
-    addItem(
-      {
-        key: `custom_poster_${Date.now()}`,
-        productId: "custom_poster",
-        variantId: `${selectedSize.id}_${selectedSheet.id}_${selectedGsm.id}_${orientation}`,
-        slug: "customize",
-        title: `Custom Poster (${selectedSize.label})`,
-        type: "poster",
-        variantLabel: `${selectedSize.label} · ${selectedSheet.label} · ${selectedGsm.label} · ${orientLabel}`,
-        selectedSize: selectedSize.id,
-        selectedFinish: `${selectedSheet.label} (${selectedGsm.label})`,
-        unitPrice,
-        quantity: safeQty,
-        image: croppedPreviewUrl,
-        customDesign: {
-          kind: "poster",
-          imageUrl: croppedPreviewUrl,
-          originalImageUrl,
-          fileName,
-          originalWidthPx: naturalDims?.width,
-          originalHeightPx: naturalDims?.height,
-          orientation,
-          cropCoordinates: croppedAreaPixels
-            ? {
-                x: Math.round(croppedAreaPixels.x),
-                y: Math.round(croppedAreaPixels.y),
-                width: Math.round(croppedAreaPixels.width),
-                height: Math.round(croppedAreaPixels.height),
-                zoom,
-                rotation: 0,
-                aspectRatio: cropAspect,
-              }
-            : undefined,
-          size: selectedSize.id,
-          finish: selectedSheet.id,
-          sheetType: selectedSheet.id,
-          gsm: selectedGsm.id,
-          fitMode,
-          border: fitMode === "fit-with-border" ? "gallery-white" : "full-bleed",
-        },
-      },
-      false
+  const startUploadForCard = async (cardId: string, file: File) => {
+    setPosters((prev) =>
+      prev.map((p) =>
+        p.id === cardId
+          ? {
+              ...p,
+              uploadStatus: "uploading",
+              uploadProgress: 5,
+              uploadError: undefined,
+            }
+          : p
+      )
     );
-    return true;
+    try {
+      const uploaded = await uploadPrivatePrintAsset(
+        file,
+        "genz-custom-poster-originals",
+        (percent) => {
+          setPosters((prev) =>
+            prev.map((p) =>
+              p.id === cardId ? { ...p, uploadProgress: percent } : p
+            )
+          );
+        }
+      );
+      setPosters((prev) =>
+        prev.map((p) =>
+          p.id === cardId
+            ? {
+                ...p,
+                uploadStatus: "uploaded",
+                uploadProgress: 100,
+                cloudinaryUrl: uploaded.url,
+                cloudinaryPublicId: uploaded.publicId,
+                uploadProvider: uploaded.provider,
+              }
+            : p
+        )
+      );
+    } catch (err) {
+      setPosters((prev) =>
+        prev.map((p) =>
+          p.id === cardId
+            ? {
+                ...p,
+                uploadStatus: "error",
+                uploadError:
+                  err instanceof Error ? err.message : "Upload failed. Try again.",
+              }
+            : p
+        )
+      );
+    }
   };
 
-  const handleAddToCart = () => {
-    if (!addConfiguredPosterToCart()) return;
-    showToast("Custom poster added to cart!");
+  const buildPosterCard = async (
+    file: File,
+    existingConfig?: Pick<
+      PosterCardItem,
+      "sizeId" | "sheetTypeId" | "gsmId" | "fitMode" | "quantity"
+    >
+  ): Promise<PosterCardItem> => {
+    const localPreviewUrl = await readFileAsDataUrl(file);
+    const pixels = await detectImagePixels(localPreviewUrl);
+    const orientation: PosterOrientation =
+      pixels.width >= pixels.height ? "landscape" : "portrait";
+    const area = computeCenterCropArea(pixels.width, pixels.height, orientation);
+    const croppedPreviewUrl = await renderCroppedDataUrl(localPreviewUrl, area);
+
+    return {
+      id: `poster_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      file,
+      fileName: file.name,
+      localPreviewUrl,
+      croppedPreviewUrl,
+      naturalWidth: pixels.width,
+      naturalHeight: pixels.height,
+      orientation,
+      zoom: 1,
+      croppedAreaPixels: area,
+      sizeId: existingConfig?.sizeId ?? defaultSizeId,
+      sheetTypeId: existingConfig?.sheetTypeId ?? defaultSheetId,
+      gsmId: existingConfig?.gsmId ?? defaultGsmId,
+      fitMode: existingConfig?.fitMode ?? "fit-with-border",
+      quantity: existingConfig?.quantity ?? Math.max(1, cp.minOrderQuantityPoster || 1),
+      uploadStatus: "uploading",
+      uploadProgress: 0,
+    };
   };
 
-  const handleBuyNow = () => {
-    if (!addConfiguredPosterToCart()) return;
-    showToast("Custom poster added to cart! Proceeding to checkout.");
-    router.push("/checkout");
+  const handleFilesSelected = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, maxBatchImages - posters.length);
+    if (remainingSlots === 0) {
+      setBatchErrors([
+        `Maximum ${maxBatchImages} images allowed per batch. Remove an image to add another.`,
+      ]);
+      return;
+    }
+
+    const nextErrors: string[] = [];
+    const acceptedFiles: File[] = [];
+
+    for (const file of files) {
+      if (acceptedFiles.length >= remainingSlots) {
+        nextErrors.push(
+          `"${file.name}" skipped — batch limit is ${maxBatchImages} images.`
+        );
+        continue;
+      }
+      if (!ACCEPTED_MIME_TYPES.has(file.type)) {
+        nextErrors.push(
+          `"${file.name}" skipped — only JPG, JPEG, PNG, and WEBP are supported.`
+        );
+        continue;
+      }
+      if (file.size / (1024 * 1024) > maxUploadMb) {
+        nextErrors.push(
+          `"${file.name}" exceeds the ${maxUploadMb} MB limit (${(
+            file.size /
+            (1024 * 1024)
+          ).toFixed(1)} MB).`
+        );
+        continue;
+      }
+      acceptedFiles.push(file);
+    }
+
+    setBatchErrors(nextErrors);
+
+    for (const file of acceptedFiles) {
+      try {
+        const card = await buildPosterCard(file);
+        setPosters((prev) => [...prev, card]);
+        void startUploadForCard(card.id, file);
+      } catch {
+        setBatchErrors((prev) => [
+          ...prev,
+          `Could not process "${file.name}". Please try another image.`,
+        ]);
+      }
+    }
   };
+
+  const handleReplaceFile = async (cardId: string, file: File) => {
+    if (!ACCEPTED_MIME_TYPES.has(file.type)) {
+      showToast("Only JPG, JPEG, PNG, and WEBP images are supported.", "error");
+      return;
+    }
+    if (file.size / (1024 * 1024) > maxUploadMb) {
+      showToast(`File exceeds the ${maxUploadMb} MB limit.`, "error");
+      return;
+    }
+    const existing = posters.find((p) => p.id === cardId);
+    if (!existing) return;
+
+    const updated = await buildPosterCard(file, {
+      sizeId: existing.sizeId,
+      sheetTypeId: existing.sheetTypeId,
+      gsmId: existing.gsmId,
+      fitMode: existing.fitMode,
+      quantity: existing.quantity,
+    });
+
+    setPosters((prev) =>
+      prev.map((p) => (p.id === cardId ? { ...updated, id: cardId } : p))
+    );
+    void startUploadForCard(cardId, file);
+  };
+
+  const updatePoster = (
+    cardId: string,
+    updater: (prev: PosterCardItem) => PosterCardItem
+  ) => {
+    setPosters((prev) => prev.map((p) => (p.id === cardId ? updater(p) : p)));
+  };
+
+  const handleOrientationChange = async (
+    card: PosterCardItem,
+    nextOrientation: PosterOrientation
+  ) => {
+    if (card.orientation === nextOrientation) return;
+    const area = computeCenterCropArea(
+      card.naturalWidth,
+      card.naturalHeight,
+      nextOrientation
+    );
+    const croppedPreviewUrl = await renderCroppedDataUrl(
+      card.localPreviewUrl,
+      area
+    );
+    updatePoster(card.id, (p) => ({
+      ...p,
+      orientation: nextOrientation,
+      zoom: 1,
+      croppedAreaPixels: area,
+      croppedPreviewUrl,
+    }));
+  };
+
+  const handleApplySameToAll = () => {
+    if (posters.length < 2) return;
+    const source = posters[0];
+    setPosters((prev) =>
+      prev.map((p, idx) =>
+        idx === 0
+          ? p
+          : {
+              ...p,
+              sizeId: source.sizeId,
+              sheetTypeId: source.sheetTypeId,
+              gsmId: source.gsmId,
+              fitMode: source.fitMode,
+            }
+      )
+    );
+    showToast("Applied Poster #1 size, paper, GSM & fit to all posters.");
+  };
+
+  const getUnitPrice = (card: PosterCardItem) =>
+    calculateConfiguredCustomPosterPrice(
+      card.sizeId,
+      card.sheetTypeId,
+      card.gsmId,
+      cp
+    );
+
+  const summary = useMemo(() => {
+    const totalImages = posters.length;
+    const totalQuantity = posters.reduce((sum, p) => sum + p.quantity, 0);
+    const totalPrice = posters.reduce(
+      (sum, p) => sum + getUnitPrice(p) * p.quantity,
+      0
+    );
+    const hasUploading = posters.some((p) => p.uploadStatus === "uploading");
+    const hasErrors = posters.some((p) => p.uploadStatus === "error");
+    return { totalImages, totalQuantity, totalPrice, hasUploading, hasErrors };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posters, cp]);
+
+  const addAllToCart = (goToCheckout: boolean) => {
+    if (posters.length === 0) {
+      showToast("Please upload at least one image first.", "error");
+      return;
+    }
+    if (summary.hasUploading) {
+      showToast("Please wait for all image uploads to finish.", "info");
+      return;
+    }
+    if (summary.hasErrors) {
+      showToast("Please retry or remove failed uploads before continuing.", "error");
+      return;
+    }
+
+    posters.forEach((card, index) => {
+      const sizeObj =
+        enabledSizes.find((s) => s.id === card.sizeId) ?? enabledSizes[0];
+      const sheetObj =
+        enabledSheets.find((s) => s.id === card.sheetTypeId) ?? enabledSheets[0];
+      const gsmObj =
+        enabledGsm.find((g) => g.id === card.gsmId) ?? enabledGsm[0];
+      const unitPrice = getUnitPrice(card);
+      const orientLabel =
+        card.orientation === "landscape" ? "Horizontal" : "Vertical";
+      const cropAspect = card.orientation === "landscape" ? 3 / 2 : 2 / 3;
+      const dpi = estimateEffectiveDpi(
+        card.croppedAreaPixels.width,
+        card.croppedAreaPixels.height,
+        card.sizeId
+      );
+
+      addItem(
+        {
+          key: `custom_poster_${card.id}_${Date.now()}_${index}`,
+          productId: "custom_poster",
+          variantId: `${card.sizeId}_${card.sheetTypeId}_${card.gsmId}_${card.orientation}_${card.id.slice(-5)}`,
+          slug: "customize",
+          title: `Custom Poster — ${card.fileName.replace(/\.[^.]+$/, "").slice(0, 28)} (${sizeObj.label})`,
+          type: "poster",
+          variantLabel: `${sizeObj.label} · ${sheetObj.label} · ${gsmObj.label} · ${orientLabel}`,
+          selectedSize: card.sizeId,
+          selectedFinish: `${sheetObj.label} (${gsmObj.label})`,
+          unitPrice,
+          quantity: card.quantity,
+          image: card.croppedPreviewUrl,
+          customDesign: {
+            kind: "poster",
+            imageUrl: card.croppedPreviewUrl,
+            originalImageUrl: card.cloudinaryUrl || card.localPreviewUrl,
+            cloudinaryPublicId: card.cloudinaryPublicId,
+            cloudinaryAssetUrl: card.cloudinaryUrl,
+            uploadProvider: card.uploadProvider,
+            fileName: card.fileName,
+            originalWidthPx: card.naturalWidth,
+            originalHeightPx: card.naturalHeight,
+            effectiveDpi: dpi,
+            qualityTier:
+              dpi >= (cp.recommendedPrintDpi || 300)
+                ? "excellent"
+                : dpi >= (cp.minAcceptedPrintDpi || 150)
+                  ? "review_flagged"
+                  : "below_minimum",
+            orientation: card.orientation,
+            cropCoordinates: {
+              x: Math.round(card.croppedAreaPixels.x),
+              y: Math.round(card.croppedAreaPixels.y),
+              width: Math.round(card.croppedAreaPixels.width),
+              height: Math.round(card.croppedAreaPixels.height),
+              zoom: card.zoom,
+              rotation: 0,
+              aspectRatio: cropAspect,
+            },
+            size: card.sizeId,
+            finish: card.sheetTypeId,
+            sheetType: card.sheetTypeId,
+            gsm: card.gsmId,
+            fitMode: card.fitMode,
+            border:
+              card.fitMode === "fit-with-border" ? "gallery-white" : "full-bleed",
+          },
+        },
+        false
+      );
+    });
+
+    showToast(
+      `Added ${posters.length} custom poster design${posters.length > 1 ? "s" : ""} (${summary.totalQuantity} total) to cart!`
+    );
+    if (goToCheckout) {
+      router.push("/checkout");
+    } else {
+      router.push("/cart");
+    }
+  };
+
+  const croppingCard = posters.find((p) => p.id === croppingId) ?? null;
 
   return (
     <div className="w-full bg-background text-primary">
       <input
-        ref={fileInputRef}
+        ref={multiInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files) void handleFilesSelected(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={replaceInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={(e) => {
-          handleFileSelected(e.target.files?.[0]);
+          const f = e.target.files?.[0];
+          if (f && replacingId) void handleReplaceFile(replacingId, f);
           e.target.value = "";
+          setReplacingId(null);
         }}
       />
 
-      {/* Page Header */}
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-8 pb-5 border-b border-secondary">
-        <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider mb-2">
-          Custom Poster Studio
-        </span>
-        <h1 className="font-display font-bold text-2xl sm:text-4xl text-primary">
-          Customize Your Own Poster
-        </h1>
-        <p className="text-xs sm:text-sm text-muted mt-1">
-          Upload your artwork, crop to 3:2, choose paper &amp; size, and buy in minutes.
-        </p>
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-secondary pb-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider">
+              Multi-Poster Studio
+            </span>
+            <h1 className="font-display font-bold text-3xl sm:text-4xl text-primary leading-tight">
+              Customize Your Posters
+            </h1>
+            <p className="text-sm sm:text-base text-muted">
+              Upload up to {maxBatchImages} images at once, crop each to 3:2, pick
+              independent sizes, paper types &amp; GSM, and add your whole wall set to cart.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-medium text-muted shrink-0">
+            <span className="rounded-lg border border-secondary bg-surface px-3 py-1.5 font-semibold text-primary">
+              {posters.length} / {maxBatchImages} Images
+            </span>
+            <span className="rounded-lg border border-secondary bg-surface px-3 py-1.5">
+              Max {maxUploadMb} MB each
+            </span>
+          </div>
+        </div>
+
+        {/* Dropzone / Add More Images */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            if (e.dataTransfer.files) void handleFilesSelected(e.dataTransfer.files);
+          }}
+          onClick={() => multiInputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              multiInputRef.current?.click();
+            }
+          }}
+          className={`rounded-2xl border-2 border-dashed p-6 sm:p-10 text-center cursor-pointer transition-all ${
+            dragOver
+              ? "border-primary bg-accent/20"
+              : "border-secondary bg-surface hover:border-primary hover:bg-surface-subtle"
+          }`}
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-primary mb-3">
+            <ImagePlus className="w-6 h-6" />
+          </div>
+          <p className="font-display font-bold text-base sm:text-lg text-primary">
+            {posters.length === 0
+              ? "Drag & drop multiple images, or tap to browse"
+              : "Add More Images to This Batch"}
+          </p>
+          <p className="text-xs sm:text-sm text-muted mt-1">
+            JPG, JPEG, PNG, or WEBP · Up to {maxUploadMb} MB per image · Up to{" "}
+            {maxBatchImages} posters
+          </p>
+          <span className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent text-primary px-5 py-2.5 text-xs sm:text-sm font-bold shadow-subtle">
+            <Upload className="w-4 h-4" />
+            {posters.length === 0 ? "Select Images" : "Add More Images"}
+          </span>
+        </div>
+
+        {/* Independent Validation Errors */}
+        {batchErrors.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-xl border border-primary bg-accent/15 p-4 space-y-1.5 text-xs text-primary"
+          >
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                Some files could not be added:
+              </span>
+              <button
+                type="button"
+                onClick={() => setBatchErrors([])}
+                className="underline text-[11px]"
+              >
+                Dismiss
+              </button>
+            </div>
+            <ul className="list-disc pl-5 space-y-0.5 text-muted">
+              {batchErrors.map((err, idx) => (
+                <li key={idx}>{err}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Apply Same Settings to All Bar */}
+        {posters.length > 1 && (
+          <div className="rounded-2xl border border-secondary bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm">
+              <p className="font-semibold text-primary">
+                Want uniform styling across your wall?
+              </p>
+              <p className="text-muted text-xs">
+                Copy Poster #1&apos;s size, paper type, GSM, and artwork fit to all{" "}
+                {posters.length} posters.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleApplySameToAll}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-primary bg-accent text-primary px-4 py-2.5 text-xs font-bold hover:bg-accent-hover min-h-[42px] shrink-0"
+            >
+              <CopyCheck className="w-4 h-4" />
+              Apply Same Settings to All
+            </button>
+          </div>
+        )}
+
+        {/* Responsive Poster Cards Grid: 1 col mobile, 2 col tablet, 3 col desktop */}
+        {posters.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {posters.map((card, idx) => {
+              const unitPrice = getUnitPrice(card);
+              const lineTotal = unitPrice * card.quantity;
+              const dpi = estimateEffectiveDpi(
+                card.croppedAreaPixels.width,
+                card.croppedAreaPixels.height,
+                card.sizeId
+              );
+              const isLowRes = dpi < (cp.minAcceptedPrintDpi || 150);
+              const isReviewRes =
+                !isLowRes && dpi < (cp.recommendedPrintDpi || 300);
+
+              return (
+                <article
+                  key={card.id}
+                  className="rounded-2xl border border-secondary bg-surface p-4 flex flex-col justify-between gap-4 shadow-subtle min-w-0"
+                >
+                  <div className="space-y-3 min-w-0">
+                    {/* Card Header */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-primary text-surface px-2 py-0.5 text-[11px] font-bold">
+                        Poster #{idx + 1}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setCroppingId(card.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-secondary px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-surface-subtle"
+                        >
+                          <Crop className="w-3.5 h-3.5" /> Crop
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplacingId(card.id);
+                            replaceInputRef.current?.click();
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-secondary px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-surface-subtle"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" /> Replace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPosters((prev) =>
+                              prev.filter((p) => p.id !== card.id)
+                            )
+                          }
+                          aria-label={`Remove ${card.fileName}`}
+                          className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-secondary text-muted hover:text-primary hover:border-primary"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Preview Frame (never stretched) */}
+                    <div className="rounded-xl border border-secondary bg-surface-subtle p-3 flex items-center justify-center h-52">
+                      <div
+                        className={`overflow-hidden rounded-lg bg-surface flex items-center justify-center max-h-full max-w-full ${
+                          card.fitMode === "fit-with-border"
+                            ? "p-2 border-2 border-primary shadow-sm"
+                            : "border border-primary"
+                        } ${
+                          card.orientation === "landscape"
+                            ? "aspect-[3/2] w-64"
+                            : "aspect-[2/3] h-44"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={card.croppedPreviewUrl}
+                          alt={card.fileName}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Upload Progress / Status + Resolution */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-primary truncate">
+                          {card.fileName}
+                        </span>
+                        <span className="font-mono text-[11px] text-muted shrink-0">
+                          {card.naturalWidth}×{card.naturalHeight} px · ~{dpi} DPI
+                        </span>
+                      </div>
+
+                      {card.uploadStatus === "uploading" && (
+                        <div className="space-y-1">
+                          <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                            <div
+                              className="h-full bg-accent transition-all duration-200"
+                              style={{ width: `${card.uploadProgress}%` }}
+                            />
+                          </div>
+                          <p className="text-[11px] text-muted">
+                            Uploading securely… {card.uploadProgress}%
+                          </p>
+                        </div>
+                      )}
+
+                      {card.uploadStatus === "uploaded" && (
+                        <p className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {card.uploadProvider === "cloudinary"
+                            ? "Private Cloudinary asset saved"
+                            : "Ready for checkout (Local preview)"}
+                        </p>
+                      )}
+
+                      {card.uploadStatus === "error" && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-primary bg-accent/20 px-2.5 py-1.5 text-[11px]">
+                          <span className="truncate font-medium">
+                            {card.uploadError || "Upload failed"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void startUploadForCard(card.id, card.file)}
+                            className="font-bold underline shrink-0"
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      )}
+
+                      {(isLowRes || isReviewRes) && (
+                        <p className="inline-flex items-center gap-1 text-[11px] text-primary bg-accent/25 rounded-md px-2 py-0.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          {isLowRes
+                            ? `Low resolution (~${dpi} DPI) for ${card.sizeId} — choose a smaller size or higher-res image.`
+                            : `Moderate resolution (~${dpi} DPI) — acceptable, 300 DPI is ideal.`}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Independent Per-Card Controls */}
+                    <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+                      <label className="space-y-1 min-w-0">
+                        <span className="block font-semibold text-[11px] text-muted">
+                          Paper Size
+                        </span>
+                        <select
+                          value={card.sizeId}
+                          onChange={(e) =>
+                            updatePoster(card.id, (p) => ({
+                              ...p,
+                              sizeId: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
+                        >
+                          {enabledSizes.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.label} ({formatINR(s.price)})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="space-y-1 min-w-0">
+                        <span className="block font-semibold text-[11px] text-muted">
+                          Paper Type
+                        </span>
+                        <select
+                          value={card.sheetTypeId}
+                          onChange={(e) =>
+                            updatePoster(card.id, (p) => ({
+                              ...p,
+                              sheetTypeId: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
+                        >
+                          {enabledSheets.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.label}
+                              {s.surcharge > 0 ? ` (+${formatINR(s.surcharge)})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="space-y-1 min-w-0">
+                        <span className="block font-semibold text-[11px] text-muted">
+                          GSM / Thickness
+                        </span>
+                        <select
+                          value={card.gsmId}
+                          onChange={(e) =>
+                            updatePoster(card.id, (p) => ({
+                              ...p,
+                              gsmId: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
+                        >
+                          {enabledGsm.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.label}
+                              {g.surcharge > 0 ? ` (+${formatINR(g.surcharge)})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="space-y-1 min-w-0">
+                        <span className="block font-semibold text-[11px] text-muted">
+                          Orientation
+                        </span>
+                        <select
+                          value={card.orientation}
+                          onChange={(e) =>
+                            void handleOrientationChange(
+                              card,
+                              e.target.value as PosterOrientation
+                            )
+                          }
+                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
+                        >
+                          <option value="landscape">Horizontal (3:2)</option>
+                          <option value="portrait">Vertical (2:3)</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    {/* Artwork Fit */}
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          { id: "fit-with-border", label: "White Border" },
+                          { id: "secondary-crop", label: "Edge-to-Edge" },
+                        ] as const
+                      ).map((fit) => (
+                        <button
+                          key={fit.id}
+                          type="button"
+                          onClick={() =>
+                            updatePoster(card.id, (p) => ({
+                              ...p,
+                              fitMode: fit.id,
+                            }))
+                          }
+                          className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                            card.fitMode === fit.id
+                              ? "border-primary bg-accent text-primary"
+                              : "border-secondary bg-surface text-muted hover:text-primary"
+                          }`}
+                        >
+                          {fit.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Quantity & Individual Price Footer */}
+                  <div className="pt-3 border-t border-secondary flex items-center justify-between gap-3">
+                    <div className="inline-flex items-center rounded-xl border border-secondary bg-surface">
+                      <button
+                        type="button"
+                        aria-label={`Decrease quantity for ${card.fileName}`}
+                        onClick={() =>
+                          updatePoster(card.id, (p) => ({
+                            ...p,
+                            quantity: Math.max(1, p.quantity - 1),
+                          }))
+                        }
+                        className="h-9 w-9 flex items-center justify-center text-primary hover:bg-surface-subtle rounded-l-xl"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-8 text-center font-mono text-xs font-bold">
+                        {card.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase quantity for ${card.fileName}`}
+                        onClick={() =>
+                          updatePoster(card.id, (p) => ({
+                            ...p,
+                            quantity: Math.min(50, p.quantity + 1),
+                          }))
+                        }
+                        className="h-9 w-9 flex items-center justify-center text-primary hover:bg-surface-subtle rounded-r-xl"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-[11px] text-muted">
+                        {formatINR(unitPrice)} each
+                      </p>
+                      <p className="font-display font-bold text-lg text-primary">
+                        {formatINR(lineTotal)}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Batch Summary & Add All to Cart */}
+        {posters.length > 0 && (
+          <div className="rounded-2xl border-2 border-primary bg-surface p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-card">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-muted">
+                <span>
+                  Total Images:{" "}
+                  <strong className="text-primary">{summary.totalImages}</strong>
+                </span>
+                <span>
+                  Total Quantity:{" "}
+                  <strong className="text-primary">{summary.totalQuantity}</strong>
+                </span>
+                <span>
+                  Free delivery at{" "}
+                  <strong className="text-primary">
+                    {formatINR(settings.shipping.freeShippingThreshold ?? 299)}
+                  </strong>
+                </span>
+              </div>
+              <p className="font-display font-bold text-2xl sm:text-3xl text-primary">
+                Batch Total: {formatINR(summary.totalPrice)}
+              </p>
+              <p className="text-[11px] text-muted">
+                Minimum {settings.shipping.minPosterOrderQty ?? 5} posters &amp;{" "}
+                {formatINR(settings.shipping.minOrderValue ?? 199)} order value apply
+                at checkout · Use <strong className="text-primary">GENZ10</strong> for
+                10% off.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+              <button
+                type="button"
+                disabled={summary.hasUploading}
+                onClick={() => addAllToCart(false)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-6 py-3.5 text-sm font-bold hover:bg-accent-hover disabled:opacity-60 min-h-[48px] shadow-subtle"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                Add All Posters to Cart
+              </button>
+              <button
+                type="button"
+                disabled={summary.hasUploading}
+                onClick={() => addAllToCart(true)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-primary bg-primary text-surface px-6 py-3.5 text-sm font-bold hover:bg-primary/90 disabled:opacity-60 min-h-[48px]"
+              >
+                Proceed to Checkout
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* STEP 1-2: UPLOAD ARTWORK */}
-      {stage === "upload" && (
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 sm:py-14">
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              handleFileSelected(e.dataTransfer.files?.[0]);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            className="rounded-2xl border-2 border-dashed border-primary/30 bg-surface hover:border-primary hover:bg-surface-subtle p-8 sm:p-14 text-center cursor-pointer transition-colors space-y-4"
-          >
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-accent text-primary flex items-center justify-center shadow-subtle">
-              <ImagePlus className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="font-display font-bold text-xl text-primary">
-                {uploading ? "Validating & Loading Artwork..." : "Upload Your Artwork"}
-              </h2>
-              <p className="text-sm text-muted max-w-md mx-auto">
-                Tap to choose from your phone gallery or drag and drop your image here.
-              </p>
-              <p className="text-xs font-mono text-muted pt-1">
-                JPG, PNG, or WebP · Max {maxUploadMb} MB · Original resolution preserved
-              </p>
-            </div>
-            <div>
-              <span className="inline-flex items-center justify-center rounded-xl bg-accent text-primary px-6 py-3 text-sm font-semibold shadow-subtle">
-                Choose Image
-              </span>
-            </div>
-          </div>
-
-          {uploadError && (
-            <div
-              role="alert"
-              className="mt-4 rounded-xl border border-primary bg-surface-subtle p-3.5 flex items-start gap-2.5 text-xs font-medium text-primary"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{uploadError}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* STEP 3-4: IMAGE CROP EDITOR (FIXED 3:2) */}
-      {stage === "crop" && originalImageUrl && (
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-8 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display font-bold text-xl text-primary">
-                Crop Your Artwork (3:2 Ratio)
-              </h2>
-              <p className="text-xs text-muted">
-                Drag to reposition and zoom. Original {naturalDims?.width} ×{" "}
-                {naturalDims?.height} px ({fileSizeMb} MB) preserved.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-secondary bg-surface px-3.5 py-2 text-xs font-semibold text-primary hover:border-primary min-h-[40px]"
-            >
-              <RefreshCw className="w-3.5 h-3.5" /> Replace Image
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {(
-              [
-                { id: "landscape", label: "Horizontal (3:2)" },
-                { id: "portrait", label: "Vertical (2:3)" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setOrientation(opt.id)}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold border min-h-[40px] transition-colors ${
-                  orientation === opt.id
-                    ? "bg-accent border-accent text-primary"
-                    : "bg-surface border-secondary text-primary hover:border-primary"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden rounded-2xl border border-secondary bg-primary">
-            <Cropper
-              image={originalImageUrl}
-              crop={crop}
-              zoom={zoom}
-              aspect={cropAspect}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={onCropComplete}
-            />
-          </div>
-
-          <div className="rounded-2xl border border-secondary bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <ZoomIn className="w-4 h-4 text-primary shrink-0" />
-              <input
-                type="range"
-                min={1}
-                max={3}
-                step={0.05}
-                value={zoom}
-                onChange={(e) => setZoom(Number(e.target.value))}
-                aria-label="Zoom image"
-                className="w-full accent-[#FFD600]"
-              />
-              <span className="font-mono text-xs text-muted shrink-0">
-                {zoom.toFixed(1)}×
-              </span>
-            </div>
-
-            <button
-              type="button"
-              disabled={confirmingCrop}
-              onClick={handleConfirmCrop}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-6 py-3 text-sm font-semibold hover:bg-accent-hover disabled:opacity-50 transition-colors min-h-[44px]"
-            >
-              <Check className="w-4 h-4" />
-              {confirmingCrop ? "Preparing Preview..." : "Confirm Crop"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 5-12: STATIONARY STICKY PREVIEW + SCROLLING OPTIONS */}
-      {stage === "configure" && croppedPreviewUrl && (
-        <div className="mx-auto max-w-4xl">
-          {/* 5. Stationary Opaque White Preview at Top */}
-          <div className="sticky top-[96px] z-30 bg-surface border-b border-secondary px-4 sm:px-6 py-3 sm:py-4 shadow-subtle">
-            <div className="flex flex-col items-center gap-2.5">
-              <div
-                className="relative flex items-center justify-center rounded-xl border border-secondary bg-surface-subtle p-2 sm:p-3 max-h-[30vh] sm:max-h-[36vh] w-full max-w-md overflow-hidden"
-              >
-                <div
-                  className={`relative border-2 border-primary bg-surface overflow-hidden shadow-card flex items-center justify-center ${
-                    orientation === "landscape"
-                      ? "aspect-[297/210] max-h-[25vh] sm:max-h-[31vh] w-auto"
-                      : "aspect-[210/297] max-h-[25vh] sm:max-h-[31vh] w-auto"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={croppedPreviewUrl}
-                    alt="Cropped custom poster preview"
-                    className={`h-full w-full ${
-                      fitMode === "fit-with-border"
-                        ? "object-contain p-1.5 sm:p-2 bg-surface"
-                        : "object-cover"
-                    }`}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-                <span className="font-mono text-[11px] text-muted truncate max-w-[180px] sm:max-w-xs">
-                  {fileName}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setStage("crop")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-secondary bg-surface px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary"
-                >
-                  <Crop className="w-3 h-3" /> Re-crop
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-secondary bg-surface px-2.5 py-1 text-xs font-semibold text-primary hover:border-primary"
-                >
-                  <RefreshCw className="w-3 h-3" /> Replace
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* 6-12. Scrollable Options Underneath */}
-          <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-16">
-            {/* 3:2 Preservation Fit Mode */}
-            <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-              <div>
-                <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                  3:2 Artwork Fit on A-Series Paper
-                </h2>
-                <p className="text-xs text-muted mt-0.5">
-                  Your 3:2 artwork is never stretched. Choose how it sits on A-series paper:
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setFitMode("fit-with-border")}
-                  className={`rounded-xl border p-3 text-left min-h-[44px] transition-colors ${
-                    fitMode === "fit-with-border"
-                      ? "bg-accent border-accent text-primary font-semibold"
-                      : "bg-surface border-secondary text-primary hover:border-primary"
-                  }`}
-                >
-                  <p className="text-xs font-bold">Fit with White Border</p>
-                  <p className="text-[11px] text-primary/75 mt-0.5">
-                    Preserves 100% of your 3:2 crop with a clean gallery border.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFitMode("secondary-crop")}
-                  className={`rounded-xl border p-3 text-left min-h-[44px] transition-colors ${
-                    fitMode === "secondary-crop"
-                      ? "bg-accent border-accent text-primary font-semibold"
-                      : "bg-surface border-secondary text-primary hover:border-primary"
-                  }`}
-                >
-                  <p className="text-xs font-bold">Secondary Edge-to-Edge Crop</p>
-                  <p className="text-[11px] text-primary/75 mt-0.5">
-                    Fills the full A-series sheet with minimal edge trimming.
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            {/* 6. Select Poster Size */}
-            <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-              <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                1. Select Poster Size
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {enabledSizes.map((sz) => {
-                  const active = selectedSize.id === sz.id;
-                  return (
-                    <button
-                      key={sz.id}
-                      type="button"
-                      onClick={() => setSizeId(sz.id)}
-                      className={`rounded-xl border p-3 text-left min-h-[44px] transition-colors ${
-                        active
-                          ? "bg-accent border-accent text-primary"
-                          : "bg-surface border-secondary text-primary hover:border-primary"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-display font-bold text-sm">{sz.label}</span>
-                        <span className="font-mono font-bold text-xs">{formatINR(sz.price)}</span>
-                      </div>
-                      <p className="text-[11px] text-primary/70 mt-0.5">
-                        {sz.widthMm} × {sz.heightMm} mm
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 7. Select Sheet Type */}
-            <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-              <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                2. Select Sheet Type
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {enabledSheets.map((sht) => {
-                  const active = selectedSheet.id === sht.id;
-                  return (
-                    <button
-                      key={sht.id}
-                      type="button"
-                      onClick={() => setSheetTypeId(sht.id)}
-                      className={`rounded-xl border p-3 text-left min-h-[44px] transition-colors ${
-                        active
-                          ? "bg-accent border-accent text-primary"
-                          : "bg-surface border-secondary text-primary hover:border-primary"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold">{sht.label}</span>
-                        <span className="font-mono text-xs font-semibold">
-                          {sht.surcharge === 0 ? "Included" : `+${formatINR(sht.surcharge)}`}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 8. Select GSM */}
-            <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-              <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                3. Select Paper GSM
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {enabledGsm.map((g) => {
-                  const active = selectedGsm.id === g.id;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setGsmId(g.id)}
-                      className={`rounded-xl border p-3 text-left min-h-[44px] transition-colors ${
-                        active
-                          ? "bg-accent border-accent text-primary"
-                          : "bg-surface border-secondary text-primary hover:border-primary"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold">{g.label}</span>
-                        <span className="font-mono text-xs font-semibold">
-                          {g.surcharge === 0 ? "Included" : `+${formatINR(g.surcharge)}`}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 9. Select Orientation & 10. Select Quantity */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-                <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                  4. Orientation
-                </h2>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {(
-                    [
-                      { id: "landscape", label: "Horizontal" },
-                      { id: "portrait", label: "Vertical" },
-                    ] as const
-                  ).map((ori) => (
-                    <button
-                      key={ori.id}
-                      type="button"
-                      onClick={() => setOrientation(ori.id)}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-semibold min-h-[44px] transition-colors ${
-                        orientation === ori.id
-                          ? "bg-accent border-accent text-primary"
-                          : "bg-surface border-secondary text-primary hover:border-primary"
-                      }`}
-                    >
-                      {ori.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-secondary bg-surface p-4 sm:p-5 space-y-3">
-                <h2 className="font-display font-bold text-sm uppercase tracking-wider text-primary">
-                  5. Quantity
-                </h2>
-                <div className="inline-flex items-center rounded-xl border border-secondary bg-surface">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity((q) =>
-                        Math.max(cp.minOrderQuantityPoster || 1, q - 1)
-                      )
-                    }
-                    aria-label="Decrease quantity"
-                    className="h-11 w-11 flex items-center justify-center text-primary hover:bg-surface-subtle rounded-l-xl"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="w-12 text-center font-mono font-bold text-sm">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.min(50, q + 1))}
-                    aria-label="Increase quantity"
-                    className="h-11 w-11 flex items-center justify-center text-primary hover:bg-surface-subtle rounded-r-xl"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 11. Final Price & 12. Buy Now */}
-            <div className="rounded-2xl border-2 border-primary bg-surface p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
-              <div>
-                <p className="text-xs font-medium text-muted">
-                  Final Price ({quantity} × {formatINR(unitPrice)})
-                </p>
-                <p className="font-display font-bold text-3xl text-primary mt-0.5">
-                  {formatINR(finalPrice)}
-                </p>
-                <p className="text-[11px] text-muted mt-0.5">
-                  {selectedSize.label} · {selectedSheet.label} · {selectedGsm.label} ·{" "}
-                  {orientation === "landscape" ? "Horizontal" : "Vertical"}
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-primary bg-surface text-primary px-6 py-4 text-sm font-bold hover:bg-surface-subtle active:scale-[0.99] transition-all min-h-[48px]"
-                >
-                  Add to Cart
-                </button>
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-8 py-4 text-sm font-bold hover:bg-accent-hover active:scale-[0.99] transition-all min-h-[48px] shadow-subtle"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  Buy Now
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Individual 3:2 Crop Modal */}
+      {croppingCard && (
+        <PosterCropModal
+          title={croppingCard.fileName}
+          imageSrc={croppingCard.localPreviewUrl}
+          initialOrientation={croppingCard.orientation}
+          initialZoom={croppingCard.zoom}
+          onCancel={() => setCroppingId(null)}
+          onConfirm={({
+            orientation,
+            zoom,
+            croppedAreaPixels,
+            croppedPreviewUrl,
+          }) => {
+            updatePoster(croppingCard.id, (p) => ({
+              ...p,
+              orientation,
+              zoom,
+              croppedAreaPixels,
+              croppedPreviewUrl,
+            }));
+            setCroppingId(null);
+            showToast("Updated poster crop.");
+          }}
+        />
       )}
     </div>
   );

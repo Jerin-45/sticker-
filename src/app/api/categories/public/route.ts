@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { readSharedCategories } from "@/lib/server/categoriesStore";
+import { readPersistentCategories } from "@/lib/server/categoriesStore";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const categories = readSharedCategories();
+  const categories = await readPersistentCategories();
   return NextResponse.json(
     { categories },
     { headers: { "Cache-Control": "no-store" } }

@@ -111,6 +111,33 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleOpenPrivateArtwork = async (
+    publicId?: string,
+    fallbackUrl?: string
+  ) => {
+    if (publicId && !publicId.startsWith("demo_")) {
+      try {
+        const res = await fetch("/api/cloudinary/private-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicId }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { signedUrl?: string };
+          if (data.signedUrl) {
+            window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+            return;
+          }
+        }
+      } catch {
+        // Fallback to stored URL if signing unavailable
+      }
+    }
+    if (fallbackUrl) {
+      window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const handleVerifyPayment = async () => {
     if (!selected) return;
     const updated = await services.orders.updatePaymentStatus(selected.id, "paid");
@@ -307,10 +334,47 @@ export default function AdminOrdersPage() {
                     <p className="font-bold truncate">{item.title}</p>
                     <p className="font-mono text-[10px] text-ink-muted">{item.variantLabel}</p>
                     {item.customDesign && (
-                      <p className="font-mono text-[10px] text-[#111111] mt-1">
-                        CUSTOM: {item.customDesign.fileName}
-                        {item.customDesign.caption ? ` · “${item.customDesign.caption}”` : ""}
-                      </p>
+                      <div className="font-mono text-[10px] text-[#111111] mt-1.5 space-y-1">
+                        <p>
+                          CUSTOM: {item.customDesign.fileName}
+                          {item.customDesign.caption ? ` · “${item.customDesign.caption}”` : ""}
+                        </p>
+                        <p className="text-ink-muted">
+                          Size: {item.customDesign.size} · Paper:{" "}
+                          {item.customDesign.sheetType || item.customDesign.finish}
+                          {item.customDesign.gsm ? ` · ${item.customDesign.gsm}` : ""}
+                          {item.customDesign.orientation
+                            ? ` · ${item.customDesign.orientation}`
+                            : ""}
+                          {item.customDesign.fitMode
+                            ? ` · ${
+                                item.customDesign.fitMode === "fit-with-border"
+                                  ? "White Border"
+                                  : "Edge-to-Edge"
+                              }`
+                            : ""}
+                          {item.customDesign.effectiveDpi
+                            ? ` · ~${item.customDesign.effectiveDpi} DPI`
+                            : ""}
+                        </p>
+                        {(item.customDesign.cloudinaryPublicId ||
+                          item.customDesign.originalImageUrl ||
+                          item.customDesign.imageUrl) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenPrivateArtwork(
+                                item.customDesign?.cloudinaryPublicId,
+                                item.customDesign?.originalImageUrl ||
+                                  item.customDesign?.imageUrl
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface px-2 py-1 text-[10px] font-semibold text-ink hover:bg-[#FFD600] transition-colors"
+                          >
+                            Preview / Download Original
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="text-right font-mono">

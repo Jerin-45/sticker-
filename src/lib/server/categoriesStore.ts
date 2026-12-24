@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { COLLECTIONS } from "@/lib/firebase/config";
 import { DEMO_CATEGORIES, type Category } from "@/lib/shared";
+import { getAdminFirestore } from "./firebaseAdmin";
 
 function resolveCategoriesFile(): string {
   if (process.env.VERCEL === "1" || process.env.VERCEL === "true") {
@@ -52,6 +54,41 @@ export function writeSharedCategories(categories: Category[]): Category[] {
     fs.writeFileSync(filePath, JSON.stringify(normalized, null, 2), "utf8");
   } catch {
     // read-only fallback
+  }
+  return normalized;
+}
+
+export async function readPersistentCategories(): Promise<Category[]> {
+  const db = getAdminFirestore();
+  if (db) {
+    try {
+      const snap = await db.collection(COLLECTIONS.categories).get();
+      if (!snap.empty) {
+        const items = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Category, "id">),
+        }));
+        return normalizeCategories(items);
+      }
+    } catch {
+      // Fallback to local file if Firestore read fails
+    }
+  }
+  return readSharedCategories();
+}
+
+export async function writePersistentCategories(
+  categories: Category[]
+): Promise<Category[]> {
+  const normalized = writeSharedCategories(categories);
+  const db = getAdminFirestore();
+  if (db) {
+    const batch = db.batch();
+    const col = db.collection(COLLECTIONS.categories);
+    for (const cat of normalized) {
+      batch.set(col.doc(cat.id), cat, { merge: true });
+    }
+    await batch.commit();
   }
   return normalized;
 }

@@ -67,6 +67,24 @@ export const customDesignSchema = z.object({
   gsm: z.string().trim().max(40).optional(),
   fitMode: z.enum(["fit-with-border", "secondary-crop"]).optional(),
   originalImageUrl: z.string().optional(),
+  originalWidthPx: z.number().int().positive().optional(),
+  originalHeightPx: z.number().int().positive().optional(),
+  effectiveDpi: z.number().nonnegative().optional(),
+  qualityTier: z.enum(["excellent", "review_flagged", "below_minimum"]).optional(),
+  cropCoordinates: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      width: z.number(),
+      height: z.number(),
+      zoom: z.number(),
+      rotation: z.number(),
+      aspectRatio: z.number(),
+    })
+    .optional(),
+  cloudinaryPublicId: z.string().trim().max(260).optional(),
+  cloudinaryAssetUrl: z.string().trim().max(500).optional(),
+  uploadProvider: z.enum(["cloudinary", "local_demo"]).optional(),
   orientation: z.enum(["portrait", "landscape"]).optional(),
   border: z.enum(["full-bleed", "gallery-white", "polaroid"]).optional(),
   shape: z
@@ -439,6 +457,7 @@ export const storeSettingsSchema = z.object({
       minOrderQuantityPoster: z.number().int().min(1).max(50),
       minOrderQuantitySticker: z.number().int().min(1).max(200),
       maxUploadSizeMb: z.number().int().min(1).max(100),
+      maxBatchImages: z.number().int().min(1).max(25).optional(),
       recommendedPrintDpi: z.number().int().min(150).max(600),
       minAcceptedPrintDpi: z.number().int().min(72).max(300),
       requireCustomApproval: z.boolean(),

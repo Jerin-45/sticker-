@@ -65,6 +65,36 @@ export function createFirestoreServices(): GenzServices {
     };
   };
 
+  const resolveUserProfile = async (
+    uid: string,
+    email: string | null,
+    displayName: string | null
+  ): Promise<UserProfile> => {
+    const safeEmail = (email ?? "").toLowerCase();
+    const base: UserProfile = {
+      uid,
+      email: safeEmail,
+      displayName: displayName ?? safeEmail.split("@")[0] ?? "Member",
+      role: "customer",
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      const adminSnap = await getDoc(doc(db, COLLECTIONS.admins, uid));
+      const rawRole = adminSnap.data()?.role;
+      if (
+        adminSnap.exists() &&
+        typeof rawRole === "string" &&
+        rawRole.trim() === "admin" &&
+        adminSnap.data()?.active === true
+      ) {
+        return { ...base, role: "admin" };
+      }
+    } catch {
+      // Server-side /api/admin/auth/session performs authoritative admins/{uid} check
+    }
+    return base;
+  };
+
   return {
     mode: "firebase",
     products: {
@@ -377,11 +407,11 @@ export function createFirestoreServices(): GenzServices {
     auth: {
       async getCurrentUser() {
         const u = auth.currentUser;
-        return u ? mapUser(u.uid, u.email, u.displayName) : null;
+        return u ? resolveUserProfile(u.uid, u.email, u.displayName) : null;
       },
       async signIn(email, password) {
         const cred = await signInWithEmailAndPassword(auth, email, password);
-        return mapUser(cred.user.uid, cred.user.email, cred.user.displayName);
+        return resolveUserProfile(cred.user.uid, cred.user.email, cred.user.displayName);
       },
       async signUp(email, password, displayName, phone) {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -398,7 +428,13 @@ export function createFirestoreServices(): GenzServices {
       },
       onAuthChanged(cb) {
         return onAuthStateChanged(auth, (u) => {
-          cb(u ? mapUser(u.uid, u.email, u.displayName) : null);
+          if (!u) {
+            cb(null);
+            return;
+          }
+          resolveUserProfile(u.uid, u.email, u.displayName)
+            .then(cb)
+            .catch(() => cb(mapUser(u.uid, u.email, u.displayName)));
         });
       },
     },
