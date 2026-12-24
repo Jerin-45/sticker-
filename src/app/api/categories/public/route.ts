@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readPersistentCategories } from "@/lib/server/categoriesStore";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {

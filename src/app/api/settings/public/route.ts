@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readPublicStoreSettingsPersistent } from "@/lib/server/settingsStore";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {

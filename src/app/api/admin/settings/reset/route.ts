@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resetPersistentStoreSettings } from "@/lib/server/settingsStore";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {

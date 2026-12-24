@@ -5,6 +5,8 @@ import { validateAndBuildAuthoritativeOrder } from "@/lib/server/orderValidation
 import { upsertServerOrder } from "@/lib/server/razorpayStore";
 import { dispatchOrderWhatsAppNotification } from "@/lib/server/whatsapp";
 
+export const runtime = "nodejs";
+
 export async function POST(req: NextRequest) {
   const firebaseReady = isFirebaseAdminConfigured();
   if (

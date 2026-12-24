@@ -4,6 +4,7 @@ import { isCloudinarySignedConfigured } from "@/lib/server/cloudinary";
 import { isFirebaseAdminConfigured } from "@/lib/server/firebaseAdmin";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {

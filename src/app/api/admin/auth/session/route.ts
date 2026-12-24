@@ -10,6 +10,7 @@ import {
   verifyAdminSessionToken,
 } from "@/lib/server/session";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {

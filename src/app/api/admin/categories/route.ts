@@ -6,6 +6,7 @@ import {
 } from "@/lib/server/categoriesStore";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/server/session";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function requireAdmin(req: NextRequest): Promise<boolean> {
