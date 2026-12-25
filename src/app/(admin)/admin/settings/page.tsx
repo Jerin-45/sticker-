@@ -210,13 +210,13 @@ export default function AdminSettingsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
           {isDirty && (
             <button
               type="button"
               onClick={handleCancelChanges}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-ink transition-colors min-h-[42px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-ink transition-colors min-h-[44px]"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Cancel Changes
             </button>
@@ -225,7 +225,7 @@ export default function AdminSettingsPage() {
             type="submit"
             form="business-settings-form"
             disabled={saving || !isDirty}
-            className="inline-flex items-center gap-2 rounded-xl bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
+            className="inline-flex items-center justify-center min-[360px]:col-span-2 gap-2 rounded-xl bg-ink text-lime px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[44px]"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -393,13 +393,13 @@ export default function AdminSettingsPage() {
                 ? "Changes are staged locally until you click Save Changes."
                 : "All settings are up to date."}
             </p>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
               {isDirty && (
                 <button
                   type="button"
                   onClick={handleCancelChanges}
                   disabled={saving}
-                  className="rounded-xl border border-hairline px-4 py-2.5 text-xs font-semibold text-ink hover:border-ink min-h-[42px]"
+                  className="rounded-xl border border-hairline px-4 py-2.5 text-xs font-semibold text-ink hover:border-ink min-h-[44px]"
                 >
                   Cancel Changes
                 </button>
@@ -407,7 +407,7 @@ export default function AdminSettingsPage() {
               <button
                 type="submit"
                 disabled={saving || !isDirty}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-lime px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[42px]"
+                className="inline-flex items-center justify-center min-[360px]:col-span-2 gap-2 rounded-xl bg-ink text-lime px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider hover:bg-accent hover:text-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors min-h-[44px]"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

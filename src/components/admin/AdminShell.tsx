@@ -27,6 +27,7 @@ import {
 import { getServices } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/shared";
 import { isAuthorizedAdmin } from "@/lib/admin/authGuard";
+import { AdminDrawer } from "./AdminDrawer";
 
 const NAV_ITEMS = [
   {
@@ -96,6 +97,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
+    if (!sidebarOpen) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setSidebarOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    closeOnDesktop();
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
     if (isLoginRoute) {
       setChecking(false);
       return;
@@ -151,7 +161,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (isMobile = false) => (
     <div className="flex h-full flex-col bg-[#111111] text-white border-r border-white/10">
       <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
-        <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden">
+        <Link href="/admin" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2.5 overflow-hidden">
           <span className="h-8 w-8 rounded-lg bg-[#111111] border border-white/15 p-1 flex items-center justify-center shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -172,7 +182,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="text-white/70 hover:text-white p-1"
+            className="text-white/70 hover:text-white min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0 rounded-lg"
+            data-drawer-close
             aria-label="Close navigation"
           >
             <X className="w-5 h-5" />
@@ -201,8 +212,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={item.href}
                 title={collapsed && !isMobile ? item.label : undefined}
+                aria-label={item.label}
+                aria-current={pathname === item.href ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 rounded-xl min-h-[44px] px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#FFD600] text-[#111111] font-semibold"
                     : "text-white/75 hover:bg-white/10 hover:text-white"
@@ -218,7 +231,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   rel="noopener noreferrer"
                   title={collapsed && !isMobile ? "View Store" : undefined}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-[#FFD600] transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl min-h-[44px] px-3 py-2.5 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-[#FFD600] transition-colors ${
                     collapsed && !isMobile ? "justify-center px-2" : "justify-between"
                   }`}
                 >
@@ -251,7 +264,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={handleSignOut}
-            className="p-2 rounded-lg text-white/65 hover:text-[#111111] hover:bg-white/10 transition-colors"
+            className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors shrink-0"
             aria-label="Sign out"
             title="Sign out"
           >
@@ -263,7 +276,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#FFFFFF]">
+    <div className="admin-shell min-h-screen min-h-[100dvh] flex bg-[#FFFFFF]">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
@@ -275,39 +288,41 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <aside className="relative z-10 w-64 h-full">{sidebarContent(true)}</aside>
-        </div>
+        <AdminDrawer id="admin-mobile-navigation" label="Admin navigation" side="left"
+          onClose={() => setSidebarOpen(false)}
+          className="w-[calc(100vw_-_1.5rem)] max-w-xs bg-[#111111] text-white">
+          {sidebarContent(true)}
+        </AdminDrawer>
       )}
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E5E5E5] px-4 sm:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="admin-header sticky top-0 z-30 min-h-[64px] bg-white/95 backdrop-blur-sm border-b border-[#E5E5E5] px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg p-1.5 text-[#111111] hover:bg-[#FFFFFF]"
+              className="lg:hidden rounded-lg min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0 text-[#111111] hover:bg-[#F7F7F7]"
               aria-label="Open menu"
+              aria-expanded={sidebarOpen}
+              aria-controls={sidebarOpen ? "admin-mobile-navigation" : undefined}
             >
               <Menu className="w-5 h-5" />
             </button>
+            <span className="sm:hidden truncate text-sm font-bold text-[#111111]">GENZ Admin</span>
             <span className="text-xs font-semibold text-[#6B6B6B] hidden sm:inline">
               GENZ POSTERS · Private Business Console
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/admin/products/new"
-              className="inline-flex items-center gap-1 rounded-xl bg-[#FFD600] text-[#111111] px-3 py-1.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#FFD600] text-[#111111] px-3 py-1.5 text-xs font-semibold hover:bg-[#E6C100] transition-colors"
+              aria-label="Add Product"
             >
               <PlusCircle className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">Add Product</span>
+              <span>Add Product</span>
             </Link>
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border ${
@@ -326,7 +341,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="admin-main flex-1 min-w-0 px-3 py-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

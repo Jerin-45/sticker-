@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDrawer } from "@/components/admin/AdminDrawer";
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -360,7 +362,7 @@ export default function AdminCustomRequestsPage() {
         <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Custom Studio Workflow
         </p>
-        <h1 className="font-display font-bold text-3xl text-[#111111]">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#111111]">
           Custom Poster &amp; Sticker Requests ({requests.length})
         </h1>
       </div>
@@ -385,7 +387,8 @@ export default function AdminCustomRequestsPage() {
             key={f.id}
             type="button"
             onClick={() => setStatusFilter(f.id)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold border transition-colors ${
+            aria-pressed={statusFilter === f.id}
+            className={`rounded-xl min-h-[44px] px-3.5 py-2 text-xs font-semibold border transition-colors ${
               statusFilter === f.id
                 ? "bg-[#111111] text-white border-[#111111]"
                 : "bg-white border-[#E5E5E5] text-[#111111] hover:border-[#111111]"
@@ -412,7 +415,7 @@ export default function AdminCustomRequestsPage() {
                   className="h-16 w-12 rounded-lg object-cover border border-[#E5E5E5] shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono font-bold text-xs">{req.requestNumber}</span>
                     <span className={`rounded-full text-[10px] font-semibold px-2 py-0.5 border ${meta.colorClass}`}>
                       {meta.label}
@@ -427,7 +430,7 @@ export default function AdminCustomRequestsPage() {
               <button
                 type="button"
                 onClick={() => openDetail(req)}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2.5 text-xs font-semibold"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] text-white py-2.5 text-xs font-semibold"
               >
                 <Eye className="w-3.5 h-3.5" /> Inspect &amp; Review
               </button>
@@ -520,10 +523,10 @@ export default function AdminCustomRequestsPage() {
 
       {/* Full Request Detail Drawer */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-black/55 flex justify-end">
-          <div className="w-full max-w-2xl bg-white border-l border-[#E5E5E5] h-full overflow-y-auto p-6 sm:p-8 space-y-6">
-            <div className="flex items-start justify-between border-b border-[#E5E5E5] pb-4">
-              <div>
+        <AdminDrawer label="Custom request details" onClose={() => setSelected(null)} className="w-full max-w-2xl bg-white text-[#111111]">
+          <div className="admin-drawer-content min-w-0 p-3 min-[360px]:p-4 sm:p-8 space-y-6">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-2 bg-white border-b border-[#E5E5E5] py-3">
+              <div className="min-w-0 break-words">
                 <p className="text-xs font-semibold uppercase text-[#111111]">
                   {selected.kind} Custom Request
                 </p>
@@ -538,7 +541,8 @@ export default function AdminCustomRequestsPage() {
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-lg p-1.5 hover:bg-[#FFFFFF]"
+                className="rounded-lg min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center hover:bg-[#F7F7F7]"
+                data-drawer-close
                 aria-label="Close drawer"
               >
                 <X className="w-5 h-5" />
@@ -860,7 +864,7 @@ export default function AdminCustomRequestsPage() {
               )}
             </div>
           </div>
-        </div>
+        </AdminDrawer>
       )}
     </div>
   );
