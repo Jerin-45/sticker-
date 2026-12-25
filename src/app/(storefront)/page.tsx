@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getServices, shouldUseMockData } from "@/lib/firebase";
 import {
   DEMO_CATEGORIES,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/shared";
 import { AnimatedHeroLogo } from "@/components/AnimatedHeroLogo";
 import { CategoryTwoRowSlider } from "@/components/CategoryTwoRowSlider";
+import { CustomerReviewsCarousel } from "@/components/CustomerReviewsCarousel";
 import { Reveal } from "@/components/MotionPrimitives";
 import { ProductCarousel } from "@/components/ProductCarousel";
 import { useStoreSettings } from "@/components/SettingsProvider";
@@ -227,48 +228,7 @@ export default function HomePage() {
       </section>
 
       {/* 7. GENUINE CUSTOMER REVIEWS */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-background">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 space-y-8">
-          <div>
-            <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider mb-2">
-              Customer Reviews
-            </span>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-primary">
-              What Customers Say
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {reviews.map((rev, idx) => (
-              <Reveal key={rev.id} delay={idx * 0.05}>
-                <article className="h-full rounded-2xl border border-secondary bg-surface p-6 flex flex-col justify-between space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-0.5">
-                      {Array.from({ length: 5 }).map((_, starIdx) => (
-                        <Star
-                          key={starIdx}
-                          className={`w-4 h-4 ${
-                            starIdx < rev.rating
-                              ? "fill-accent text-primary"
-                              : "text-secondary"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <h3 className="font-display font-bold text-base text-primary">
-                      {rev.title}
-                    </h3>
-                    <p className="text-sm text-muted leading-relaxed">{rev.comment}</p>
-                  </div>
-                  <p className="text-xs font-semibold text-primary pt-3 border-t border-secondary">
-                    {rev.authorName}
-                  </p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      <CustomerReviewsCarousel reviews={reviews} />
     </div>
   );
 }
