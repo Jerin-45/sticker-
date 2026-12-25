@@ -8,13 +8,11 @@ import {
   DEMO_CATEGORIES,
   DEMO_REVIEWS,
   type Category,
-  type Product,
 } from "@/lib/shared";
 import { AnimatedHeroLogo } from "@/components/AnimatedHeroLogo";
 import { CategoryTwoRowSlider } from "@/components/CategoryTwoRowSlider";
 import { CustomerReviewsCarousel } from "@/components/CustomerReviewsCarousel";
 import { Reveal } from "@/components/MotionPrimitives";
-import { ProductCarousel } from "@/components/ProductCarousel";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { buttonClasses } from "@/components/ui";
 
@@ -53,15 +51,10 @@ const GALLERY_WALL_ART = [
 
 export default function HomePage() {
   const settings = useStoreSettings();
-  const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEMO_CATEGORIES);
 
   useEffect(() => {
     const services = getServices();
-    services.products
-      .listProducts({ publishedOnly: true })
-      .then(setProducts)
-      .catch(() => setProducts([]));
     services.products.listCategories().then(setCategories).catch(() => {});
   }, []);
 
@@ -70,14 +63,6 @@ export default function HomePage() {
     () => categories.filter((c) => !c.productType || c.productType === "poster"),
     [categories]
   );
-
-  // Limited trending poster collection (max 6)
-  const trendingPosters = useMemo(() => {
-    const posters = products.filter((p) => p.type === "poster");
-    const trending = posters.filter((p) => p.trending);
-    const list = trending.length >= 4 ? trending : posters;
-    return list.slice(0, 6);
-  }, [products]);
 
   const galleryWallArt =
     settings.storefront.galleryWallImages && settings.storefront.galleryWallImages.length > 0
@@ -143,19 +128,6 @@ export default function HomePage() {
       <section className="py-12 sm:py-16 lg:py-20 border-b border-[#E6E4DF] gz-section-fade">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <CategoryTwoRowSlider categories={posterCategories} />
-        </div>
-      </section>
-
-      {/* 5. TRENDING POSTER COLLECTION (LIMITED + VIEW ALL) */}
-      <section className="py-12 sm:py-16 lg:py-20 border-b border-[#E6E4DF] gz-section-fade">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-          <ProductCarousel
-            eyebrow="Trending Now"
-            title="Trending Poster Collection"
-            viewAllHref="/posters"
-            viewAllLabel="View All"
-            products={trendingPosters}
-          />
         </div>
       </section>
 
