@@ -11,8 +11,8 @@ import {
   type Category,
   type Product,
 } from "@/lib/shared";
-import { AnimatedHeroLogo } from "@/components/AnimatedHeroLogo";
 import { CategoryTwoRowSlider } from "@/components/CategoryTwoRowSlider";
+import { LivingWallHero } from "@/components/LivingWallHero";
 import { Reveal } from "@/components/MotionPrimitives";
 import { ProductCarousel } from "@/components/ProductCarousel";
 import { useStoreSettings } from "@/components/SettingsProvider";
@@ -58,7 +58,12 @@ export default function HomePage() {
 
   useEffect(() => {
     const services = getServices();
-    services.products.listProducts({ publishedOnly: true }).then(setProducts).catch(() => {});
+    services.products
+      .listProducts({ publishedOnly: true })
+      .then((list) => {
+        if (list.length > 0) setProducts(list);
+      })
+      .catch(() => {});
     services.products.listCategories().then(setCategories).catch(() => {});
   }, []);
 
@@ -88,36 +93,8 @@ export default function HomePage() {
 
   return (
     <div className="w-full bg-background text-primary">
-      {/* 2 & 3. CENTERED ANIMATED LOGO + TWO MAIN CTA BUTTONS */}
-      <section className="bg-background border-b border-secondary">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 flex flex-col items-center text-center">
-          <AnimatedHeroLogo />
-
-          <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 w-full max-w-md sm:max-w-none">
-            <Link
-              href="/customize"
-              className={buttonClasses({
-                variant: "primary",
-                size: "lg",
-                className: "min-w-[210px]",
-              })}
-            >
-              Customize Your Own
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/posters"
-              className={buttonClasses({
-                variant: "outline",
-                size: "lg",
-                className: "min-w-[210px] border-primary",
-              })}
-            >
-              Shop Posters
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 2 & 3. THE LIVING WALL INTERACTIVE HERO */}
+      <LivingWallHero products={products} />
 
       {/* 4. POSTER CATEGORIES IN TWO HORIZONTALLY SLIDING ROWS */}
       <section className="py-12 sm:py-16 lg:py-20 border-b border-secondary bg-background">
