@@ -111,6 +111,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addItem = useCallback((incoming: CartItem, openAfter = true) => {
+    if (!incoming.productId || incoming.quantity <= 0 || incoming.unitPrice < 0) {
+      return;
+    }
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.key === incoming.key);
       if (idx > -1) {
@@ -154,21 +157,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const services = getServices();
       const cleaned = code.trim().toUpperCase();
       if (!cleaned) return { ok: false, message: "Enter a coupon code." };
-      const current = calculateCartTotals(items);
       const found = await services.coupons.validateCoupon(
         cleaned,
-        current.subtotal - current.bundleDiscount
+        totals.subtotal
       );
       if (!found) {
         return {
           ok: false,
-          message: "Code invalid, expired, or minimum order not met. Try GENZ10.",
+          message:
+            totals.subtotal < 199
+              ? "Minimum ₹199 order required to apply GENZ10."
+              : "Code invalid, expired, or minimum order not met. Try GENZ10.",
         };
       }
       setCoupon(found);
       return { ok: true, message: `Coupon ${found.code} applied!` };
     },
-    [items]
+    [totals.subtotal]
   );
 
   const removeCoupon = useCallback(() => setCoupon(null), []);

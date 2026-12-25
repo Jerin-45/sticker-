@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isActiveAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    // Admin roster: only readable by the signed-in admin themselves; never writable from client
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Public catalog: only published & active products readable by anyone; writes restricted to admins
+    match /products/{productId} {
+      allow read: if (resource.data.published == true && resource.data.status == 'active') || isActiveAdmin();
+      allow write: if isActiveAdmin();
+    }
+
+    // Categories: public read, admin write
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isActiveAdmin();
+    }
+
+    // Coupons: active coupons readable for checkout validation, admin full access
+    match /coupons/{couponId} {
+      allow read: if resource.data.active == true || isActiveAdmin();
+      allow write: if isActiveAdmin();
+    }
+
+    // Reviews: public read, authenticated/admin write
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow update, delete: if isActiveAdmin();
+    }
+
+    // Store settings: admin-only direct access (storefront reads sanitized subset via /api/settings/public)
+    match /settings/{docId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    // Sensitive customer & order collections: admin-only client access (checkout writes via Next.js server APIs)
+    match /orders/{orderId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /custom_requests/{requestId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow read, write: if isActiveAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

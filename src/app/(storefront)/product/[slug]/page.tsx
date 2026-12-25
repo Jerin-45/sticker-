@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEMO_PRODUCTS } from "@/lib/shared";
+import { readPublicProductBySlugPersistent } from "@/lib/server/productsStore";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 
 export async function generateMetadata({
@@ -8,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = DEMO_PRODUCTS.find((p) => p.slug === slug);
+  const product = await readPublicProductBySlugPersistent(slug);
 
   if (!product) {
     return {

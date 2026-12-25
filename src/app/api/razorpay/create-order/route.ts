@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const validated = validateAndBuildAuthoritativeOrder(body);
+    const validated = await validateAndBuildAuthoritativeOrder(body);
     if (!validated.ok) {
       return NextResponse.json(
         { error: validated.error },

@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  calculateCartTotals,
+  calculateConfiguredCustomPosterPrice,
+} from "../src/lib/shared/utils.ts";
+import { customDesignSchema } from "../src/lib/shared/validation.ts";
+import { DEMO_COUPONS, DEMO_SETTINGS } from "../src/lib/shared/seed.ts";
+import type { CartItem } from "../src/lib/shared/types.ts";
+
+function makePosterItem(quantity: number, unitPrice = 179): CartItem {
+  return {
+    key: `item_${quantity}_${unitPrice}`,
+    productId: "prod_test",
+    variantId: "var_a4",
+    slug: "test-poster",
+    title: "Test Poster",
+    type: "poster",
+    variantLabel: "A4 · Matte Art Sheet",
+    selectedSize: "A4",
+    selectedFinish: "Matte Art Sheet",
+    unitPrice,
+    quantity,
+    image: "/images/poster-drift.svg",
+  };
+}
+
+test("Business rule: minimum 5 posters per order", () => {
+  const fourPosters = calculateCartTotals([makePosterItem(4, 179)]);
+  assert.equal(fourPosters.posterCount, 4);
+  assert.equal(fourPosters.postersNeeded, 1);
+  assert.equal(fourPosters.canCheckout, false);
+
+  const fivePosters = calculateCartTotals([makePosterItem(5, 179)]);
+  assert.equal(fivePosters.posterCount, 5);
+  assert.equal(fivePosters.postersNeeded, 0);
+  assert.equal(fivePosters.canCheckout, true);
+});
+
+test("Business rule: minimum order value Rs.199 and free delivery from Rs.299", () => {
+  const underMin = calculateCartTotals([
+    {
+      key: "stk_1",
+      productId: "stk_1",
+      variantId: "v1",
+      slug: "sticker-1",
+      title: "Sticker Pack",
+      type: "sticker",
+      variantLabel: "3x3",
+      unitPrice: 99,
+      quantity: 1,
+      image: "/images/stickers-pack.svg",
+    },
+  ]);
+  assert.equal(underMin.minOrderValueRemaining, 100);
+  assert.equal(underMin.canCheckout, false);
+  assert.equal(underMin.shippingFee, 59);
+
+  const between199And299 = calculateCartTotals([
+    {
+      key: "stk_2",
+      productId: "stk_2",
+      variantId: "v1",
+      slug: "sticker-2",
+      title: "Sticker Pack",
+      type: "sticker",
+      variantLabel: "3x3",
+      unitPrice: 220,
+      quantity: 1,
+      image: "/images/stickers-pack.svg",
+    },
+  ]);
+  assert.equal(between199And299.minOrderValueRemaining, 0);
+  assert.equal(between199And299.canCheckout, true);
+  assert.equal(between199And299.shippingFee, 59);
+
+  const above299 = calculateCartTotals([makePosterItem(5, 100)]);
+  assert.equal(above299.shippingFee, 0);
+  assert.equal(above299.freeShippingRemaining, 0);
+});
+
+test("Business rule: GENZ10 gives 10% discount for orders >= Rs.199", () => {
+  const genz10 = DEMO_COUPONS.find((c) => c.code === "GENZ10");
+  assert.ok(genz10, "GENZ10 coupon must exist in DEMO_COUPONS");
+
+  const valid = calculateCartTotals([makePosterItem(5, 100)], {
+    coupon: genz10,
+  });
+  assert.equal(valid.subtotal, 500);
+  assert.equal(valid.couponDiscount, 50);
+  assert.equal(valid.couponCode, "GENZ10");
+  assert.equal(valid.total, 450);
+
+  const belowMin = calculateCartTotals(
+    [
+      {
+        key: "stk_small",
+        productId: "stk_small",
+        variantId: "v1",
+        slug: "stk-small",
+        title: "Sticker",
+        type: "sticker",
+        variantLabel: "2x2",
+        unitPrice: 150,
+        quantity: 1,
+        image: "/images/stickers-pack.svg",
+      },
+    ],
+    { coupon: genz10 }
+  );
+  assert.equal(belowMin.couponDiscount, 0);
+  assert.equal(belowMin.couponCode, null);
+});
+
+test("Custom poster rules: A4/A5 only, fixed Matte Art Sheet & 300 GSM pricing", () => {
+  const a4Price = calculateConfiguredCustomPosterPrice(
+    "A4",
+    "Matte Art Sheet",
+    "300 GSM",
+    DEMO_SETTINGS.customPrinting
+  );
+  const a5Price = calculateConfiguredCustomPosterPrice(
+    "A5",
+    "Matte Art Sheet",
+    "300 GSM",
+    DEMO_SETTINGS.customPrinting
+  );
+  assert.equal(a4Price, 179);
+  assert.equal(a5Price, 129);
+
+  const okA4 = customDesignSchema.safeParse({
+    kind: "poster",
+    imageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    fileName: "sample.jpg",
+    size: "A4",
+    finish: "Matte Art Sheet",
+    sheetType: "Matte Art Sheet",
+    gsm: "300 GSM",
+    orientation: "portrait",
+  });
+  assert.equal(okA4.success, true);
+
+  const badA3 = customDesignSchema.safeParse({
+    kind: "poster",
+    imageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    fileName: "sample.jpg",
+    size: "A3",
+    finish: "Matte Art Sheet",
+    orientation: "portrait",
+  });
+  assert.equal(badA3.success, false);
+});

@@ -3,10 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
-import { getServices } from "@/lib/firebase";
+import { getServices, shouldUseMockData } from "@/lib/firebase";
 import {
   DEMO_CATEGORIES,
-  DEMO_PRODUCTS,
   DEMO_REVIEWS,
   type Category,
   type Product,
@@ -53,12 +52,15 @@ const GALLERY_WALL_ART = [
 
 export default function HomePage() {
   const settings = useStoreSettings();
-  const [products, setProducts] = useState<Product[]>(DEMO_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(DEMO_CATEGORIES);
 
   useEffect(() => {
     const services = getServices();
-    services.products.listProducts({ publishedOnly: true }).then(setProducts).catch(() => {});
+    services.products
+      .listProducts({ publishedOnly: true })
+      .then(setProducts)
+      .catch(() => setProducts([]));
     services.products.listCategories().then(setCategories).catch(() => {});
   }, []);
 
@@ -84,7 +86,9 @@ export default function HomePage() {
   const reviews =
     settings.storefront.featuredReviews && settings.storefront.featuredReviews.length > 0
       ? settings.storefront.featuredReviews
-      : DEMO_REVIEWS.slice(0, 3);
+      : shouldUseMockData()
+        ? DEMO_REVIEWS.slice(0, 3)
+        : [];
 
   return (
     <div className="w-full gz-paper-grain text-[#111111] overflow-x-clip">

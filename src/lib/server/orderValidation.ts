@@ -1,11 +1,8 @@
 import {
   calculateCartTotals,
   calculateConfiguredCustomPosterPrice,
-  calculateCustomPosterPrice,
   calculateCustomStickerPackPrice,
   checkoutSchema,
-  DEMO_COUPONS,
-  DEMO_PRODUCTS,
   generateId,
   generateOrderNumber,
   type CartItem,
@@ -13,15 +10,19 @@ import {
   type Order,
   type OrderItem,
 } from "@/lib/shared";
-import { readSharedStoreSettingsServer } from "@/lib/server/settingsStore";
+import {
+  readProductByIdServer,
+  validateCouponServer,
+} from "@/lib/server/productsStore";
+import { readPersistentStoreSettings } from "@/lib/server/settingsStore";
 
 export type ValidatedOrderResult =
   | { ok: true; order: Order; totals: CartTotals }
   | { ok: false; status: number; error: string };
 
-export function validateAndBuildAuthoritativeOrder(
+export async function validateAndBuildAuthoritativeOrder(
   rawBody: unknown
-): ValidatedOrderResult {
+): Promise<ValidatedOrderResult> {
   const parsed = checkoutSchema.safeParse(rawBody);
   if (!parsed.success) {
     return {
@@ -41,7 +42,7 @@ export function validateAndBuildAuthoritativeOrder(
     items,
   } = parsed.data;
 
-  const storeSettings = readSharedStoreSettingsServer();
+  const storeSettings = await readPersistentStoreSettings();
   if (paymentMethod === "cod" && !storeSettings.shipping.codEnabled) {
     return {
       ok: false,
@@ -129,7 +130,7 @@ export function validateAndBuildAuthoritativeOrder(
       continue;
     }
 
-    const product = DEMO_PRODUCTS.find((p) => p.id === rawItem.productId);
+    const product = await readProductByIdServer(rawItem.productId);
     if (!product || !product.published || product.status !== "active") {
       return {
         ok: false,
@@ -213,12 +214,7 @@ export function validateAndBuildAuthoritativeOrder(
   }
 
   const validCoupon = couponCode
-    ? DEMO_COUPONS.find(
-        (c) =>
-          c.code.toUpperCase() === couponCode.trim().toUpperCase() &&
-          c.active &&
-          initialTotals.subtotal >= c.minSubtotal
-      ) ?? null
+    ? await validateCouponServer(couponCode, initialTotals.subtotal)
     : null;
 
   const totals = calculateCartTotals(verifiedCartItems, {

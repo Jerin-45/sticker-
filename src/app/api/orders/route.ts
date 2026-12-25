@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const validated = validateAndBuildAuthoritativeOrder(body);
+    const validated = await validateAndBuildAuthoritativeOrder(body);
     if (!validated.ok) {
       return NextResponse.json(
         { error: validated.error },

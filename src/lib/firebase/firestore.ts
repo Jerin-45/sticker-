@@ -99,10 +99,31 @@ export function createFirestoreServices(): GenzServices {
     mode: "firebase",
     products: {
       async listProducts(filter?: ProductFilter) {
+        const isPublicRead =
+          filter?.publishedOnly !== false && filter?.status !== "all";
+        if (isPublicRead && typeof window !== "undefined") {
+          const params = new URLSearchParams();
+          if (filter?.type && filter.type !== "all") params.set("type", filter.type);
+          if (filter?.category && filter.category !== "all") {
+            params.set("category", filter.category);
+          }
+          if (filter?.featuredOnly) params.set("featuredOnly", "true");
+          if (filter?.bestsellerOnly) params.set("bestsellerOnly", "true");
+          if (filter?.search?.trim()) params.set("search", filter.search.trim());
+          if (filter?.sort) params.set("sort", filter.sort);
+          const qs = params.toString();
+          const res = await fetch(`/api/products/public${qs ? `?${qs}` : ""}`, {
+            cache: "no-store",
+          });
+          if (!res.ok) throw new Error("Unable to load products");
+          const data = (await res.json()) as { products?: Product[] };
+          return data.products ?? [];
+        }
+
         const snap = await getDocs(collection(db, COLLECTIONS.products));
         let items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, "id">) }));
 
-        if (filter?.publishedOnly !== false && filter?.status !== "all") {
+        if (isPublicRead) {
           items = items.filter((p) => p.published && p.status === "active");
         } else if (filter?.status && filter.status !== "all") {
           items = items.filter((p) => p.status === filter.status);
@@ -131,6 +152,16 @@ export function createFirestoreServices(): GenzServices {
         return items;
       },
       async getProductBySlug(slug) {
+        if (typeof window !== "undefined") {
+          const res = await fetch(
+            `/api/products/public?slug=${encodeURIComponent(slug)}`,
+            { cache: "no-store" }
+          );
+          if (res.status === 404) return null;
+          if (!res.ok) return null;
+          const data = (await res.json()) as { product?: Product | null };
+          return data.product ?? null;
+        }
         const q = query(collection(db, COLLECTIONS.products), where("slug", "==", slug));
         const snap = await getDocs(q);
         if (snap.empty) return null;
@@ -241,6 +272,16 @@ export function createFirestoreServices(): GenzServices {
         return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Coupon, "id">) }));
       },
       async validateCoupon(code, subtotal) {
+        if (typeof window !== "undefined") {
+          const res = await fetch("/api/coupons/validate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, subtotal }),
+          });
+          if (!res.ok) return null;
+          const data = (await res.json()) as { ok?: boolean; coupon?: Coupon | null };
+          return data.coupon ?? null;
+        }
         const q = query(
           collection(db, COLLECTIONS.coupons),
           where("code", "==", code.trim().toUpperCase()),

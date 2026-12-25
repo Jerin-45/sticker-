@@ -23,7 +23,7 @@ import {
   Zap,
   ZoomIn,
 } from "lucide-react";
-import { getServices } from "@/lib/firebase";
+import { getServices, shouldUseMockData } from "@/lib/firebase";
 import {
   computeDiscountPercent,
   DEMO_REVIEWS,
@@ -124,7 +124,13 @@ export function ProductDetailClient({ slug }: { slug: string }) {
           services.reviews
             .listReviewsByProduct(found.id)
             .then((revs) =>
-              setReviews(revs.length > 0 ? revs : DEMO_REVIEWS.slice(0, 2))
+              setReviews(
+                revs.length > 0
+                  ? revs
+                  : shouldUseMockData()
+                    ? DEMO_REVIEWS.slice(0, 2)
+                    : []
+              )
             );
 
           services.products.listProducts({ publishedOnly: true }).then((all) => {
