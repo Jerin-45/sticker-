@@ -49,7 +49,7 @@ export function AdminDrawer({
               event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
         }
       }}
-      className={`admin-drawer fixed inset-y-0 m-0 h-[100dvh] max-h-none border-0 p-0 overflow-y-auto overscroll-contain backdrop:bg-black/50 ${side === "left" ? "left-0 right-auto" : "right-0 left-auto"} ${className}`}
+      className={`admin-drawer fixed inset-y-0 !m-0 h-[100dvh] max-h-none border-0 p-0 overflow-y-auto overscroll-contain backdrop:bg-black/50 ${side === "left" ? "left-0 right-auto" : "right-0 left-auto"} ${className}`}
     >
       {children}
     </dialog>

@@ -47,6 +47,7 @@ try {
           await page.goto(new URL(route, base).href);
           await page.getByRole("heading", { name: heading }).first().waitFor({ timeout: 20000 });
           assert(new URL(page.url()).pathname === route, "Unexpected redirect, page not tested");
+          await page.waitForLoadState("networkidle");
           const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth));
           assert(overflow <= 1, `Horizontal overflow: ${overflow}px`);
           if (route === "/admin" && width < 1024) {
@@ -59,19 +60,27 @@ try {
             await dialog.waitFor({ state: "hidden" });
             assert(await menu.evaluate(el => document.activeElement === el), "Focus did not return to menu");
           }
-          if (route === "/admin/custom-requests") {
-            const inspect = page.getByRole("button", { name: /Inspect/ }).first();
-            if (await inspect.count()) {
-              await inspect.click();
-              const dialog = page.getByRole("dialog", { name: "Custom request details" });
-              await dialog.waitFor({ state: "visible" });
-              const box = await dialog.boundingBox();
-              assert(box && box.x >= -1 && box.x + box.width <= width + 1, "Drawer wider than viewport");
-              await page.keyboard.press("Escape");
-              await dialog.waitFor({ state: "hidden" });
-            } else {
-              results.push({ width, route, check: "detail drawer", status: "SKIP", reason: "No sample request" });
+          // Wait for the known demo records, not merely the page heading.
+          if (route === "/admin/custom-requests" || route === "/admin/orders") {
+            const custom = route === "/admin/custom-requests";
+            const opener = custom
+              ? page.getByRole("button", { name: /Inspect/ }).first()
+              : page.getByRole(width < 768 ? "button" : "row", { name: /GZ26-48120/ }).first();
+            await opener.waitFor({ state: "visible", timeout: 15000 });
+            await opener.click();
+            const dialog = page.getByRole("dialog", { name: custom ? "Custom request details" : "Order details" });
+            await dialog.waitFor({ state: "visible" });
+            const box = await dialog.boundingBox();
+            assert(box && box.x >= -1 && box.x + box.width <= width + 1, "Drawer wider than viewport");
+            const viewport = page.viewportSize();
+            assert(box.y >= -1 && box.y + box.height <= viewport.height + 1, "Drawer extends beyond viewport vertically");
+            const drawerOverflow = await dialog.evaluate(el => el.scrollWidth - el.clientWidth);
+            assert(drawerOverflow <= 1, `Drawer horizontal overflow: ${drawerOverflow}px`);
+            if ([320, 390, 768, 1440].includes(width)) {
+              await page.screenshot({ path: resolve(out, `${custom ? "custom-request" : "order"}-detail-${width}.png`) });
             }
+            await page.keyboard.press("Escape");
+            await dialog.waitFor({ state: "hidden" });
           }
           assert(runtimeErrors.length === start, "Uncaught page runtime error");
           if ([320, 390, 768, 1440].includes(width)) {
