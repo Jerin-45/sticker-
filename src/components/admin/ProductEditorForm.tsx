@@ -276,7 +276,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
   };
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-4xl min-w-0 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Link
@@ -285,7 +285,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Products
           </Link>
-          <h1 className="font-display font-bold text-3xl text-[#111111]">
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#111111]">
             {existing ? `Edit: ${existing.title}` : "Add New Product"}
           </h1>
           <p className="text-sm text-[#6B6B6B] mt-1">
@@ -294,7 +294,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6 sm:p-8 space-y-7">
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white p-3 min-[360px]:p-4 sm:p-8 space-y-7">
         {/* 1. Product Details */}
         <section className="space-y-4">
           <h2 className="font-display font-bold text-base border-b border-[#E5E5E5] pb-2">
@@ -378,23 +378,23 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             </label>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col min-[360px]:flex-row gap-2">
             <input
               value={imageUrlInput}
               onChange={(e) => setImageUrlInput(e.target.value)}
               placeholder="Or paste image URL (e.g. /images/poster-ronin.svg)"
-              className="flex-1 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 text-xs font-mono"
+              className="flex-1 min-w-0 w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2 text-xs font-mono"
             />
             <button
               type="button"
               onClick={addImageUrl}
-              className="rounded-xl bg-[#111111] text-white px-4 py-2 text-xs font-semibold hover:bg-[#FFD600]"
+              className="rounded-xl bg-[#111111] text-white px-4 py-2 min-h-[44px] shrink-0 text-xs font-semibold hover:bg-[#FFD600]"
             >
               Add URL
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3">
             {images.map((img, idx) => (
               <div
                 key={`${img}-${idx}`}
@@ -414,7 +414,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveImage(idx, -1)}
-                      className="rounded-lg border border-[#E5E5E5] bg-white p-1 disabled:opacity-35"
+                      className="rounded-lg border border-[#E5E5E5] bg-white min-w-[36px] min-h-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 disabled:opacity-35"
                       aria-label="Move image left"
                     >
                       <ArrowLeft className="w-3 h-3" />
@@ -423,7 +423,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                       type="button"
                       disabled={idx === images.length - 1}
                       onClick={() => moveImage(idx, 1)}
-                      className="rounded-lg border border-[#E5E5E5] bg-white p-1 disabled:opacity-35"
+                      className="rounded-lg border border-[#E5E5E5] bg-white min-w-[36px] min-h-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 disabled:opacity-35"
                       aria-label="Move image right"
                     >
                       <ArrowRight className="w-3 h-3" />
@@ -432,7 +432,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
                   <button
                     type="button"
                     onClick={() => removeImage(idx)}
-                    className="rounded-lg p-1 text-[#6B6B6B] hover:text-[#111111]"
+                    className="rounded-lg p-1 min-w-[36px] min-h-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center text-[#6B6B6B] hover:text-[#111111]"
                     aria-label="Remove image"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -445,7 +445,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
 
         {/* 3. Price, Size & Stock */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-2">
             <h2 className="font-display font-bold text-base">
               3. Price, Size &amp; Stock
             </h2>
@@ -462,7 +462,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             {variants.map((v, idx) => (
               <div
                 key={v.id}
-                className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3 items-end"
+                className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-12 gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-3 items-end"
               >
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-semibold text-[#6B6B6B] mb-1">
@@ -619,10 +619,10 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
         )}
 
         {/* Save Draft vs Publish Product */}
-        <div className="pt-5 border-t border-[#E5E5E5] flex flex-wrap items-center justify-end gap-3">
+        <div className="pt-5 border-t border-[#E5E5E5] grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-3">
           <Link
             href="/admin/products"
-            className="rounded-xl border border-[#E5E5E5] px-5 py-2.5 text-xs font-semibold text-[#111111]"
+            className="inline-flex justify-center items-center min-h-[44px] rounded-xl border border-[#E5E5E5] px-5 py-2.5 text-xs font-semibold text-[#111111]"
           >
             Cancel
           </Link>
@@ -630,7 +630,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             type="button"
             disabled={saving}
             onClick={() => saveWithPublishState(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-white text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#FFFFFF] disabled:opacity-60"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl border border-[#111111] bg-white text-[#111111] px-5 py-2.5 text-xs font-semibold hover:bg-[#FFFFFF] disabled:opacity-60"
           >
             <Save className="w-4 h-4" /> Save Draft
           </button>
@@ -638,7 +638,7 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             type="button"
             disabled={saving}
             onClick={() => saveWithPublishState(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-6 py-2.5 text-xs font-semibold hover:bg-[#E6C100] disabled:opacity-60"
+            className="inline-flex items-center justify-center min-h-[44px] min-[360px]:col-span-2 gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-6 py-2.5 text-xs font-semibold hover:bg-[#E6C100] disabled:opacity-60"
           >
             <Send className="w-4 h-4" /> {saving ? "Saving..." : "Publish Product"}
           </button>

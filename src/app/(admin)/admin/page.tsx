@@ -243,7 +243,7 @@ export default function AdminDashboardPage() {
           type="button"
           onClick={() => void loadDashboard()}
           disabled={loading}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] hover:border-[#111111] disabled:opacity-50"
+          className="self-start sm:self-auto inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#111111] hover:border-[#111111] disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
@@ -279,7 +279,7 @@ export default function AdminDashboardPage() {
 
       {/* 4 Core KPI Cards */}
       {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
@@ -288,11 +288,11 @@ export default function AdminDashboardPage() {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {kpis.map((kpi) => (
             <div
               key={kpi.label}
-              className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 ${
+              className={`rounded-2xl border min-w-0 p-3 sm:p-5 flex flex-col justify-between gap-3 ${
                 kpi.highlight
                   ? "bg-[#111111] text-white border-[#111111]"
                   : "bg-white text-[#111111] border-[#E5E5E5]"
@@ -317,7 +317,7 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <div>
-                <p className="font-display font-bold text-xl sm:text-2xl">
+                <p className="font-display font-bold text-lg sm:text-2xl break-words tabular-nums">
                   {kpi.value}
                 </p>
                 <p
@@ -338,29 +338,29 @@ export default function AdminDashboardPage() {
         <p className="text-xs font-semibold uppercase tracking-wider text-[#555555]">
           Quick Actions
         </p>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-4 py-2.5 text-xs font-bold hover:bg-[#E6C100] transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl bg-[#FFD600] text-[#111111] px-4 py-2.5 text-xs font-bold hover:bg-[#E6C100] transition-colors"
           >
             <PlusCircle className="w-4 h-4" /> Add Product
           </Link>
           <Link
             href="/admin/custom-requests"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111111] text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#111111]/90 transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl bg-[#111111] text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#111111]/90 transition-colors"
           >
             <Sparkles className="w-4 h-4 text-[#FFD600]" />
             Review Custom Requests ({requestsError ? "?" : pendingRequests.length})
           </Link>
           <Link
             href="/admin/orders"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
           >
             <Package className="w-4 h-4" /> Manage Orders
           </Link>
           <Link
             href="/admin/settings"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
           >
             <Settings className="w-4 h-4" /> Store Settings
           </Link>
@@ -368,7 +368,7 @@ export default function AdminDashboardPage() {
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
+            className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:border-[#111111]"
           >
             <ExternalLink className="w-4 h-4" /> View Store
           </a>
@@ -487,7 +487,7 @@ export default function AdminDashboardPage() {
               Sales chart unavailable because orders could not be retrieved.
             </div>
           ) : (
-            <div className="h-48 flex items-end justify-between gap-2.5 pt-3">
+            <div className="h-48 flex items-end justify-between gap-1 sm:gap-2.5 pt-3">
               {chartSeries.map((bar) => {
                 const pct =
                   bar.value === 0 ? 4 : Math.max(10, Math.round((bar.value / maxVal) * 100));
@@ -496,7 +496,7 @@ export default function AdminDashboardPage() {
                     key={bar.key}
                     className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end min-w-0"
                   >
-                    <span className="font-mono text-[10px] text-[#6B6B6B] truncate max-w-full">
+                    <span title={formatINR(bar.value)} className="font-mono text-[10px] text-[#6B6B6B] truncate max-w-full">
                       {bar.value > 0 ? formatINR(bar.value) : "₹0"}
                     </span>
                     <div className="w-full max-w-[44px] h-32 bg-[#F7F7F7] rounded-xl flex items-end overflow-hidden p-0.5">
@@ -507,7 +507,7 @@ export default function AdminDashboardPage() {
                         }`}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-[#111111]">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-[#111111] max-w-full truncate" title={bar.label}>
                       {bar.label}
                     </span>
                   </div>

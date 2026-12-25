@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminDrawer } from "@/components/admin/AdminDrawer";
+
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, MessageCircle, ShieldCheck, X } from "lucide-react";
 import { getServices, mapOrderStatusToWhatsAppEvent } from "@/lib/firebase";
@@ -153,7 +155,7 @@ export default function AdminOrdersPage() {
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#111111] mb-1">
           Fulfillment
         </p>
-        <h1 className="font-display font-black uppercase text-3xl">Orders ({orders.length})</h1>
+        <h1 className="font-display font-black uppercase text-2xl sm:text-3xl">Orders ({orders.length})</h1>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -258,14 +260,14 @@ export default function AdminOrdersPage() {
 
       {/* Order Drawer */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-ink/55 flex justify-end">
-          <div className="w-full max-w-lg bg-surface border-l border-ink h-full overflow-y-auto p-6 space-y-6">
-            <div className="flex items-start justify-between border-b border-hairline pb-4">
-              <div>
+        <AdminDrawer label="Order details" onClose={() => setSelected(null)} className="w-full max-w-lg bg-surface text-ink">
+          <div className="admin-drawer-content min-w-0 p-3 min-[360px]:p-4 sm:p-8 space-y-6">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-2 bg-surface border-b border-hairline py-3">
+              <div className="min-w-0 break-words">
                 <p className="font-mono text-[10px] uppercase text-[#111111]">Order Detail</p>
                 <h2 className="font-display font-black text-2xl">{selected.orderNumber}</h2>
               </div>
-              <button onClick={() => setSelected(null)} className="p-1" aria-label="Close order drawer">
+              <button onClick={() => setSelected(null)} className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg" data-drawer-close aria-label="Close order drawer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -424,12 +426,12 @@ export default function AdminOrdersPage() {
                 placeholder="Courier Tracking URL (https://...)"
                 className="w-full border border-hairline bg-canvas px-3 py-2 text-xs rounded-lg"
               />
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 gap-2">
                 {STATUSES.map((st) => (
                   <button
                     key={st}
                     onClick={() => handleUpdate(st)}
-                    className={`py-2 px-1 border font-mono text-[10px] uppercase tracking-wider transition-colors rounded-lg ${
+                    className={`min-h-[44px] py-2 px-1 border font-mono text-[10px] uppercase tracking-wider transition-colors rounded-lg ${
                       selected.status === st
                         ? "bg-ink text-lime border-ink font-bold"
                         : "bg-canvas border-hairline hover:border-ink"
@@ -479,7 +481,7 @@ export default function AdminOrdersPage() {
               )}
             </div>
           </div>
-        </div>
+        </AdminDrawer>
       )}
     </div>
   );
