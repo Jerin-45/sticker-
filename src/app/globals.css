@@ -65,4 +65,72 @@
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
   }
+
+  .gz-paper-grain {
+    background-color: #FAF9F6;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.902 0 0 0 0 0.894 0 0 0 0 0.875 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .gz-halftone-edges {
+    background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1.25px, transparent 1.25px);
+    background-size: 14px 14px;
+    -webkit-mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, transparent 45%, #000 100%);
+    mask-image: radial-gradient(ellipse 68% 62% at 50% 50%, transparent 45%, #000 100%);
+    animation: halftone-drift 26s linear infinite;
+  }
+
+  .gz-corner-glow-tl {
+    background: radial-gradient(circle at 0% 0%, rgba(255, 213, 0, 0.22) 0%, rgba(255, 213, 0, 0.06) 38%, transparent 70%);
+    animation: corner-glow-drift 18s ease-in-out infinite alternate;
+  }
+
+  .gz-corner-glow-br {
+    background: radial-gradient(circle at 100% 100%, rgba(255, 213, 0, 0.18) 0%, rgba(255, 213, 0, 0.05) 36%, transparent 68%);
+    animation: corner-glow-drift 22s ease-in-out infinite alternate-reverse;
+  }
+
+  .gz-section-fade {
+    background: linear-gradient(180deg, rgba(230, 228, 223, 0.32) 0%, #FAF9F6 28px, #FAF9F6 calc(100% - 28px), rgba(230, 228, 223, 0.28) 100%);
+  }
+}
+
+@keyframes halftone-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 28px 28px;
+  }
+}
+
+@keyframes corner-glow-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(10px, -8px, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .gz-halftone-edges {
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, transparent 55%, #000 100%);
+    mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, transparent 55%, #000 100%);
+  }
+
+  .gz-corner-glow-tl,
+  .gz-corner-glow-br {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-halftone-edges,
+  .gz-corner-glow-tl,
+  .gz-corner-glow-br {
+    animation: none !important;
+  }
 }

@@ -87,10 +87,24 @@ export default function HomePage() {
       : DEMO_REVIEWS.slice(0, 3);
 
   return (
-    <div className="w-full bg-background text-primary">
+    <div className="w-full gz-paper-grain text-[#111111] overflow-x-clip">
       {/* 2 & 3. CENTERED ANIMATED LOGO + TWO MAIN CTA BUTTONS */}
-      <section className="bg-background border-b border-secondary">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 flex flex-col items-center text-center">
+      <section className="relative overflow-hidden border-b border-[#E6E4DF] bg-[#FAF9F6]">
+        {/* Subtle Halftone Edge Pattern & Corner Yellow Highlights */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 gz-halftone-edges"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 gz-corner-glow-tl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 gz-corner-glow-br"
+        />
+
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 flex flex-col items-center text-center">
           <AnimatedHeroLogo />
 
           <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 w-full max-w-md sm:max-w-none">
@@ -110,7 +124,7 @@ export default function HomePage() {
               className={buttonClasses({
                 variant: "outline",
                 size: "lg",
-                className: "min-w-[210px] border-primary",
+                className: "min-w-[210px] border-primary bg-surface/90",
               })}
             >
               Shop Posters
@@ -120,14 +134,14 @@ export default function HomePage() {
       </section>
 
       {/* 4. POSTER CATEGORIES IN TWO HORIZONTALLY SLIDING ROWS */}
-      <section className="py-12 sm:py-16 lg:py-20 border-b border-secondary bg-background">
+      <section className="py-12 sm:py-16 lg:py-20 border-b border-[#E6E4DF] gz-section-fade">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <CategoryTwoRowSlider categories={posterCategories} />
         </div>
       </section>
 
       {/* 5. TRENDING POSTER COLLECTION (LIMITED + VIEW ALL) */}
-      <section className="py-12 sm:py-16 lg:py-20 border-b border-secondary bg-background">
+      <section className="py-12 sm:py-16 lg:py-20 border-b border-[#E6E4DF] gz-section-fade">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <ProductCarousel
             eyebrow="Trending Now"
