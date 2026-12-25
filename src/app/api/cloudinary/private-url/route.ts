@@ -29,15 +29,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "publicId is required." }, { status: 400 });
   }
 
-  const toSign = `${publicId}${apiSecret}`;
-  const sig = crypto
-    .createHash("sha1")
-    .update(toSign)
-    .digest("base64")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .slice(0, 8);
+  const signPath = (pathToSign: string) =>
+    crypto
+      .createHash("sha1")
+      .update(`${pathToSign}${apiSecret}`)
+      .digest("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .slice(0, 8);
 
-  const signedUrl = `https://res.cloudinary.com/${cloudName}/image/authenticated/s--${sig}--/${publicId}`;
-  return NextResponse.json({ signedUrl });
+  const signedUrl = `https://res.cloudinary.com/${cloudName}/image/authenticated/s--${signPath(publicId)}--/${publicId}`;
+  const downloadUrl = `https://res.cloudinary.com/${cloudName}/image/authenticated/s--${signPath(`fl_attachment/${publicId}`)}--/fl_attachment/${publicId}`;
+  return NextResponse.json({ signedUrl, downloadUrl });
 }

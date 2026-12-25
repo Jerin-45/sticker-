@@ -94,6 +94,30 @@ export const customDesignSchema = z.object({
   notes: z.string().trim().max(280).optional(),
 });
 
+export const customRequestSubmissionSchema = z.object({
+  customerName: z.string().trim().min(2, "Please enter your full name").max(80),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .regex(/^(\+91[\s-]?)?[6-9]\d{9}$/, "Enter a valid 10-digit WhatsApp number"),
+  customerEmail: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .optional()
+    .or(z.literal("")),
+  notes: z.string().trim().max(400).optional(),
+  items: z
+    .array(
+      z.object({
+        spec: customDesignSchema,
+        quantity: z.number().int().min(1).max(50),
+      })
+    )
+    .min(1, "Please upload at least one poster image")
+    .max(25, "Maximum 25 images per request"),
+});
+
 export const productVariantSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1, "Variant label is required"),

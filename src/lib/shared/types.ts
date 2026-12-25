@@ -280,6 +280,7 @@ export type CustomRequestStatus =
   | "packed"
   | "shipped"
   | "delivered"
+  | "completed"
   | "rejected"
   | "revision_required"
   | "cancelled"
@@ -287,6 +288,14 @@ export type CustomRequestStatus =
   | "in_review"
   | "revision_requested"
   | "printed";
+
+export interface CustomRequestPosterItem {
+  id: string;
+  spec: CustomDesignSpec;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
 
 export interface CustomRequest {
   id: string;
@@ -297,6 +306,7 @@ export interface CustomRequest {
   whatsappNumber?: string;
   kind: "poster" | "sticker";
   spec: CustomDesignSpec;
+  items?: CustomRequestPosterItem[];
   quantity: number;
   estimatedPrice: number;
   finalPrice?: number;

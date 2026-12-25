@@ -20,6 +20,8 @@ import { uploadPrivatePrintAsset } from "@/lib/firebase";
 import {
   calculateConfiguredCustomPosterPrice,
   formatINR,
+  type CustomDesignSpec,
+  type CustomRequest,
   type PosterOrientation,
 } from "@/lib/shared";
 import { useCart } from "@/components/CartProvider";
@@ -173,6 +175,17 @@ export function UnifiedPosterEditor() {
   const [dragOver, setDragOver] = useState(false);
   const [croppingId, setCroppingId] = useState<string | null>(null);
   const [replacingId, setReplacingId] = useState<string | null>(null);
+
+  // Custom Request submission state
+  const [customerName, setCustomerName] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [requestNotes, setRequestNotes] = useState("");
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedRequest, setSubmittedRequest] = useState<CustomRequest | null>(
+    null
+  );
 
   const startUploadForCard = async (cardId: string, file: File) => {
     setPosters((prev) =>
@@ -416,6 +429,101 @@ export function UnifiedPosterEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posters, cp]);
 
+  const buildCardSpec = (card: PosterCardItem): CustomDesignSpec => {
+    const cropAspect = card.orientation === "landscape" ? 3 / 2 : 2 / 3;
+    const dpi = estimateEffectiveDpi(
+      card.croppedAreaPixels.width,
+      card.croppedAreaPixels.height,
+      card.sizeId
+    );
+    return {
+      kind: "poster",
+      imageUrl: card.croppedPreviewUrl,
+      originalImageUrl: card.cloudinaryUrl || card.localPreviewUrl,
+      cloudinaryPublicId: card.cloudinaryPublicId,
+      cloudinaryAssetUrl: card.cloudinaryUrl,
+      uploadProvider: card.uploadProvider,
+      fileName: card.fileName,
+      originalWidthPx: card.naturalWidth,
+      originalHeightPx: card.naturalHeight,
+      effectiveDpi: dpi,
+      qualityTier:
+        dpi >= (cp.recommendedPrintDpi || 300)
+          ? "excellent"
+          : dpi >= (cp.minAcceptedPrintDpi || 150)
+            ? "review_flagged"
+            : "below_minimum",
+      orientation: card.orientation,
+      cropCoordinates: {
+        x: Math.round(card.croppedAreaPixels.x),
+        y: Math.round(card.croppedAreaPixels.y),
+        width: Math.round(card.croppedAreaPixels.width),
+        height: Math.round(card.croppedAreaPixels.height),
+        zoom: card.zoom,
+        rotation: 0,
+        aspectRatio: cropAspect,
+      },
+      size: card.sizeId,
+      finish: card.sheetTypeId,
+      sheetType: card.sheetTypeId,
+      gsm: card.gsmId,
+      fitMode: card.fitMode,
+      border:
+        card.fitMode === "fit-with-border" ? "gallery-white" : "full-bleed",
+    };
+  };
+
+  const handleSubmitCustomRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    if (posters.length === 0) {
+      setSubmitError("Please upload at least one poster image first.");
+      return;
+    }
+    if (summary.hasUploading) {
+      setSubmitError("Please wait for all image uploads to complete.");
+      return;
+    }
+    if (summary.hasErrors) {
+      setSubmitError("Please retry or remove failed image uploads before submitting.");
+      return;
+    }
+
+    setSubmittingRequest(true);
+    try {
+      const res = await fetch("/api/custom-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName,
+          whatsappNumber,
+          customerEmail,
+          notes: requestNotes,
+          items: posters.map((card) => ({
+            spec: buildCardSpec(card),
+            quantity: card.quantity,
+          })),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        request?: CustomRequest;
+        error?: string;
+      };
+      if (!res.ok || !data.request) {
+        throw new Error(data.error || "Could not submit custom request.");
+      }
+      setSubmittedRequest(data.request);
+      showToast(`Custom request ${data.request.requestNumber} submitted!`);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Could not submit custom request."
+      );
+    } finally {
+      setSubmittingRequest(false);
+    }
+  };
+
   const addAllToCart = (goToCheckout: boolean) => {
     if (posters.length === 0) {
       showToast("Please upload at least one image first.", "error");
@@ -461,41 +569,7 @@ export function UnifiedPosterEditor() {
           unitPrice,
           quantity: card.quantity,
           image: card.croppedPreviewUrl,
-          customDesign: {
-            kind: "poster",
-            imageUrl: card.croppedPreviewUrl,
-            originalImageUrl: card.cloudinaryUrl || card.localPreviewUrl,
-            cloudinaryPublicId: card.cloudinaryPublicId,
-            cloudinaryAssetUrl: card.cloudinaryUrl,
-            uploadProvider: card.uploadProvider,
-            fileName: card.fileName,
-            originalWidthPx: card.naturalWidth,
-            originalHeightPx: card.naturalHeight,
-            effectiveDpi: dpi,
-            qualityTier:
-              dpi >= (cp.recommendedPrintDpi || 300)
-                ? "excellent"
-                : dpi >= (cp.minAcceptedPrintDpi || 150)
-                  ? "review_flagged"
-                  : "below_minimum",
-            orientation: card.orientation,
-            cropCoordinates: {
-              x: Math.round(card.croppedAreaPixels.x),
-              y: Math.round(card.croppedAreaPixels.y),
-              width: Math.round(card.croppedAreaPixels.width),
-              height: Math.round(card.croppedAreaPixels.height),
-              zoom: card.zoom,
-              rotation: 0,
-              aspectRatio: cropAspect,
-            },
-            size: card.sizeId,
-            finish: card.sheetTypeId,
-            sheetType: card.sheetTypeId,
-            gsm: card.gsmId,
-            fitMode: card.fitMode,
-            border:
-              card.fitMode === "fit-with-border" ? "gallery-white" : "full-bleed",
-          },
+          customDesign: buildCardSpec(card),
         },
         false
       );
@@ -1018,6 +1092,144 @@ export function UnifiedPosterEditor() {
               </button>
             </div>
           </div>
+        )}
+
+        {/* Custom Request Submission Form OR Success Card */}
+        {submittedRequest ? (
+          <div
+            role="status"
+            className="rounded-2xl border-2 border-primary bg-accent/15 p-6 sm:p-8 space-y-4 shadow-card"
+          >
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-6 h-6 text-primary shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="inline-block rounded-md bg-primary text-surface px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                  Request Submitted
+                </span>
+                <h2 className="font-display font-bold text-2xl text-primary">
+                  Request ID: {submittedRequest.requestNumber}
+                </h2>
+                <p className="text-sm text-muted">
+                  Your custom poster request ({submittedRequest.items?.length ?? 1}{" "}
+                  image{(submittedRequest.items?.length ?? 1) > 1 ? "s" : ""},{" "}
+                  {submittedRequest.quantity} total poster
+                  {submittedRequest.quantity > 1 ? "s" : ""}) has been saved with
+                  status <strong className="text-primary">Pending</strong>. Our print
+                  team will review your artwork and message you on WhatsApp (
+                  {submittedRequest.whatsappNumber || submittedRequest.customerPhone}).
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedRequest(null);
+                  setPosters([]);
+                  setRequestNotes("");
+                }}
+                className="rounded-xl border border-primary bg-surface px-5 py-2.5 text-xs font-bold text-primary hover:bg-surface-subtle"
+              >
+                Submit Another Custom Request
+              </button>
+            </div>
+          </div>
+        ) : (
+          posters.length > 0 && (
+            <form
+              onSubmit={handleSubmitCustomRequest}
+              className="rounded-2xl border border-secondary bg-surface p-5 sm:p-6 space-y-4 shadow-subtle"
+            >
+              <div>
+                <span className="inline-block rounded-md bg-accent text-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1">
+                  Option B · Print Review Request
+                </span>
+                <h2 className="font-display font-bold text-xl text-primary">
+                  Or Submit for Admin Print Review
+                </h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Send your cropped high-res artwork directly to our print desk for
+                  quality review and WhatsApp confirmation before payment.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="space-y-1 text-xs">
+                  <span className="block font-semibold text-primary">
+                    Full Name *
+                  </span>
+                  <input
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="e.g. Aarav Mehta"
+                    className="w-full rounded-xl border border-secondary bg-surface px-3.5 py-2.5 text-sm text-primary"
+                  />
+                </label>
+                <label className="space-y-1 text-xs">
+                  <span className="block font-semibold text-primary">
+                    WhatsApp Number *
+                  </span>
+                  <input
+                    required
+                    type="tel"
+                    value={whatsappNumber}
+                    onChange={(e) => setWhatsappNumber(e.target.value)}
+                    placeholder="+91 9876543210"
+                    className="w-full rounded-xl border border-secondary bg-surface px-3.5 py-2.5 text-sm text-primary"
+                  />
+                </label>
+                <label className="space-y-1 text-xs">
+                  <span className="block font-semibold text-primary">
+                    Email (Optional)
+                  </span>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-secondary bg-surface px-3.5 py-2.5 text-sm text-primary"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1 text-xs">
+                <span className="block font-semibold text-primary">
+                  Special Instructions (Optional)
+                </span>
+                <textarea
+                  rows={2}
+                  value={requestNotes}
+                  onChange={(e) => setRequestNotes(e.target.value)}
+                  placeholder="Any color, border, or delivery notes..."
+                  className="w-full rounded-xl border border-secondary bg-surface px-3.5 py-2.5 text-sm text-primary"
+                />
+              </label>
+
+              {submitError && (
+                <p role="alert" className="text-xs font-semibold text-primary">
+                  {submitError}
+                </p>
+              )}
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-muted">
+                  Estimated Total:{" "}
+                  <strong className="text-primary">
+                    {formatINR(summary.totalPrice)}
+                  </strong>{" "}
+                  (Verified on server)
+                </p>
+                <button
+                  type="submit"
+                  disabled={submittingRequest || summary.hasUploading}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-6 py-3 text-sm font-bold hover:bg-accent-hover disabled:opacity-60 min-h-[44px]"
+                >
+                  {submittingRequest ? "Submitting Request..." : "Submit Custom Request"}
+                </button>
+              </div>
+            </form>
+          )
         )}
       </div>
 

@@ -14,8 +14,11 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import {
   buildCustomPaymentLink,
+  COLLECTIONS,
+  getFirebaseClient,
   getServices,
   sendWhatsAppNotification,
 } from "@/lib/firebase";
@@ -24,6 +27,7 @@ import {
   formatINR,
   formatShortDate,
   getCustomRequestStatusMeta,
+  type CustomDesignSpec,
   type CustomRequest,
   type CustomRequestStatus,
 } from "@/lib/shared";
@@ -83,12 +87,51 @@ export default function AdminCustomRequestsPage() {
   const [reasonInput, setReasonInput] = useState("");
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
-  const load = () => {
-    services.customRequests.listRequests().then(setRequests);
+  const load = async () => {
+    try {
+      const res = await fetch("/api/admin/custom-requests", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as { requests?: CustomRequest[] };
+        if (Array.isArray(data.requests)) {
+          setRequests(data.requests);
+          return;
+        }
+      }
+    } catch {
+      // fallback to client service
+    }
+    services.customRequests.listRequests().then(setRequests).catch(() => {});
   };
 
   useEffect(() => {
-    load();
+    void load();
+    const client = getFirebaseClient();
+    let unsubscribe: (() => void) | undefined;
+    if (client && services.mode === "firebase") {
+      try {
+        const q = query(
+          collection(client.db, COLLECTIONS.customRequests),
+          orderBy("createdAt", "desc")
+        );
+        unsubscribe = onSnapshot(q, (snap) => {
+          const live = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<CustomRequest, "id">),
+          }));
+          setRequests(live);
+        });
+      } catch {
+        // Fallback to interval refresh
+      }
+    }
+    const timer = window.setInterval(() => {
+      void load();
+    }, 10000);
+    return () => {
+      unsubscribe?.();
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openDetail = (req: CustomRequest) => {
@@ -105,6 +148,32 @@ export default function AdminCustomRequestsPage() {
       ? requests
       : requests.filter((r) => r.status === statusFilter);
 
+  const patchRequestOnServer = async (
+    id: string,
+    payload: {
+      status: CustomRequestStatus;
+      finalPrice: number;
+      shippingFee: number;
+      adminNotes?: string;
+      rejectionReason?: string;
+    }
+  ): Promise<CustomRequest> => {
+    const res = await fetch(`/api/admin/custom-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { request: CustomRequest };
+      return data.request;
+    }
+    if (res.status === 404) {
+      return services.customRequests.updateRequestStatus(id, payload.status, payload);
+    }
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || "Could not update custom request.");
+  };
+
   const handleTransition = async (
     nextStatus: CustomRequestStatus,
     extraReason?: string
@@ -112,18 +181,15 @@ export default function AdminCustomRequestsPage() {
     if (!selected) return;
     setActionMsg(null);
     try {
-      const updated = await services.customRequests.updateRequestStatus(
-        selected.id,
-        nextStatus,
-        {
-          finalPrice: Number(finalPrice) || selected.estimatedPrice,
-          shippingFee: Math.max(0, Number(shippingFee) || 0),
-          adminNotes: adminNotes.trim() || undefined,
-          rejectionReason: extraReason ?? (reasonInput.trim() || undefined),
-        }
-      );
+      const updated = await patchRequestOnServer(selected.id, {
+        status: nextStatus,
+        finalPrice: Number(finalPrice) || selected.estimatedPrice,
+        shippingFee: Math.max(0, Number(shippingFee) || 0),
+        adminNotes: adminNotes.trim() || undefined,
+        rejectionReason: extraReason ?? (reasonInput.trim() || undefined),
+      });
       setSelected(updated);
-      load();
+      void load();
       setActionMsg(`Status updated to ${getCustomRequestStatusMeta(updated.status).label}.`);
     } catch (err) {
       setActionMsg(err instanceof Error ? err.message : "Invalid status transition.");
@@ -135,41 +201,72 @@ export default function AdminCustomRequestsPage() {
     try {
       let current = selected;
       if (current.status !== "approved" && current.status !== "awaiting_payment") {
-        current = await services.customRequests.updateRequestStatus(
-          current.id,
-          "approved",
-          {
-            finalPrice: Number(finalPrice) || current.estimatedPrice,
-            shippingFee: Math.max(0, Number(shippingFee) || 0),
-            adminNotes: adminNotes.trim() || undefined,
-          }
-        );
+        current = await patchRequestOnServer(current.id, {
+          status: "approved",
+          finalPrice: Number(finalPrice) || current.estimatedPrice,
+          shippingFee: Math.max(0, Number(shippingFee) || 0),
+          adminNotes: adminNotes.trim() || undefined,
+        });
       }
       if (current.status === "approved") {
-        current = await services.customRequests.updateRequestStatus(
-          current.id,
-          "awaiting_payment",
-          {
-            finalPrice: Number(finalPrice) || current.estimatedPrice,
-            shippingFee: Math.max(0, Number(shippingFee) || 0),
-            adminNotes: adminNotes.trim() || undefined,
-          }
-        );
+        current = await patchRequestOnServer(current.id, {
+          status: "awaiting_payment",
+          finalPrice: Number(finalPrice) || current.estimatedPrice,
+          shippingFee: Math.max(0, Number(shippingFee) || 0),
+          adminNotes: adminNotes.trim() || undefined,
+        });
       }
       setSelected(current);
-      load();
+      void load();
       setActionMsg("Request approved & secure customer payment link generated.");
     } catch (err) {
       setActionMsg(err instanceof Error ? err.message : "Could not approve request.");
     }
   };
 
-  const handleDownloadOriginal = (req: CustomRequest) => {
-    const url = req.spec.originalImageUrl || req.spec.imageUrl;
+  const resolvePrivateArtworkUrl = async (
+    spec: CustomDesignSpec,
+    forDownload = false
+  ): Promise<string> => {
+    if (spec.cloudinaryPublicId && !spec.cloudinaryPublicId.startsWith("demo_")) {
+      try {
+        const res = await fetch("/api/cloudinary/private-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicId: spec.cloudinaryPublicId }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            signedUrl?: string;
+            downloadUrl?: string;
+          };
+          if (forDownload && data.downloadUrl) return data.downloadUrl;
+          if (data.signedUrl) return data.signedUrl;
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+    return spec.originalImageUrl || spec.imageUrl;
+  };
+
+  const handlePreviewSpec = async (spec: CustomDesignSpec) => {
+    const url = await resolvePrivateArtworkUrl(spec, false);
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleDownloadSpec = async (req: CustomRequest, spec: CustomDesignSpec) => {
+    const url = await resolvePrivateArtworkUrl(spec, true);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${req.requestNumber}-original-${req.spec.fileName}`;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.download = `${req.requestNumber}-original-${spec.fileName}`;
     a.click();
+  };
+
+  const handleDownloadOriginal = (req: CustomRequest) => {
+    void handleDownloadSpec(req, req.spec);
   };
 
   const handleDownloadCroppedPrintReady = (req: CustomRequest) => {
@@ -245,6 +342,7 @@ export default function AdminCustomRequestsPage() {
           { id: "packed", label: "Packed" },
           { id: "shipped", label: "Shipped" },
           { id: "delivered", label: "Delivered" },
+          { id: "completed", label: "Completed" },
           { id: "revision_required", label: "Revision Required" },
           { id: "rejected", label: "Rejected" },
         ].map((f) => (
@@ -411,6 +509,69 @@ export default function AdminCustomRequestsPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {/* Multi-Image Batch Items (when submitted via /customize multi-poster studio) */}
+            {selected.items && selected.items.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-semibold text-[#111111]">
+                  Submitted Artwork Batch ({selected.items.length} image
+                  {selected.items.length > 1 ? "s" : ""})
+                </p>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {selected.items.map((item, idx) => (
+                    <div
+                      key={item.id || idx}
+                      className="rounded-xl border border-[#E5E5E5] bg-white p-3 space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={item.spec.imageUrl}
+                          alt={item.spec.fileName}
+                          className="h-16 w-14 rounded-lg object-contain border border-[#E5E5E5] bg-[#FAF9F6] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0 space-y-0.5">
+                          <p className="font-bold truncate">
+                            #{idx + 1} · {item.spec.fileName}
+                          </p>
+                          <p className="text-[#6B6B6B]">
+                            Size: {item.spec.size} · {item.spec.sheetType || item.spec.finish}
+                            {item.spec.gsm ? ` · ${item.spec.gsm}` : ""}
+                          </p>
+                          <p className="text-[#6B6B6B]">
+                            {item.spec.orientation || "landscape"} ·{" "}
+                            {item.spec.fitMode === "fit-with-border"
+                              ? "White Border"
+                              : "Edge-to-Edge"}{" "}
+                            · Qty {item.quantity} · {formatINR(item.lineTotal)}
+                          </p>
+                          {item.spec.cloudinaryPublicId && (
+                            <p className="font-mono text-[10px] text-[#6B6B6B] truncate">
+                              ID: {item.spec.cloudinaryPublicId}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handlePreviewSpec(item.spec)}
+                          className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#E5E5E5] bg-white py-1.5 text-[11px] font-semibold hover:border-[#111111]"
+                        >
+                          <Eye className="w-3 h-3" /> Preview Original
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadSpec(selected, item.spec)}
+                          className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#111111] text-white py-1.5 text-[11px] font-semibold hover:bg-[#FFD600] hover:text-[#111111]"
+                        >
+                          <Download className="w-3 h-3" /> Download
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Original & Cropped Previews + Secure Downloads */}
             <div className="grid sm:grid-cols-2 gap-4">
@@ -581,6 +742,18 @@ export default function AdminCustomRequestsPage() {
                     <XCircle className="w-3.5 h-3.5" /> Reject Request
                   </button>
                 )}
+                <a
+                  href={`https://wa.me/${(
+                    selected.whatsappNumber || selected.customerPhone
+                  ).replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                    `Hi ${selected.customerName}, regarding your GENZ POSTERS custom request ${selected.requestNumber} (${getCustomRequestStatusMeta(selected.status).label}).`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#111111] bg-white text-[#111111] px-4 py-2.5 text-xs font-semibold hover:bg-[#FFD600] transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" /> Contact via WhatsApp
+                </a>
               </div>
 
               {/* Secure Payment Link & WhatsApp Hook */}
