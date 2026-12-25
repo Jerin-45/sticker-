@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   title: "GENZ POSTERS — Your Space. Your Vibe.",
   description:
     "Modern editorial wall posters, waterproof die-cut vinyl stickers, curated wall packs, and a live custom print studio. Pan-India express shipping.",
+  icons: {
+    icon: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({

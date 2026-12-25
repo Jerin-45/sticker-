@@ -8,14 +8,18 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
       className="group inline-flex items-center gap-2.5 select-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
     >
       <span
-        className={`relative flex h-9 w-9 items-center justify-center rounded-xl font-display font-bold text-sm tracking-tight transition-colors duration-200 ${
+        className={`relative flex h-9 w-9 items-center justify-center rounded-xl p-1 transition-transform duration-200 group-hover:scale-105 ${
           dark
-            ? "bg-surface text-primary"
-            : "bg-primary text-background group-hover:bg-accent group-hover:text-primary"
+            ? "bg-primary border border-surface/15"
+            : "bg-primary"
         }`}
       >
-        GZ
-        <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-background" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/genz-logo.png"
+          alt="GENZ POSTERS logo"
+          className="h-full w-full object-contain"
+        />
       </span>
       <span className="flex flex-col leading-none">
         <span

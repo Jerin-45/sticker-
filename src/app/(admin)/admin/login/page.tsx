@@ -120,8 +120,13 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-[#FFFFFF] text-[#111111] flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-[#E5E5E5] bg-white p-6 sm:p-8 space-y-6 shadow-sm">
         <div className="flex items-center gap-3">
-          <span className="h-11 w-11 rounded-xl bg-[#111111] text-white font-display font-bold text-base flex items-center justify-center shrink-0">
-            GZ
+          <span className="h-11 w-11 rounded-xl bg-[#111111] p-1.5 flex items-center justify-center shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/genz-logo.png"
+              alt="GENZ POSTERS"
+              className="h-full w-full object-contain"
+            />
           </span>
           <div>
             <h1 className="font-display font-bold text-xl tracking-tight leading-none">

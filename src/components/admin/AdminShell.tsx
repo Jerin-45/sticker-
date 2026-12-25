@@ -152,8 +152,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col bg-[#111111] text-white border-r border-white/10">
       <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
         <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden">
-          <span className="h-8 w-8 rounded-lg bg-[#FFD600] text-[#111111] font-display font-bold text-sm flex items-center justify-center shrink-0">
-            GZ
+          <span className="h-8 w-8 rounded-lg bg-[#111111] border border-white/15 p-1 flex items-center justify-center shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/genz-logo.png"
+              alt="GENZ POSTERS"
+              className="h-full w-full object-contain"
+            />
           </span>
           {(!collapsed || isMobile) && (
             <div className="leading-none truncate">
