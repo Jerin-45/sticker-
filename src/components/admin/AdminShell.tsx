@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  ExternalLink,
   FolderTree,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  Store,
   Tag,
   Users,
   X,
@@ -154,20 +156,41 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               ? pathname === "/admin/products"
               : pathname.startsWith(item.href);
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              title={collapsed && !isMobile ? item.label : undefined}
-              onClick={() => setSidebarOpen(false)}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-[#FFD600] text-[#111111] font-semibold"
-                  : "text-white/75 hover:bg-white/10 hover:text-white"
-              } ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
-            >
-              <item.icon className="w-4 h-4 shrink-0" />
-              {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-            </Link>
+            <React.Fragment key={item.href}>
+              <Link
+                href={item.href}
+                title={collapsed && !isMobile ? item.label : undefined}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#FFD600] text-[#111111] font-semibold"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                } ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+              </Link>
+              {item.href === "/admin" && (
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={collapsed && !isMobile ? "View Store" : undefined}
+                  onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-[#FFD600] transition-colors ${
+                    collapsed && !isMobile ? "justify-center px-2" : "justify-between"
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Store className="w-4 h-4 shrink-0 text-[#FFD600]" />
+                    {(!collapsed || isMobile) && <span className="truncate">View Store</span>}
+                  </span>
+                  {(!collapsed || isMobile) && (
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                  )}
+                </a>
+              )}
+            </React.Fragment>
           );
         })}
       </nav>
