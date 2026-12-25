@@ -61,11 +61,16 @@ export async function validateAndBuildAuthoritativeOrder(
   for (const rawItem of items) {
     if (rawItem.customDesign) {
       if (rawItem.customDesign.kind === "poster") {
-        if (rawItem.customDesign.size !== "A4" && rawItem.customDesign.size !== "A5") {
+        const allowedSizes = rawItem.customDesign.isPackItem
+          ? ["A5", "A4", "A3"]
+          : ["A4", "A5"];
+        if (!allowedSizes.includes(rawItem.customDesign.size)) {
           return {
             ok: false,
             status: 400,
-            error: "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
+            error: rawItem.customDesign.isPackItem
+              ? "Poster pack items are only available in A5, A4, and A3 sizes."
+              : "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
           };
         }
       }
@@ -139,11 +144,13 @@ export async function validateAndBuildAuthoritativeOrder(
       };
     }
 
+    const isPackVariant = rawItem.variantId.startsWith("pack_");
+    const packSize = isPackVariant ? rawItem.variantId.replace("pack_", "") : "";
     const baseVariantId = rawItem.variantId.replace(/_(matte|glossy)$/, "");
     const variant =
       product.variants.find((v) => v.id === baseVariantId) ?? product.variants[0];
 
-    if (!variant || !product.inStock || variant.stock < rawItem.quantity) {
+    if (!variant || !product.inStock || (!isPackVariant && variant.stock < rawItem.quantity)) {
       return {
         ok: false,
         status: 409,
@@ -151,8 +158,17 @@ export async function validateAndBuildAuthoritativeOrder(
       };
     }
 
-    const finishSurcharge = rawItem.selectedFinish === "Glossy Finish" ? 20 : 0;
-    const authoritativePrice = variant.price + finishSurcharge;
+    const finishSurcharge =
+      !isPackVariant && rawItem.selectedFinish === "Glossy Finish" ? 20 : 0;
+    const authoritativePrice =
+      isPackVariant && (packSize === "A5" || packSize === "A4" || packSize === "A3")
+        ? calculateConfiguredCustomPosterPrice(
+            packSize,
+            "Matte Art Sheet",
+            "300 GSM",
+            storeSettings.customPrinting
+          )
+        : variant.price + finishSurcharge;
 
     verifiedCartItems.push({
       key: `${product.id}_${variant.id}`,

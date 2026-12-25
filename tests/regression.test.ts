@@ -149,4 +149,25 @@ test("Custom poster rules: A4/A5 only, fixed Matte Art Sheet & 300 GSM pricing",
     orientation: "portrait",
   });
   assert.equal(badA3.success, false);
+
+  const packA3 = customDesignSchema.safeParse({
+    kind: "poster",
+    isPackItem: true,
+    imageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    fileName: "sample.jpg",
+    size: "A3",
+    finish: "Matte Art Sheet",
+    sheetType: "Matte Art Sheet",
+    gsm: "300 GSM",
+    orientation: "portrait",
+  });
+  assert.equal(packA3.success, true);
+
+  const a3PackPrice = calculateConfiguredCustomPosterPrice(
+    "A3",
+    "Matte Art Sheet",
+    "300 GSM",
+    DEMO_SETTINGS.customPrinting
+  );
+  assert.equal(a3PackPrice, 299);
 });

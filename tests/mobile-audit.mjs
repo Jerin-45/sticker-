@@ -13,6 +13,7 @@ const PAGES = [
   { name: "home", path: "/" },
   { name: "posters", path: "/posters" },
   { name: "stickers", path: "/stickers" },
+  { name: "build-pack", path: "/build-pack" },
   { name: "customize-poster", path: "/customize" },
   { name: "customize-sticker", path: "/customize/sticker" },
   { name: "cart", path: "/cart" },

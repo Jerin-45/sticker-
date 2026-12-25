@@ -22,6 +22,7 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/posters", label: "Posters" },
   { href: "/stickers", label: "Stickers" },
+  { href: "/build-pack", label: "Build Pack" },
   { href: "/customize", label: "Customize", highlight: true },
 ];
 

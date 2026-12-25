@@ -92,13 +92,19 @@ export const customDesignSchema = z.object({
     .optional(),
   quantityPack: z.number().int().min(1).max(200).optional(),
   notes: z.string().trim().max(280).optional(),
+  isPackItem: z.boolean().optional(),
 }).superRefine((data, ctx) => {
-  if (data.kind === "poster" && data.size !== "A4" && data.size !== "A5") {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["size"],
-      message: "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
-    });
+  if (data.kind === "poster") {
+    const allowed = data.isPackItem ? ["A5", "A4", "A3"] : ["A4", "A5"];
+    if (!allowed.includes(data.size)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["size"],
+        message: data.isPackItem
+          ? "Poster pack items are available in A5, A4, and A3 sizes."
+          : "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
+      });
+    }
   }
 });
 

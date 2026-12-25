@@ -124,6 +124,7 @@ export interface CustomDesignSpec {
   cloudinaryPublicId?: string;
   cloudinaryAssetUrl?: string;
   uploadProvider?: "cloudinary" | "local_demo";
+  isPackItem?: boolean;
 }
 
 export interface CartItem {
