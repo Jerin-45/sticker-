@@ -27,7 +27,12 @@ import {
 import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { useToast } from "@/components/ToastProvider";
-import { PosterCropModal, renderCroppedDataUrl } from "./PosterCropModal";
+import {
+  estimateEffectiveDpiForSize,
+  getPaperAspectRatio,
+  PosterCropModal,
+  renderCroppedDataUrl,
+} from "./PosterCropModal";
 
 const ACCEPTED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -40,12 +45,14 @@ interface PosterCardItem {
   id: string;
   file: File;
   fileName: string;
+  fileSizeBytes: number;
   localPreviewUrl: string;
   croppedPreviewUrl: string;
   naturalWidth: number;
   naturalHeight: number;
   orientation: PosterOrientation;
   zoom: number;
+  rotation: number;
   croppedAreaPixels: Area;
   sizeId: string;
   sheetTypeId: string;
@@ -86,9 +93,10 @@ function readFileAsDataUrl(file: File): Promise<string> {
 function computeCenterCropArea(
   width: number,
   height: number,
-  orientation: PosterOrientation
+  orientation: PosterOrientation,
+  sizeId = "A4"
 ): Area {
-  const aspect = orientation === "landscape" ? 3 / 2 : 2 / 3;
+  const aspect = getPaperAspectRatio(sizeId, orientation);
   const currentAspect = width / Math.max(1, height);
   if (currentAspect > aspect) {
     const cropW = Math.round(height * aspect);
@@ -113,19 +121,7 @@ function estimateEffectiveDpi(
   cropH: number,
   sizeId: string
 ): number {
-  const dimsMm: Record<string, { w: number; h: number }> = {
-    A5: { w: 148, h: 210 },
-    A4: { w: 210, h: 297 },
-    A3: { w: 297, h: 420 },
-    A2: { w: 420, h: 594 },
-    "13x19": { w: 330, h: 483 },
-  };
-  const mm = dimsMm[sizeId] ?? dimsMm.A4;
-  const longIn = mm.h / 25.4;
-  const shortIn = mm.w / 25.4;
-  const longPx = Math.max(cropW, cropH);
-  const shortPx = Math.min(cropW, cropH);
-  return Math.round(Math.min(longPx / longIn, shortPx / shortIn));
+  return estimateEffectiveDpiForSize(cropW, cropH, sizeId);
 }
 
 export function UnifiedPosterEditor() {
@@ -138,7 +134,7 @@ export function UnifiedPosterEditor() {
   const multiInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
 
-  const maxUploadMb = Math.min(10, cp.maxUploadSizeMb || 10);
+  const maxUploadMb = Math.min(25, cp.maxUploadSizeMb || 25);
   const maxBatchImages = Math.min(25, cp.maxBatchImages || 10);
 
   const enabledSizes = useMemo(() => {
@@ -253,21 +249,24 @@ export function UnifiedPosterEditor() {
     const pixels = await detectImagePixels(localPreviewUrl);
     const orientation: PosterOrientation =
       pixels.width >= pixels.height ? "landscape" : "portrait";
-    const area = computeCenterCropArea(pixels.width, pixels.height, orientation);
-    const croppedPreviewUrl = await renderCroppedDataUrl(localPreviewUrl, area);
+    const sizeId = existingConfig?.sizeId ?? defaultSizeId;
+    const area = computeCenterCropArea(pixels.width, pixels.height, orientation, sizeId);
+    const croppedPreviewUrl = await renderCroppedDataUrl(localPreviewUrl, area, 0);
 
     return {
       id: `poster_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       file,
       fileName: file.name,
+      fileSizeBytes: file.size,
       localPreviewUrl,
       croppedPreviewUrl,
       naturalWidth: pixels.width,
       naturalHeight: pixels.height,
       orientation,
       zoom: 1,
+      rotation: 0,
       croppedAreaPixels: area,
-      sizeId: existingConfig?.sizeId ?? defaultSizeId,
+      sizeId,
       sheetTypeId: existingConfig?.sheetTypeId ?? defaultSheetId,
       gsmId: existingConfig?.gsmId ?? defaultGsmId,
       fitMode: existingConfig?.fitMode ?? "fit-with-border",
@@ -374,19 +373,87 @@ export function UnifiedPosterEditor() {
     const area = computeCenterCropArea(
       card.naturalWidth,
       card.naturalHeight,
-      nextOrientation
+      nextOrientation,
+      card.sizeId
     );
     const croppedPreviewUrl = await renderCroppedDataUrl(
       card.localPreviewUrl,
-      area
+      area,
+      0
     );
     updatePoster(card.id, (p) => ({
       ...p,
       orientation: nextOrientation,
       zoom: 1,
+      rotation: 0,
       croppedAreaPixels: area,
       croppedPreviewUrl,
     }));
+  };
+
+  const handleSizeChange = async (card: PosterCardItem, nextSizeId: string) => {
+    if (card.sizeId === nextSizeId) return;
+    const area = computeCenterCropArea(
+      card.naturalWidth,
+      card.naturalHeight,
+      card.orientation,
+      nextSizeId
+    );
+    const croppedPreviewUrl = await renderCroppedDataUrl(
+      card.localPreviewUrl,
+      area,
+      0
+    );
+    updatePoster(card.id, (p) => ({
+      ...p,
+      sizeId: nextSizeId,
+      zoom: 1,
+      rotation: 0,
+      croppedAreaPixels: area,
+      croppedPreviewUrl,
+    }));
+  };
+
+  const handleLoadSample = async (replaceCardId?: string) => {
+    try {
+      const res = await fetch("/images/poster-ronin.svg");
+      const svgText = await res.text();
+      const svgBlob = new Blob([svgText], { type: "image/svg+xml" });
+      const img = new window.Image();
+      const url = URL.createObjectURL(svgBlob);
+      const pngFile = await new Promise<File>((resolve, reject) => {
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 2400;
+          canvas.height = 3200;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("Canvas unavailable"));
+          ctx.drawImage(img, 0, 0, 2400, 3200);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(
+            (b) => {
+              if (!b) return reject(new Error("Sample export failed"));
+              resolve(new File([b], "sample-crimson-ronin.png", { type: "image/png" }));
+            },
+            "image/png"
+          );
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Failed to load sample image"));
+        };
+        img.src = url;
+      });
+
+      if (replaceCardId) {
+        await handleReplaceFile(replaceCardId, pngFile);
+      } else {
+        await handleFilesSelected([pngFile]);
+      }
+      showToast("Loaded sample high-res poster.");
+    } catch {
+      showToast("Could not load sample poster.", "error");
+    }
   };
 
   const handleApplySameToAll = () => {
@@ -430,7 +497,7 @@ export function UnifiedPosterEditor() {
   }, [posters, cp]);
 
   const buildCardSpec = (card: PosterCardItem): CustomDesignSpec => {
-    const cropAspect = card.orientation === "landscape" ? 3 / 2 : 2 / 3;
+    const cropAspect = getPaperAspectRatio(card.sizeId, card.orientation);
     const dpi = estimateEffectiveDpi(
       card.croppedAreaPixels.width,
       card.croppedAreaPixels.height,
@@ -460,7 +527,7 @@ export function UnifiedPosterEditor() {
         width: Math.round(card.croppedAreaPixels.width),
         height: Math.round(card.croppedAreaPixels.height),
         zoom: card.zoom,
-        rotation: 0,
+        rotation: card.rotation,
         aspectRatio: cropAspect,
       },
       size: card.sizeId,
@@ -677,10 +744,22 @@ export function UnifiedPosterEditor() {
             JPG, JPEG, PNG, or WEBP · Up to {maxUploadMb} MB per image · Up to{" "}
             {maxBatchImages} posters
           </p>
-          <span className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent text-primary px-5 py-2.5 text-xs sm:text-sm font-bold shadow-subtle">
-            <Upload className="w-4 h-4" />
-            {posters.length === 0 ? "Select Images" : "Add More Images"}
-          </span>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-accent text-primary px-5 py-2.5 text-xs sm:text-sm font-bold shadow-subtle">
+              <Upload className="w-4 h-4" />
+              {posters.length === 0 ? "Select Images" : "Add More Images"}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleLoadSample();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-surface px-4 py-2.5 text-xs sm:text-sm font-semibold text-primary hover:bg-surface-subtle"
+            >
+              Load Sample
+            </button>
+          </div>
         </div>
 
         {/* Independent Validation Errors */}
@@ -882,10 +961,7 @@ export function UnifiedPosterEditor() {
                         <select
                           value={card.sizeId}
                           onChange={(e) =>
-                            updatePoster(card.id, (p) => ({
-                              ...p,
-                              sizeId: e.target.value,
-                            }))
+                            void handleSizeChange(card, e.target.value)
                           }
                           className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
                         >
@@ -1233,17 +1309,31 @@ export function UnifiedPosterEditor() {
         )}
       </div>
 
-      {/* Individual 3:2 Crop Modal */}
+      {/* Individual Advanced Crop Modal */}
       {croppingCard && (
         <PosterCropModal
           title={croppingCard.fileName}
           imageSrc={croppingCard.localPreviewUrl}
+          sizeId={croppingCard.sizeId}
+          naturalWidth={croppingCard.naturalWidth}
+          naturalHeight={croppingCard.naturalHeight}
+          fileSizeBytes={croppingCard.fileSizeBytes}
+          minAcceptedPrintDpi={cp.minAcceptedPrintDpi}
+          recommendedPrintDpi={cp.recommendedPrintDpi}
           initialOrientation={croppingCard.orientation}
           initialZoom={croppingCard.zoom}
+          initialRotation={croppingCard.rotation}
+          onChangeImage={(file) => {
+            void handleReplaceFile(croppingCard.id, file);
+          }}
+          onLoadSample={() => {
+            void handleLoadSample(croppingCard.id);
+          }}
           onCancel={() => setCroppingId(null)}
           onConfirm={({
             orientation,
             zoom,
+            rotation,
             croppedAreaPixels,
             croppedPreviewUrl,
           }) => {
@@ -1251,6 +1341,7 @@ export function UnifiedPosterEditor() {
               ...p,
               orientation,
               zoom,
+              rotation,
               croppedAreaPixels,
               croppedPreviewUrl,
             }));

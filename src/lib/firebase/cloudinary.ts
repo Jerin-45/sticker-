@@ -211,8 +211,8 @@ export async function uploadPrivatePrintAsset(
   if (!ALLOWED_ARTWORK_TYPES.has(file.type)) {
     throw new Error("Unsupported file format. Please upload JPG, PNG, or WebP.");
   }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error("File exceeds the 10 MB maximum upload limit.");
+  if (file.size > 25 * 1024 * 1024) {
+    throw new Error("File exceeds the 25 MB maximum upload limit.");
   }
 
   const signedResult = await uploadWithSignature(file, "custom_artwork", folder, onProgress);

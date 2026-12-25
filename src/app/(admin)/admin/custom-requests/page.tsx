@@ -32,6 +32,54 @@ import {
   type CustomRequestStatus,
 } from "@/lib/shared";
 
+function drawRotatedCropToCanvas(
+  img: HTMLImageElement,
+  crop: CustomDesignSpec["cropCoordinates"],
+  targetCanvas: HTMLCanvasElement,
+  isCircle: boolean
+) {
+  const ctx = targetCanvas.getContext("2d");
+  if (!ctx) return;
+  const w = targetCanvas.width;
+  const h = targetCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+  if (isCircle) {
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+  }
+  const rotation = crop?.rotation ?? 0;
+  if (rotation !== 0) {
+    const rotRad = (rotation * Math.PI) / 180;
+    const nw = img.naturalWidth || 1200;
+    const nh = img.naturalHeight || 1600;
+    const bW = Math.max(1, Math.round(Math.abs(Math.cos(rotRad) * nw) + Math.abs(Math.sin(rotRad) * nh)));
+    const bH = Math.max(1, Math.round(Math.abs(Math.sin(rotRad) * nw) + Math.abs(Math.cos(rotRad) * nh)));
+    const temp = document.createElement("canvas");
+    temp.width = bW;
+    temp.height = bH;
+    const tctx = temp.getContext("2d");
+    if (tctx) {
+      tctx.translate(bW / 2, bH / 2);
+      tctx.rotate(rotRad);
+      tctx.translate(-nw / 2, -nh / 2);
+      tctx.drawImage(img, 0, 0);
+      if (crop && crop.width > 0 && crop.height > 0) {
+        ctx.drawImage(temp, crop.x, crop.y, crop.width, crop.height, 0, 0, w, h);
+      } else {
+        ctx.drawImage(temp, 0, 0, w, h);
+      }
+      return;
+    }
+  }
+  if (crop && crop.width > 0 && crop.height > 0) {
+    ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, w, h);
+  } else {
+    ctx.drawImage(img, 0, 0, w, h);
+  }
+}
+
 function CroppedPreviewCanvas({ request }: { request: CustomRequest }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -48,20 +96,7 @@ function CroppedPreviewCanvas({ request }: { request: CustomRequest }) {
       const h = Math.round(w / aspect);
       canvas.width = w;
       canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.clearRect(0, 0, w, h);
-      if (request.spec.shape === "circle") {
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-      }
-      if (crop && crop.width > 0 && crop.height > 0) {
-        ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, w, h);
-      } else {
-        ctx.drawImage(img, 0, 0, w, h);
-      }
+      drawRotatedCropToCanvas(img, crop, canvas, request.spec.shape === "circle");
     };
     img.src = src;
   }, [request]);
