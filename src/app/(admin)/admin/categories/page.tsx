@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { AdminSubNav, PRODUCTS_SUB_NAV } from "@/components/admin/AdminSubNav";
 import { getServices } from "@/lib/firebase";
 import { slugify, type Category, type Product, type ProductType } from "@/lib/shared";
 
@@ -77,7 +78,8 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <AdminSubNav tabs={PRODUCTS_SUB_NAV} />
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Catalog Structure

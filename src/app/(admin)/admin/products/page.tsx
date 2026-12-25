@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { AdminSubNav, PRODUCTS_SUB_NAV } from "@/components/admin/AdminSubNav";
 import { getServices } from "@/lib/firebase";
 import {
   formatINR,
@@ -204,7 +205,8 @@ export default function AdminProductsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <AdminSubNav tabs={PRODUCTS_SUB_NAV} />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">

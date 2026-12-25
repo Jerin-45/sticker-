@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Clock, CreditCard } from "lucide-react";
+import { AdminSubNav, SALES_SUB_NAV } from "@/components/admin/AdminSubNav";
 import { getServices } from "@/lib/firebase";
 import { formatINR, formatShortDate, type Order } from "@/lib/shared";
 
@@ -34,7 +35,8 @@ export default function AdminPaymentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <AdminSubNav tabs={SALES_SUB_NAV} />
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
           Finance &amp; Reconciliation

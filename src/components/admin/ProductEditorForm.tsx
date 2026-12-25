@@ -295,10 +295,10 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
       </div>
 
       <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6 sm:p-8 space-y-7">
-        {/* 1. Basic Info */}
+        {/* 1. Product Details */}
         <section className="space-y-4">
           <h2 className="font-display font-bold text-base border-b border-[#E5E5E5] pb-2">
-            1. Basic Information
+            1. Product Details
           </h2>
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
@@ -338,28 +338,14 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">Short Subtitle *</label>
-              <input
-                value={subtitle}
-                onChange={(e) => setSubtitle(e.target.value)}
-                placeholder="e.g. 300 GSM matte cyberpunk art print"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">
-                Production Cost (₹ per unit)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={productionCost}
-                onChange={(e) => setProductionCost(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">Short Tagline *</label>
+            <input
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+              placeholder="e.g. 300 GSM matte cyberpunk art print"
+              className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
+            />
           </div>
 
           <div>
@@ -371,33 +357,13 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
               className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
             />
           </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">Material Spec *</label>
-              <input
-                value={materialSpec}
-                onChange={(e) => setMaterialSpec(e.target.value)}
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">Finish *</label>
-              <input
-                value={finish}
-                onChange={(e) => setFinish(e.target.value)}
-                placeholder="Glare-Free Matte / Glossy UV"
-                className="w-full rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-          </div>
         </section>
 
-        {/* 2. Multiple Images & Reordering */}
+        {/* 2. Image Upload */}
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-2">
             <h2 className="font-display font-bold text-base">
-              2. Product Images ({images.length})
+              2. Image Upload ({images.length})
             </h2>
             <label className="inline-flex items-center gap-2 rounded-xl border border-[#111111] px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[#FFFFFF]">
               <ImagePlus className="w-3.5 h-3.5" />
@@ -477,11 +443,11 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
           </div>
         </section>
 
-        {/* 3. Sizes, Variant-Specific Pricing & Stock */}
+        {/* 3. Price, Size & Stock */}
         <section className="space-y-4">
           <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-2">
             <h2 className="font-display font-bold text-base">
-              3. Sizes, Variant Pricing &amp; Stock
+              3. Price, Size &amp; Stock
             </h2>
             <button
               type="button"
@@ -576,41 +542,75 @@ export function ProductEditorForm({ existing }: { existing?: Product | null }) {
           </div>
         </section>
 
-        {/* 4. Visibility & Merchandising Toggles */}
-        <section className="space-y-3">
-          <h2 className="font-display font-bold text-base border-b border-[#E5E5E5] pb-2">
-            4. Merchandising Toggles
-          </h2>
-          <div className="flex flex-wrap gap-6 text-sm">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={featured}
-                onChange={(e) => setFeatured(e.target.checked)}
-                className="accent-[#FFD600] h-4 w-4"
-              />
-              Featured Product
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={trending}
-                onChange={(e) => setTrending(e.target.checked)}
-                className="accent-[#FFD600] h-4 w-4"
-              />
-              Trending Product
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isNewDrop}
-                onChange={(e) => setIsNewDrop(e.target.checked)}
-                className="accent-[#FFD600] h-4 w-4"
-              />
-              New Arrival
-            </label>
+        {/* Advanced Settings (Optional) */}
+        <details className="rounded-xl border border-[#E5E5E5] bg-[#FAF9F6] p-4">
+          <summary className="cursor-pointer font-display font-bold text-sm text-[#111111] select-none">
+            Advanced Settings (Material, Cost &amp; Homepage Visibility)
+          </summary>
+          <div className="mt-4 space-y-4">
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  Production Cost (₹ per unit)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={productionCost}
+                  onChange={(e) => setProductionCost(e.target.value)}
+                  className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">Material Spec</label>
+                <input
+                  value={materialSpec}
+                  onChange={(e) => setMaterialSpec(e.target.value)}
+                  className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">Finish</label>
+                <input
+                  value={finish}
+                  onChange={(e) => setFinish(e.target.value)}
+                  placeholder="Glare-Free Matte / Glossy UV"
+                  className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-6 text-sm pt-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  className="accent-[#FFD600] h-4 w-4"
+                />
+                Featured Product
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={trending}
+                  onChange={(e) => setTrending(e.target.checked)}
+                  className="accent-[#FFD600] h-4 w-4"
+                />
+                Trending Product
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isNewDrop}
+                  onChange={(e) => setIsNewDrop(e.target.checked)}
+                  className="accent-[#FFD600] h-4 w-4"
+                />
+                New Arrival
+              </label>
+            </div>
           </div>
-        </section>
+        </details>
 
         {error && (
           <p role="alert" className="text-xs font-semibold text-[#111111]">

@@ -29,18 +29,59 @@ import type { UserProfile } from "@/lib/shared";
 import { isAuthorizedAdmin } from "@/lib/admin/authGuard";
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Dashboard Overview", icon: LayoutDashboard },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/products/new", label: "Add Product", icon: PlusCircle },
-  { href: "/admin/categories", label: "Categories", icon: FolderTree },
-  { href: "/admin/custom-requests", label: "Custom Requests", icon: Sparkles },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-  { href: "/admin/offers", label: "Offers", icon: Tag },
-  { href: "/admin/inventory", label: "Inventory", icon: Boxes },
-  { href: "/admin/reports", label: "Reports", icon: BarChart3 },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  {
+    href: "/admin",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    match: (p: string) => p === "/admin",
+  },
+  {
+    href: "/admin/products",
+    label: "Products",
+    icon: Package,
+    match: (p: string) =>
+      p.startsWith("/admin/products") ||
+      p.startsWith("/admin/categories") ||
+      p.startsWith("/admin/inventory"),
+  },
+  {
+    href: "/admin/orders",
+    label: "Orders",
+    icon: ShoppingCart,
+    match: (p: string) => p.startsWith("/admin/orders"),
+  },
+  {
+    href: "/admin/custom-requests",
+    label: "Custom Requests",
+    icon: Sparkles,
+    match: (p: string) => p.startsWith("/admin/custom-requests"),
+  },
+  {
+    href: "/admin/customers",
+    label: "Customers",
+    icon: Users,
+    match: (p: string) => p.startsWith("/admin/customers"),
+  },
+  {
+    href: "/admin/payments",
+    label: "Sales & Payments",
+    icon: CreditCard,
+    match: (p: string) =>
+      p.startsWith("/admin/payments") || p.startsWith("/admin/reports"),
+  },
+  {
+    href: "/admin/offers",
+    label: "Offers & Coupons",
+    icon: Tag,
+    match: (p: string) =>
+      p.startsWith("/admin/offers") || p.startsWith("/admin/coupons"),
+  },
+  {
+    href: "/admin/settings",
+    label: "Settings",
+    icon: Settings,
+    match: (p: string) => p.startsWith("/admin/settings"),
+  },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -149,12 +190,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <nav aria-label="Admin navigation" className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : item.href === "/admin/products"
-              ? pathname === "/admin/products"
-              : pathname.startsWith(item.href);
+          const active = item.match(pathname);
           return (
             <React.Fragment key={item.href}>
               <Link

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Download } from "lucide-react";
+import { AdminSubNav, SALES_SUB_NAV } from "@/components/admin/AdminSubNav";
 import { getServices } from "@/lib/firebase";
 import { formatINR, type Order, type Product } from "@/lib/shared";
 
@@ -49,7 +50,8 @@ export default function AdminReportsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
+      <AdminSubNav tabs={SALES_SUB_NAV} />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#111111] mb-1">
