@@ -89,19 +89,20 @@ export default function HomePage() {
   return (
     <div className="w-full gz-paper-grain text-[#111111] overflow-x-clip">
       {/* 2 & 3. CENTERED ANIMATED LOGO + TWO MAIN CTA BUTTONS */}
-      <section className="relative overflow-hidden border-b border-[#E6E4DF] bg-[#FAF9F6]">
-        {/* Subtle Halftone Edge Pattern & Corner Yellow Highlights */}
+      <section className="relative overflow-hidden border-b border-[#E6E4DF] bg-[#F7F4EB]">
+        {/* Desktop & wide tablet full hero artwork */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 gz-halftone-edges"
+          className="pointer-events-none hidden md:block absolute inset-0 gz-hero-bg"
+        />
+        {/* Mobile & portrait tablet edge-adapted artwork */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none md:hidden absolute inset-y-0 left-0 w-24 sm:w-36 opacity-80 gz-hero-edge-left"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 gz-corner-glow-tl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 gz-corner-glow-br"
+          className="pointer-events-none md:hidden absolute inset-y-0 right-0 w-24 sm:w-36 opacity-80 gz-hero-edge-right"
         />
 
         <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 flex flex-col items-center text-center">

@@ -92,6 +92,44 @@
   .gz-section-fade {
     background: linear-gradient(180deg, rgba(230, 228, 223, 0.32) 0%, #FAF9F6 28px, #FAF9F6 calc(100% - 28px), rgba(230, 228, 223, 0.28) 100%);
   }
+
+  .gz-hero-bg {
+    background-color: #F7F4EB;
+    background-image: url("/images/genz-hero.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    animation: hero-bg-fade-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gz-hero-edge-left {
+    background-image: url("/images/genz-hero.png");
+    background-size: auto 100%;
+    background-position: left center;
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+    animation: hero-bg-fade-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gz-hero-edge-right {
+    background-image: url("/images/genz-hero.png");
+    background-size: auto 100%;
+    background-position: right center;
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(270deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+    mask-image: linear-gradient(270deg, #000 0%, rgba(0, 0, 0, 0.55) 60%, transparent 100%);
+    animation: hero-bg-fade-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes hero-bg-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes halftone-drift {
@@ -130,7 +168,10 @@
 @media (prefers-reduced-motion: reduce) {
   .gz-halftone-edges,
   .gz-corner-glow-tl,
-  .gz-corner-glow-br {
+  .gz-corner-glow-br,
+  .gz-hero-bg,
+  .gz-hero-edge-left,
+  .gz-hero-edge-right {
     animation: none !important;
   }
 }
