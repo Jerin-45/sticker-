@@ -59,7 +59,24 @@ export function validateAndBuildAuthoritativeOrder(
 
   for (const rawItem of items) {
     if (rawItem.customDesign) {
-      const spec = rawItem.customDesign;
+      if (rawItem.customDesign.kind === "poster") {
+        if (rawItem.customDesign.size !== "A4" && rawItem.customDesign.size !== "A5") {
+          return {
+            ok: false,
+            status: 400,
+            error: "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
+          };
+        }
+      }
+      const spec =
+        rawItem.customDesign.kind === "poster"
+          ? {
+              ...rawItem.customDesign,
+              sheetType: "Matte Art Sheet",
+              gsm: "300 GSM",
+              finish: "Matte Art Sheet",
+            }
+          : rawItem.customDesign;
       if (spec.kind === "poster" && !/\.(jpg|jpeg|png|webp|svg)$/i.test(spec.fileName)) {
         return {
           ok: false,
@@ -69,14 +86,12 @@ export function validateAndBuildAuthoritativeOrder(
       }
       const authoritativePrice =
         spec.kind === "poster"
-          ? spec.sheetType || spec.gsm
-            ? calculateConfiguredCustomPosterPrice(
-                spec.size,
-                spec.sheetType,
-                spec.gsm,
-                storeSettings.customPrinting
-              )
-            : calculateCustomPosterPrice(spec.size, spec.finish)
+          ? calculateConfiguredCustomPosterPrice(
+              spec.size,
+              spec.sheetType,
+              spec.gsm,
+              storeSettings.customPrinting
+            )
           : calculateCustomStickerPackPrice(
               spec.size,
               spec.finish,

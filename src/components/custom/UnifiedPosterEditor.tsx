@@ -138,33 +138,44 @@ export function UnifiedPosterEditor() {
   const maxBatchImages = Math.min(25, cp.maxBatchImages || 10);
 
   const enabledSizes = useMemo(() => {
-    const list = cp.posterSizes.filter((s) => s.enabled);
-    return list.length > 0 ? list : cp.posterSizes;
+    const allowed = cp.posterSizes.filter(
+      (s) => s.enabled && (s.id === "A4" || s.id === "A5")
+    );
+    if (allowed.length > 0) return allowed;
+    const fallbackAllowed = cp.posterSizes.filter(
+      (s) => s.id === "A4" || s.id === "A5"
+    );
+    return fallbackAllowed.length > 0
+      ? fallbackAllowed
+      : [
+          {
+            id: "A4",
+            label: "A4",
+            widthMm: 210,
+            heightMm: 297,
+            price: 179,
+            note: "210 × 297 mm · Standard wall",
+            enabled: true,
+          },
+          {
+            id: "A5",
+            label: "A5",
+            widthMm: 148,
+            heightMm: 210,
+            price: 129,
+            note: "148 × 210 mm · Desk & collage",
+            enabled: true,
+          },
+        ];
   }, [cp.posterSizes]);
 
-  const enabledSheets = useMemo(() => {
-    const list = (cp.sheetTypes ?? []).filter((s) => s.enabled);
-    return list.length > 0
-      ? list
-      : [
-          { id: "matte-art", label: "Matte Art Sheet", surcharge: 0, enabled: true },
-          { id: "gloss-art", label: "Gloss Art Sheet", surcharge: 20, enabled: true },
-        ];
-  }, [cp.sheetTypes]);
+  const FIXED_SHEET_TYPE = "Matte Art Sheet";
+  const FIXED_GSM = "300 GSM";
 
-  const enabledGsm = useMemo(() => {
-    const list = (cp.gsmOptions ?? []).filter((g) => g.enabled);
-    return list.length > 0
-      ? list
-      : [
-          { id: "250gsm", label: "250 GSM", gsm: 250, surcharge: 0, enabled: true },
-          { id: "300gsm", label: "300 GSM", gsm: 300, surcharge: 30, enabled: true },
-        ];
-  }, [cp.gsmOptions]);
-
-  const defaultSizeId = enabledSizes[0]?.id ?? "A4";
-  const defaultSheetId = enabledSheets[0]?.id ?? "matte-art";
-  const defaultGsmId = enabledGsm[0]?.id ?? "250gsm";
+  const defaultSizeId =
+    enabledSizes.find((s) => s.id === "A4")?.id ?? enabledSizes[0]?.id ?? "A4";
+  const defaultSheetId = FIXED_SHEET_TYPE;
+  const defaultGsmId = FIXED_GSM;
 
   const [posters, setPosters] = useState<PosterCardItem[]>([]);
   const [batchErrors, setBatchErrors] = useState<string[]>([]);
@@ -466,20 +477,20 @@ export function UnifiedPosterEditor() {
           : {
               ...p,
               sizeId: source.sizeId,
-              sheetTypeId: source.sheetTypeId,
-              gsmId: source.gsmId,
+              sheetTypeId: FIXED_SHEET_TYPE,
+              gsmId: FIXED_GSM,
               fitMode: source.fitMode,
             }
       )
     );
-    showToast("Applied Poster #1 size, paper, GSM & fit to all posters.");
+    showToast("Applied Poster #1 size & fit to all posters.");
   };
 
   const getUnitPrice = (card: PosterCardItem) =>
     calculateConfiguredCustomPosterPrice(
       card.sizeId,
-      card.sheetTypeId,
-      card.gsmId,
+      FIXED_SHEET_TYPE,
+      FIXED_GSM,
       cp
     );
 
@@ -531,9 +542,9 @@ export function UnifiedPosterEditor() {
         aspectRatio: cropAspect,
       },
       size: card.sizeId,
-      finish: card.sheetTypeId,
-      sheetType: card.sheetTypeId,
-      gsm: card.gsmId,
+      finish: FIXED_SHEET_TYPE,
+      sheetType: FIXED_SHEET_TYPE,
+      gsm: FIXED_GSM,
       fitMode: card.fitMode,
       border:
         card.fitMode === "fit-with-border" ? "gallery-white" : "full-bleed",
@@ -608,10 +619,6 @@ export function UnifiedPosterEditor() {
     posters.forEach((card, index) => {
       const sizeObj =
         enabledSizes.find((s) => s.id === card.sizeId) ?? enabledSizes[0];
-      const sheetObj =
-        enabledSheets.find((s) => s.id === card.sheetTypeId) ?? enabledSheets[0];
-      const gsmObj =
-        enabledGsm.find((g) => g.id === card.gsmId) ?? enabledGsm[0];
       const unitPrice = getUnitPrice(card);
       const orientLabel =
         card.orientation === "landscape" ? "Horizontal" : "Vertical";
@@ -626,13 +633,13 @@ export function UnifiedPosterEditor() {
         {
           key: `custom_poster_${card.id}_${Date.now()}_${index}`,
           productId: "custom_poster",
-          variantId: `${card.sizeId}_${card.sheetTypeId}_${card.gsmId}_${card.orientation}_${card.id.slice(-5)}`,
+          variantId: `${card.sizeId}_matte-art_300gsm_${card.orientation}_${card.id.slice(-5)}`,
           slug: "customize",
           title: `Custom Poster — ${card.fileName.replace(/\.[^.]+$/, "").slice(0, 28)} (${sizeObj.label})`,
           type: "poster",
-          variantLabel: `${sizeObj.label} · ${sheetObj.label} · ${gsmObj.label} · ${orientLabel}`,
+          variantLabel: `${sizeObj.label} · ${FIXED_SHEET_TYPE} · ${FIXED_GSM} · ${orientLabel}`,
           selectedSize: card.sizeId,
-          selectedFinish: `${sheetObj.label} (${gsmObj.label})`,
+          selectedFinish: `${FIXED_SHEET_TYPE} (${FIXED_GSM})`,
           unitPrice,
           quantity: card.quantity,
           image: card.croppedPreviewUrl,
@@ -691,8 +698,9 @@ export function UnifiedPosterEditor() {
               Customize Your Posters
             </h1>
             <p className="text-sm sm:text-base text-muted">
-              Upload up to {maxBatchImages} images at once, crop each to 3:2, pick
-              independent sizes, paper types &amp; GSM, and add your whole wall set to cart.
+              Upload up to {maxBatchImages} images at once, crop each to your print
+              size (A4 or A5 on 300 GSM Matte Art Sheet), and add your whole wall
+              set to cart.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-muted shrink-0">
@@ -797,7 +805,7 @@ export function UnifiedPosterEditor() {
                 Want uniform styling across your wall?
               </p>
               <p className="text-muted text-xs">
-                Copy Poster #1&apos;s size, paper type, GSM, and artwork fit to all{" "}
+                Copy Poster #1&apos;s paper size and artwork fit to all{" "}
                 {posters.length} posters.
               </p>
             </div>
@@ -952,7 +960,7 @@ export function UnifiedPosterEditor() {
                       )}
                     </div>
 
-                    {/* Independent Per-Card Controls */}
+                    {/* Independent Per-Card Controls: Paper Size & Orientation side by side */}
                     <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
                       <label className="space-y-1 min-w-0">
                         <span className="block font-semibold text-[11px] text-muted">
@@ -967,53 +975,7 @@ export function UnifiedPosterEditor() {
                         >
                           {enabledSizes.map((s) => (
                             <option key={s.id} value={s.id}>
-                              {s.label} ({formatINR(s.price)})
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="space-y-1 min-w-0">
-                        <span className="block font-semibold text-[11px] text-muted">
-                          Paper Type
-                        </span>
-                        <select
-                          value={card.sheetTypeId}
-                          onChange={(e) =>
-                            updatePoster(card.id, (p) => ({
-                              ...p,
-                              sheetTypeId: e.target.value,
-                            }))
-                          }
-                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
-                        >
-                          {enabledSheets.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.label}
-                              {s.surcharge > 0 ? ` (+${formatINR(s.surcharge)})` : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label className="space-y-1 min-w-0">
-                        <span className="block font-semibold text-[11px] text-muted">
-                          GSM / Thickness
-                        </span>
-                        <select
-                          value={card.gsmId}
-                          onChange={(e) =>
-                            updatePoster(card.id, (p) => ({
-                              ...p,
-                              gsmId: e.target.value,
-                            }))
-                          }
-                          className="w-full rounded-xl border border-secondary bg-surface px-2.5 py-2 text-xs font-medium text-primary"
-                        >
-                          {enabledGsm.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.label}
-                              {g.surcharge > 0 ? ` (+${formatINR(g.surcharge)})` : ""}
+                              {s.label} · {s.widthMm}×{s.heightMm}mm ({formatINR(s.price)})
                             </option>
                           ))}
                         </select>

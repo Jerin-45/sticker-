@@ -92,6 +92,14 @@ export const customDesignSchema = z.object({
     .optional(),
   quantityPack: z.number().int().min(1).max(200).optional(),
   notes: z.string().trim().max(280).optional(),
+}).superRefine((data, ctx) => {
+  if (data.kind === "poster" && data.size !== "A4" && data.size !== "A5") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["size"],
+      message: "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
+    });
+  }
 });
 
 export const customRequestSubmissionSchema = z.object({

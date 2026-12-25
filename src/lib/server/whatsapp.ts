@@ -57,7 +57,10 @@ export function formatOrderItemsSummary(order: Order): string {
   return order.items
     .map((i) => {
       const size = i.customDesign?.size ?? i.variantLabel;
-      const gsmPart = i.customDesign?.gsm ? `, ${i.customDesign.gsm} GSM` : "";
+      const rawGsm = i.customDesign?.gsm?.trim();
+      const gsmPart = rawGsm
+        ? `, ${/gsm/i.test(rawGsm) ? rawGsm : `${rawGsm} GSM`}`
+        : "";
       return `${i.title} (Size: ${size}${gsmPart}, Qty: ${i.quantity}) — ${formatINR(i.unitPrice * i.quantity)}`;
     })
     .join(", ");

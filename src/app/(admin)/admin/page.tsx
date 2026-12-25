@@ -16,7 +16,6 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { getServices } from "@/lib/firebase";
 import {
   formatINR,
   formatShortDate,
@@ -26,6 +25,12 @@ import {
   type Order,
   type Product,
 } from "@/lib/shared";
+
+interface SliceResult<T> {
+  ok: boolean;
+  data: T[] | null;
+  error: string | null;
+}
 
 function buildDailySeriesFromOrders(orders: Order[]) {
   const days: Array<{ key: string; label: string; value: number }> = [];
@@ -66,35 +71,67 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [requests, setRequests] = useState<CustomRequest[]>([]);
+
+  const [productsError, setProductsError] = useState<string | null>(null);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [requestsError, setRequestsError] = useState<string | null>(null);
+
   const [chartMode, setChartMode] = useState<"daily" | "monthly">("daily");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setProductsError(null);
+    setOrdersError(null);
+    setRequestsError(null);
+
     try {
-      const services = getServices();
-      const [prodList, orderList, reqRes] = await Promise.all([
-        services.products.listProducts({ status: "all", publishedOnly: false }),
-        services.orders.listOrders(),
-        fetch("/api/admin/custom-requests", { cache: "no-store" })
-          .then(async (r) => {
-            if (r.ok) {
-              const json = (await r.json()) as { requests?: CustomRequest[] };
-              return json.requests ?? [];
-            }
-            return services.customRequests.listRequests();
-          })
-          .catch(() => services.customRequests.listRequests()),
-      ]);
-      setProducts(prodList);
-      setOrders(orderList);
-      setRequests(reqRes);
+      const res = await fetch("/api/admin/dashboard-data", {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        const msg =
+          errJson.error || `Failed to load dashboard data (${res.status})`;
+        setProductsError(msg);
+        setOrdersError(msg);
+        setRequestsError(msg);
+        return;
+      }
+
+      const json = (await res.json()) as {
+        products: SliceResult<Product>;
+        orders: SliceResult<Order>;
+        requests: SliceResult<CustomRequest>;
+      };
+
+      if (json.products.ok && json.products.data) {
+        setProducts(json.products.data);
+      } else {
+        setProductsError(json.products.error || "Unable to load products.");
+      }
+
+      if (json.orders.ok && json.orders.data) {
+        setOrders(json.orders.data);
+      } else {
+        setOrdersError(json.orders.error || "Unable to load orders.");
+      }
+
+      if (json.requests.ok && json.requests.data) {
+        setRequests(json.requests.data);
+      } else {
+        setRequestsError(
+          json.requests.error || "Unable to load custom requests."
+        );
+      }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load store dashboard data."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Network error loading dashboard.";
+      setProductsError(msg);
+      setOrdersError(msg);
+      setRequestsError(msg);
     } finally {
       setLoading(false);
     }
@@ -153,30 +190,42 @@ export default function AdminDashboardPage() {
   const kpis = [
     {
       label: "Total Sales",
-      value: formatINR(totalSales),
-      note: `${formatINR(verifiedPayments)} verified paid`,
+      value: ordersError ? "Unavailable" : formatINR(totalSales),
+      note: ordersError
+        ? "Orders data failed to load"
+        : `${formatINR(verifiedPayments)} verified paid`,
       icon: IndianRupee,
     },
     {
       label: "Total Orders",
-      value: String(orders.length),
-      note: `${products.filter((p) => p.published).length} live products`,
+      value: ordersError ? "Unavailable" : String(orders.length),
+      note: productsError
+        ? "Products count unavailable"
+        : `${products.filter((p) => p.published).length} live products`,
       icon: ShoppingCart,
     },
     {
       label: "Pending Orders",
-      value: String(pendingOrdersCount),
-      note: "Awaiting print or dispatch",
+      value: ordersError ? "Unavailable" : String(pendingOrdersCount),
+      note: ordersError ? "Retry to fetch orders" : "Awaiting print or dispatch",
       icon: Clock,
     },
     {
       label: "Estimated Profit",
-      value: formatINR(estimatedProfit),
-      note: "After ~38% print & mailer cost",
+      value: ordersError ? "Unavailable" : formatINR(estimatedProfit),
+      note: ordersError
+        ? "Requires orders data"
+        : "After ~38% print & mailer cost",
       icon: TrendingUp,
       highlight: true,
     },
   ];
+
+  const combinedErrors = [
+    productsError ? `Products: ${productsError}` : null,
+    ordersError ? `Orders: ${ordersError}` : null,
+    requestsError ? `Custom Requests: ${requestsError}` : null,
+  ].filter(Boolean) as string[];
 
   return (
     <div className="space-y-6">
@@ -201,16 +250,23 @@ export default function AdminDashboardPage() {
         </button>
       </div>
 
-      {/* Error State */}
-      {error && (
+      {/* Per-Collection Error Banner */}
+      {combinedErrors.length > 0 && (
         <div
           role="alert"
           className="rounded-xl border border-[#111111] bg-[#FFD600]/20 p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-[#111111]"
         >
-          <span className="inline-flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            {error}
-          </span>
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center gap-2 font-bold">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              Some dashboard data could not be retrieved:
+            </span>
+            <ul className="list-disc pl-6 text-[#111111]">
+              {combinedErrors.map((err, i) => (
+                <li key={i}>{err}</li>
+              ))}
+            </ul>
+          </div>
           <button
             type="button"
             onClick={() => void loadDashboard()}
@@ -294,7 +350,7 @@ export default function AdminDashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#111111] text-white px-4 py-2.5 text-xs font-semibold hover:bg-[#111111]/90 transition-colors"
           >
             <Sparkles className="w-4 h-4 text-[#FFD600]" />
-            Review Custom Requests ({pendingRequests.length})
+            Review Custom Requests ({requestsError ? "?" : pendingRequests.length})
           </Link>
           <Link
             href="/admin/orders"
@@ -329,7 +385,8 @@ export default function AdminDashboardPage() {
                 Needs Review
               </span>
               <h2 className="font-display font-bold text-lg text-[#111111] mt-1">
-                Pending Custom Requests ({pendingRequests.length})
+                Pending Custom Requests (
+                {requestsError ? "—" : pendingRequests.length})
               </h2>
             </div>
             <Link
@@ -342,6 +399,10 @@ export default function AdminDashboardPage() {
 
           {loading ? (
             <div className="h-32 rounded-xl bg-[#F7F7F7] animate-pulse" />
+          ) : requestsError ? (
+            <div className="rounded-xl border border-[#111111]/30 bg-[#FAF9F6] p-5 text-center text-xs text-[#111111]">
+              Could not load custom requests: {requestsError}
+            </div>
           ) : pendingRequests.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#E5E5E5] p-6 text-center text-xs text-[#6B6B6B]">
               No pending custom poster requests right now.
@@ -421,33 +482,39 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="h-48 flex items-end justify-between gap-2.5 pt-3">
-            {chartSeries.map((bar) => {
-              const pct =
-                bar.value === 0 ? 4 : Math.max(10, Math.round((bar.value / maxVal) * 100));
-              return (
-                <div
-                  key={bar.key}
-                  className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end min-w-0"
-                >
-                  <span className="font-mono text-[10px] text-[#6B6B6B] truncate max-w-full">
-                    {bar.value > 0 ? formatINR(bar.value) : "₹0"}
-                  </span>
-                  <div className="w-full max-w-[44px] h-32 bg-[#F7F7F7] rounded-xl flex items-end overflow-hidden p-0.5">
-                    <div
-                      style={{ height: `${pct}%` }}
-                      className={`w-full rounded-lg transition-all duration-300 ${
-                        bar.value > 0 ? "bg-[#FFD600]" : "bg-[#E5E5E5]"
-                      }`}
-                    />
+          {ordersError ? (
+            <div className="h-48 rounded-xl border border-[#111111]/20 bg-[#FAF9F6] flex items-center justify-center text-xs text-[#111111] px-4 text-center">
+              Sales chart unavailable because orders could not be retrieved.
+            </div>
+          ) : (
+            <div className="h-48 flex items-end justify-between gap-2.5 pt-3">
+              {chartSeries.map((bar) => {
+                const pct =
+                  bar.value === 0 ? 4 : Math.max(10, Math.round((bar.value / maxVal) * 100));
+                return (
+                  <div
+                    key={bar.key}
+                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end min-w-0"
+                  >
+                    <span className="font-mono text-[10px] text-[#6B6B6B] truncate max-w-full">
+                      {bar.value > 0 ? formatINR(bar.value) : "₹0"}
+                    </span>
+                    <div className="w-full max-w-[44px] h-32 bg-[#F7F7F7] rounded-xl flex items-end overflow-hidden p-0.5">
+                      <div
+                        style={{ height: `${pct}%` }}
+                        className={`w-full rounded-lg transition-all duration-300 ${
+                          bar.value > 0 ? "bg-[#FFD600]" : "bg-[#E5E5E5]"
+                        }`}
+                      />
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#111111]">
+                      {bar.label}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-semibold text-[#111111]">
-                    {bar.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -468,6 +535,10 @@ export default function AdminDashboardPage() {
         {loading ? (
           <div className="p-5">
             <div className="h-24 rounded-xl bg-[#F7F7F7] animate-pulse" />
+          </div>
+        ) : ordersError ? (
+          <div className="p-8 text-center text-xs text-[#111111]">
+            Could not load orders: {ordersError}
           </div>
         ) : orders.length === 0 ? (
           <div className="p-8 text-center text-xs text-[#6B6B6B]">

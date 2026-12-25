@@ -53,7 +53,12 @@ export async function POST(req: NextRequest) {
 
     const authoritativeItems: CustomRequestPosterItem[] = parsed.data.items.map(
       (entry, index) => {
-        const spec = entry.spec;
+        const spec = {
+          ...entry.spec,
+          sheetType: "Matte Art Sheet",
+          gsm: "300 GSM",
+          finish: "Matte Art Sheet",
+        };
         const unitPrice = calculateConfiguredCustomPosterPrice(
           spec.size,
           spec.sheetType,

@@ -1465,8 +1465,6 @@ export const DEMO_SETTINGS: StoreSettings = {
     posterSizes: [
       { id: "A5", label: "A5", widthMm: 148, heightMm: 210, price: 129, note: "148 × 210 mm · Desk & collage", enabled: true },
       { id: "A4", label: "A4", widthMm: 210, heightMm: 297, price: 179, note: "210 × 297 mm · Standard wall", enabled: true },
-      { id: "A3", label: "A3", widthMm: 297, heightMm: 420, price: 299, note: "297 × 420 mm · Statement print", enabled: true },
-      { id: "A2", label: "A2", widthMm: 420, heightMm: 594, price: 499, note: "420 × 594 mm · Large gallery", enabled: true },
     ],
     stickerSizes: [
       { id: "2x2", label: "2 × 2 in", widthIn: 2, heightIn: 2, baseUnitPrice: 22, note: "Laptop corner & phone", enabled: true },
@@ -1487,13 +1485,9 @@ export const DEMO_SETTINGS: StoreSettings = {
     glossySurcharge: 20,
     sheetTypes: [
       { id: "matte-art", label: "Matte Art Sheet", surcharge: 0, enabled: true },
-      { id: "glossy-photo", label: "Glossy Photo Sheet", surcharge: 20, enabled: true },
-      { id: "satin-velvet", label: "Satin Velvet Sheet", surcharge: 40, enabled: true },
     ],
     gsmOptions: [
-      { id: "250gsm", label: "250 GSM", gsm: 250, surcharge: 0, enabled: true },
-      { id: "300gsm", label: "300 GSM", gsm: 300, surcharge: 30, enabled: true },
-      { id: "350gsm", label: "350 GSM", gsm: 350, surcharge: 60, enabled: true },
+      { id: "300gsm", label: "300 GSM", gsm: 300, surcharge: 0, enabled: true },
     ],
     frameOptions: [
       { id: "unframed", label: "Unframed Print", surcharge: 0, enabled: true },
