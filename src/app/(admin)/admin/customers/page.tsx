@@ -22,7 +22,41 @@ export default function AdminCustomersPage() {
         </h1>
       </div>
 
-      <div className="border border-hairline bg-surface overflow-x-auto">
+      {/* Mobile Cards */}
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {customers.length === 0 ? (
+          <div className="rounded-2xl border border-hairline bg-surface p-6 text-center text-sm text-ink-muted">
+            No customers found yet.
+          </div>
+        ) : (
+          customers.map((c) => (
+            <div
+              key={c.id}
+              className="rounded-2xl border border-hairline bg-surface p-4 space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-primary truncate">{c.name}</p>
+                  <p className="font-mono text-[11px] text-ink-muted break-all">
+                    {c.email ? `${c.email} · ` : ""}{c.phone}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-bold text-primary shrink-0">
+                  {formatINR(c.totalSpent)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline text-xs font-mono text-ink-muted">
+                <span>{c.city || "India"}</span>
+                <span>{c.totalOrders} order(s)</span>
+                <span>{formatShortDate(c.lastOrderAt)}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop / Tablet Table */}
+      <div className="hidden md:block border border-hairline bg-surface overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-sm">
           <thead className="bg-canvas border-b border-hairline font-mono text-[10px] uppercase tracking-widest text-ink-muted">
             <tr>

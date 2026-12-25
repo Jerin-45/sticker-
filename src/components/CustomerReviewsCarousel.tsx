@@ -138,7 +138,7 @@ export function CustomerReviewsCarousel({
           tabIndex={0}
           onKeyDown={handleKeyDown}
           aria-label="Customer reviews slider. Use left and right arrow keys to navigate."
-          className={`flex items-stretch gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar touch-pan-x pb-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl ${
+          className={`flex items-stretch gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl ${
             prefersReducedMotion ? "" : "scroll-smooth"
           }`}
         >
@@ -178,7 +178,7 @@ export function CustomerReviewsCarousel({
 
         {reviews.length > 1 && (
           <div
-            className="flex md:hidden items-center justify-center gap-2 pt-1"
+            className="flex md:hidden items-center justify-center gap-1 pt-1"
             role="tablist"
             aria-label="Customer review pagination"
           >
@@ -192,10 +192,15 @@ export function CustomerReviewsCarousel({
                   aria-selected={isActive}
                   aria-label={`Show review ${idx + 1} of ${reviews.length}`}
                   onClick={() => scrollToIndex(idx)}
-                  className={`h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                    isActive ? "w-6 bg-primary" : "w-2.5 bg-secondary hover:bg-muted"
-                  }`}
-                />
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2.5 rounded-full transition-all ${
+                      isActive ? "w-6 bg-primary" : "w-2.5 bg-secondary"
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
