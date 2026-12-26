@@ -218,15 +218,38 @@ export function BuildPackStudio() {
     });
   }, [catalogProducts, pickerCategory, pickerSearch]);
 
+  const findNextEmptySlot = (list: PackSlot[], fromIdx: number): number | null => {
+    for (let i = fromIdx + 1; i < list.length; i++) {
+      if (list[i].kind === "empty") return i;
+    }
+    for (let i = 0; i < fromIdx; i++) {
+      if (list[i].kind === "empty") return i;
+    }
+    return null;
+  };
+
+  const selectedCountByProductId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of slots) {
+      if (s.kind === "catalog") {
+        map.set(s.product.id, (map.get(s.product.id) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [slots]);
+
   const handleSelectCatalogProduct = (product: Product) => {
     if (pickerSlotIndex === null) return;
-    setSlots((prev) =>
-      prev.map((s, idx) =>
-        idx === pickerSlotIndex ? { slotIndex: idx, kind: "catalog", product } : s
-      )
+    const currentIdx = pickerSlotIndex;
+    const nextSlots = slots.map((s, idx) =>
+      idx === currentIdx ? { slotIndex: idx, kind: "catalog" as const, product } : s
     );
-    setPickerSlotIndex(null);
-    showToast(`Added "${product.title}" to Slot #${pickerSlotIndex + 1}`);
+    setSlots(nextSlots);
+    const nextEmpty = findNextEmptySlot(nextSlots, currentIdx);
+    if (nextEmpty !== null) {
+      setPickerSlotIndex(nextEmpty);
+    }
+    showToast(`Added "${product.title}" to Slot #${currentIdx + 1}`);
   };
 
   const handleRemoveSlot = (slotIndex: number) => {
@@ -296,7 +319,6 @@ export function BuildPackStudio() {
     img.onload = () => {
       const orientation: PosterOrientation =
         img.naturalWidth > img.naturalHeight ? "landscape" : "portrait";
-      setPickerSlotIndex(null);
       setCropDraft({
         slotIndex: targetSlotIndex,
         file,
@@ -327,29 +349,36 @@ export function BuildPackStudio() {
     const slotIdx = cropDraft.slotIndex;
     const cardId = `pack_custom_${Date.now()}_${slotIdx}`;
 
-    setSlots((prev) =>
-      prev.map((s, idx) =>
-        idx === slotIdx
-          ? {
-              slotIndex: idx,
-              kind: "custom",
-              id: cardId,
-              fileName: cropDraft.fileName,
-              localPreviewUrl: cropDraft.imageSrc,
-              croppedPreviewUrl: result.croppedPreviewUrl,
-              naturalWidth: cropDraft.naturalWidth,
-              naturalHeight: cropDraft.naturalHeight,
-              fileSizeBytes: cropDraft.fileSizeBytes,
-              orientation: result.orientation,
-              zoom: result.zoom,
-              rotation: result.rotation,
-              croppedAreaPixels: result.croppedAreaPixels,
-              uploadProvider: "local_demo",
-              uploadStatus: cropDraft.file ? "uploading" : "uploaded",
-            }
-          : s
-      )
+    const nextSlots = slots.map((s, idx) =>
+      idx === slotIdx
+        ? {
+            slotIndex: idx,
+            kind: "custom" as const,
+            id: cardId,
+            fileName: cropDraft.fileName,
+            localPreviewUrl: cropDraft.imageSrc,
+            croppedPreviewUrl: result.croppedPreviewUrl,
+            naturalWidth: cropDraft.naturalWidth,
+            naturalHeight: cropDraft.naturalHeight,
+            fileSizeBytes: cropDraft.fileSizeBytes,
+            orientation: result.orientation,
+            zoom: result.zoom,
+            rotation: result.rotation,
+            croppedAreaPixels: result.croppedAreaPixels,
+            uploadProvider: "local_demo" as const,
+            uploadStatus: (cropDraft.file ? "uploading" : "uploaded") as
+              | "uploading"
+              | "uploaded",
+          }
+        : s
     );
+    setSlots(nextSlots);
+    if (pickerSlotIndex !== null) {
+      const nextEmpty = findNextEmptySlot(nextSlots, slotIdx);
+      if (nextEmpty !== null) {
+        setPickerSlotIndex(nextEmpty);
+      }
+    }
 
     const fileToUpload = cropDraft.file;
     setCropDraft(null);
@@ -831,7 +860,7 @@ export function BuildPackStudio() {
         </div>
       </div>
 
-      {/* Slot Picker Modal */}
+      {/* Slot Picker Bottom Sheet (Mobile) / Modal (Desktop) */}
       {pickerSlotIndex !== null && (
         <div
           className="fixed inset-0 z-[80] bg-primary/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -839,14 +868,15 @@ export function BuildPackStudio() {
           aria-modal="true"
           aria-label={`Select poster for Slot ${pickerSlotIndex + 1}`}
         >
-          <div className="w-full max-w-3xl max-h-[90vh] rounded-t-2xl sm:rounded-2xl bg-surface border border-secondary flex flex-col overflow-hidden shadow-elevated">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-secondary">
-              <div>
-                <h3 className="font-display font-bold text-lg text-primary">
-                  Select Poster for Slot #{pickerSlotIndex + 1}
+          <div className="w-full max-w-3xl h-[88vh] sm:h-auto sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl bg-surface border border-secondary flex flex-col overflow-hidden shadow-elevated">
+            <div className="sm:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-secondary shrink-0" />
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-secondary shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-display font-bold text-base sm:text-lg text-primary truncate">
+                  Filling Slot #{pickerSlotIndex + 1}
                 </h3>
                 <p className="text-xs text-muted">
-                  Size: {activeSizeObj.label} ({activeSizeObj.widthMm}×
+                  {activeSizeObj.label} ({activeSizeObj.widthMm}×
                   {activeSizeObj.heightMm} mm) · 300 GSM Matte Art Sheet
                 </p>
               </div>
@@ -854,14 +884,36 @@ export function BuildPackStudio() {
                 type="button"
                 onClick={() => setPickerSlotIndex(null)}
                 aria-label="Close slot picker"
-                className="h-9 w-9 rounded-full border border-secondary flex items-center justify-center hover:border-primary"
+                className="h-9 w-9 rounded-full border border-secondary flex items-center justify-center hover:border-primary shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
+            {/* "x of y chosen" Progress Bar */}
+            <div className="px-4 sm:px-5 py-2.5 bg-background border-b border-secondary shrink-0 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-display font-bold text-primary">
+                  {filledCount} of {packQty} chosen
+                </span>
+                <span className="text-muted">
+                  {filledCount === packQty
+                    ? "All slots filled — tap Done"
+                    : `${packQty - filledCount} left`}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                <div
+                  className="h-full bg-accent transition-all duration-200"
+                  style={{
+                    width: `${Math.min(100, Math.round((filledCount / Math.max(1, packQty)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
             {/* Tabs */}
-            <div className="flex border-b border-secondary bg-background px-5 pt-3 gap-2">
+            <div className="flex border-b border-secondary bg-background px-4 sm:px-5 pt-2 gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setPickerTab("catalog")}
@@ -888,27 +940,25 @@ export function BuildPackStudio() {
             </div>
 
             {/* Tab Content */}
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
               {pickerTab === "catalog" ? (
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="search"
-                        value={pickerSearch}
-                        onChange={(e) => setPickerSearch(e.target.value)}
-                        placeholder="Search posters by title or tag…"
-                        className="w-full rounded-xl border border-secondary bg-background pl-9 pr-3 py-2 text-xs sm:text-sm text-primary focus:border-primary focus:outline-none"
-                      />
-                    </div>
+                <div className="space-y-3.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="search"
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      placeholder="Search posters by title or tag…"
+                      className="w-full rounded-xl border border-secondary bg-background pl-9 pr-3 py-2 text-xs sm:text-sm text-primary focus:border-primary focus:outline-none"
+                    />
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
                     <button
                       type="button"
                       onClick={() => setPickerCategory("all")}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                         pickerCategory === "all"
                           ? "bg-primary text-background border-primary"
                           : "bg-background text-primary border-secondary hover:border-primary"
@@ -921,7 +971,7 @@ export function BuildPackStudio() {
                         key={cat.id}
                         type="button"
                         onClick={() => setPickerCategory(cat.slug)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                           pickerCategory === cat.slug
                             ? "bg-primary text-background border-primary"
                             : "bg-background text-primary border-secondary hover:border-primary"
@@ -942,29 +992,46 @@ export function BuildPackStudio() {
                     </p>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {filteredCatalog.map((prod) => (
-                        <button
-                          key={prod.id}
-                          type="button"
-                          onClick={() => handleSelectCatalogProduct(prod)}
-                          className="group rounded-xl border border-secondary bg-background p-2 text-left hover:border-primary transition-all"
-                        >
-                          <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-surface border border-secondary">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={prod.images[0]}
-                              alt={prod.title}
-                              className="h-full w-full object-contain p-1 group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-                          <p className="mt-2 text-xs font-bold text-primary line-clamp-1">
-                            {prod.title}
-                          </p>
-                          <p className="text-[11px] text-muted">
-                            {formatINR(unitPrice)} ({activeSizeObj.label})
-                          </p>
-                        </button>
-                      ))}
+                      {filteredCatalog.map((prod) => {
+                        const chosenCount = selectedCountByProductId.get(prod.id) ?? 0;
+                        const isSelected = chosenCount > 0;
+                        return (
+                          <button
+                            key={prod.id}
+                            type="button"
+                            onClick={() => handleSelectCatalogProduct(prod)}
+                            className={`group relative rounded-xl border p-2 text-left transition-all ${
+                              isSelected
+                                ? "border-primary ring-1 ring-primary bg-accent/10"
+                                : "border-secondary bg-background hover:border-primary"
+                            }`}
+                          >
+                            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-surface border border-secondary">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={prod.images[0]}
+                                alt={prod.title}
+                                className="h-full w-full object-contain p-1 group-hover:scale-105 transition-transform"
+                              />
+                              {isSelected && (
+                                <span
+                                  aria-label={`Selected${chosenCount > 1 ? ` ${chosenCount} times` : ""}`}
+                                  className="absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-accent border border-primary px-1.5 py-0.5 text-[10px] font-bold text-primary shadow-sm"
+                                >
+                                  <Check className="w-3 h-3" />
+                                  {chosenCount > 1 ? `×${chosenCount}` : null}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-2 text-xs font-bold text-primary line-clamp-1">
+                              {prod.title}
+                            </p>
+                            <p className="text-[11px] text-muted">
+                              {formatINR(unitPrice)} ({activeSizeObj.label})
+                            </p>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1021,6 +1088,20 @@ export function BuildPackStudio() {
                   )}
                 </div>
               )}
+            </div>
+
+            {/* Bottom Sheet Footer: "x of y chosen" + Done */}
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-secondary bg-surface shrink-0">
+              <span className="text-xs sm:text-sm font-display font-bold text-primary">
+                {filledCount} of {packQty} chosen
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickerSlotIndex(null)}
+                className="min-h-[40px] rounded-xl bg-accent text-primary px-6 py-2 text-xs sm:text-sm font-bold hover:bg-accent-hover transition-colors"
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>
