@@ -42,6 +42,7 @@ import {
   PosterCropModal,
 } from "@/components/custom/PosterCropModal";
 import { PackSizeModelPreview, type PackSizeId } from "./PackSizeModelPreview";
+import { PackWallPreview } from "./PackWallPreview";
 
 type PackSlot =
   | {
@@ -693,13 +694,26 @@ export function BuildPackStudio() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="font-display font-bold text-xl sm:text-2xl text-primary">
-                3. Interactive Wall Arrangement ({filledCount} / {packQty})
+                3. Wall Preview &amp; Arrangement ({filledCount} / {packQty})
               </h2>
               <p className="text-xs sm:text-sm text-muted">
-                Click any slot to choose a published catalogue poster or upload your own photo. Use arrows to rearrange.
+                Scaled to real {activeSizeObj.label} ({activeSizeObj.widthMm}×{activeSizeObj.heightMm} mm) paper proportions. Tap any slot to pick or replace a poster.
               </p>
             </div>
           </div>
+
+          <PackWallPreview
+            slots={slots}
+            packQty={packQty}
+            sizeLabel={activeSizeObj.label}
+            widthMm={activeSizeObj.widthMm}
+            heightMm={activeSizeObj.heightMm}
+            onSlotTap={(idx) => {
+              setPickerTab(slots[idx]?.kind === "custom" ? "upload" : "catalog");
+              setUploadError(null);
+              setPickerSlotIndex(idx);
+            }}
+          />
 
           <div className="rounded-2xl border border-secondary bg-[#F7F4EB] p-4 sm:p-6">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -824,38 +838,39 @@ export function BuildPackStudio() {
         </section>
       </div>
 
-      {/* Sticky Bottom Summary & Add Pack to Cart Bar */}
+      {/* Sticky Bottom Summary & Add to Cart Bar */}
       <div className="fixed bottom-0 inset-x-0 z-40 border-t border-secondary bg-surface/95 backdrop-blur-md shadow-elevated">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-4 gap-y-1 text-xs sm:text-sm">
-            <div>
-              <span className="font-display font-bold text-primary">
-                {filledCount} / {packQty} Posters
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-3 gap-y-1 min-w-0">
+            <span className="font-display font-bold text-xs sm:text-sm text-primary whitespace-nowrap">
+              {filledCount} of {packQty} chosen
+            </span>
+
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <span className="font-display font-extrabold text-base sm:text-lg text-primary">
+                {formatINR(totalPackPrice)}
               </span>
-              <span className="text-muted ml-2">
-                {activeSizeObj.label} · 300 GSM Matte
+              <span className="text-xs text-muted line-through">
+                {formatINR(packQty * unitPrice)}
+              </span>
+              <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] sm:text-xs font-bold text-primary whitespace-nowrap">
+                Save {formatINR(Math.max(0, packQty * unitPrice - totalPackPrice))}
               </span>
             </div>
-            <div className="font-display font-extrabold text-base sm:text-lg text-primary">
-              {formatINR(totalPackPrice)}
-            </div>
-            {!isPackComplete && (
-              <span className="text-[11px] font-semibold text-primary bg-accent/40 px-2 py-0.5 rounded">
-                Fill {packQty - filledCount} more slot(s) for {selectedOffer.title}
-              </span>
-            )}
           </div>
 
           <button
             type="button"
             onClick={handleAddPackToCart}
             disabled={!isPackComplete || hasUploading}
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-6 py-2.5 text-sm font-bold hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-5 py-2 text-xs sm:text-sm font-bold hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed transition-colors shrink-0"
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-4 h-4 shrink-0" />
             {hasUploading
               ? "Uploading Artwork…"
-              : `Add Pack to Cart (${formatINR(totalPackPrice)})`}
+              : isPackComplete
+                ? `Add to Cart · ${formatINR(totalPackPrice)}`
+                : `Add to Cart (${packQty - filledCount} left)`}
           </button>
         </div>
       </div>
