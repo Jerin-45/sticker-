@@ -2,12 +2,15 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, Instagram, Lock, Mail, MapPin, Phone, Youtube, Globe } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { useStoreSettings } from "./SettingsProvider";
 
 export function Footer() {
+  const pathname = usePathname();
   const settings = useStoreSettings();
+  const isBuildPack = pathname.startsWith("/build-pack");
   const { general, contact, social, shipping, storefront } = settings;
 
   const rawAdminUrl = process.env.NEXT_PUBLIC_ADMIN_URL?.trim() || "/admin/login";
@@ -32,7 +35,14 @@ export function Footer() {
   }
 
   return (
-    <footer className="bg-primary text-background border-t border-primary">
+    <footer
+      style={
+        isBuildPack
+          ? { paddingBottom: "calc(var(--pack-sticky-bar-h, 112px) + 16px)" }
+          : undefined
+      }
+      className="bg-primary text-background border-t border-primary"
+    >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-14 lg:py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12">
           {/* Brand */}

@@ -65,15 +65,17 @@ export function PackWallPreview({
         </span>
       </div>
 
-      {/* Real-Ratio Wall Grid */}
+      {/* Real-Ratio Wall Grid (mobile/tablet: column grid; desktop lg+: 150px centered wrapping slots) */}
       <div
         className="w-full rounded-xl border border-[#E6E4DF] bg-[#FAF9F6] p-3 sm:p-5 shadow-inner"
       >
         <div
-          style={{
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          }}
-          className="grid gap-1.5 sm:gap-3 items-center justify-items-center"
+          style={
+            {
+              "--wall-cols": cols,
+            } as React.CSSProperties
+          }
+          className="grid grid-cols-[repeat(var(--wall-cols),minmax(0,1fr))] gap-1.5 sm:gap-3 items-center justify-items-center lg:flex lg:flex-wrap lg:justify-center lg:gap-4"
         >
           {slots.map((slot, idx) => {
             const isLandscape =
@@ -95,7 +97,7 @@ export function PackWallPreview({
                         slot.kind === "catalog" ? slot.product.title : slot.fileName
                       }. Tap to replace`
                 }
-                className={`group relative w-full overflow-hidden rounded-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                className={`group relative w-full lg:w-[150px] lg:shrink-0 overflow-hidden rounded-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   slot.kind === "empty"
                     ? "border border-dashed border-primary/45 bg-surface hover:border-primary hover:bg-accent/20 flex flex-col items-center justify-center"
                     : "border-2 sm:border-[3px] border-[#111111] bg-white shadow-subtle hover:scale-[1.03]"
