@@ -37,7 +37,7 @@ export const checkoutItemInputSchema = z.object({
   quantity: z.number().int().min(1).max(100),
   pieceCount: z.number().int().min(1).max(50).optional(),
   addOnGlueDots: z.boolean().optional(),
-  packGroupId: z.string().trim().max(80).optional(),
+  packId: z.string().trim().max(80).optional(),
   packOfferId: z.enum(["pack-7", "pack-10", "pack-18", "pack-36"]).optional(),
   image: z.string().min(1),
   customDesign: z.lazy(() => customDesignSchema).optional(),

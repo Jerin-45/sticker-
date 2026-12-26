@@ -396,13 +396,11 @@ export function BuildPackStudio() {
     }
 
     const batchTag = Date.now();
-    const packGroupId = `packgrp_${batchTag}`;
+    const packId = `pack_${batchTag}`;
 
     slots.forEach((slot, idx) => {
       if (slot.kind === "empty") return;
-      const isPaidSlot = idx < selectedOffer.paidCount;
-      const slotPrice = isPaidSlot ? unitPrice : 0;
-      const slotTag = isPaidSlot ? selectedOffer.title : `${selectedOffer.title} · Free`;
+      const slotTag = `${selectedOffer.title} (${selectedOffer.subtitle})`;
 
       if (slot.kind === "catalog") {
         addItem(
@@ -416,10 +414,10 @@ export function BuildPackStudio() {
             variantLabel: `${activeSizeObj.label} · ${FIXED_SHEET_TYPE} · ${FIXED_GSM} · ${slotTag}`,
             selectedSize: selectedSize,
             selectedFinish: `${FIXED_SHEET_TYPE} (${FIXED_GSM})`,
-            unitPrice: slotPrice,
+            unitPrice,
             quantity: 1,
             image: slot.product.images[0],
-            packGroupId,
+            packId,
             packOfferId: selectedOffer.id,
           },
           false
@@ -482,11 +480,11 @@ export function BuildPackStudio() {
           } · ${slotTag}`,
           selectedSize,
           selectedFinish: `${FIXED_SHEET_TYPE} (${FIXED_GSM})`,
-          unitPrice: slotPrice,
+          unitPrice,
           quantity: 1,
           image: slot.croppedPreviewUrl,
           customDesign,
-          packGroupId,
+          packId,
           packOfferId: selectedOffer.id,
         },
         false

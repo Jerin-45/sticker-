@@ -5,7 +5,6 @@ import {
   checkoutSchema,
   generateId,
   generateOrderNumber,
-  getPackOfferById,
   type CartItem,
   type CartTotals,
   type Order,
@@ -120,7 +119,7 @@ export async function validateAndBuildAuthoritativeOrder(
         image: rawItem.image,
         customDesign: spec,
         addOnGlueDots: rawItem.addOnGlueDots,
-        packGroupId: rawItem.packGroupId,
+        packId: rawItem.packId,
         packOfferId: rawItem.packOfferId,
       });
 
@@ -134,6 +133,8 @@ export async function validateAndBuildAuthoritativeOrder(
         quantity: rawItem.quantity,
         image: rawItem.image,
         customDesign: spec,
+        packId: rawItem.packId,
+        packOfferId: rawItem.packOfferId,
       });
       continue;
     }
@@ -192,7 +193,7 @@ export async function validateAndBuildAuthoritativeOrder(
       pieceCount: product.pieceCount,
       image: product.images[0],
       addOnGlueDots: rawItem.addOnGlueDots,
-      packGroupId: rawItem.packGroupId,
+      packId: rawItem.packId,
       packOfferId: rawItem.packOfferId,
     });
 
@@ -205,39 +206,9 @@ export async function validateAndBuildAuthoritativeOrder(
       unitPrice: authoritativePrice + (rawItem.addOnGlueDots ? 29 : 0),
       quantity: rawItem.quantity,
       image: product.images[0],
+      packId: rawItem.packId,
+      packOfferId: rawItem.packOfferId,
     });
-  }
-
-  // Apply authoritative pack offer pricing when a complete pack group is present
-  const packGroups = new Map<string, number[]>();
-  verifiedCartItems.forEach((item, idx) => {
-    if (item.packGroupId && item.packOfferId) {
-      const list = packGroups.get(item.packGroupId) ?? [];
-      list.push(idx);
-      packGroups.set(item.packGroupId, list);
-    }
-  });
-  for (const [, indices] of packGroups.entries()) {
-    const offer = getPackOfferById(verifiedCartItems[indices[0]]?.packOfferId);
-    if (!offer) continue;
-    const totalGroupQty = indices.reduce(
-      (sum, idx) => sum + verifiedCartItems[idx].quantity,
-      0
-    );
-    if (totalGroupQty === offer.totalCount) {
-      let paidRemaining = offer.paidCount;
-      for (const idx of indices) {
-        const item = verifiedCartItems[idx];
-        const qty = item.quantity;
-        if (paidRemaining >= qty) {
-          paidRemaining -= qty;
-        } else {
-          const glueCost = item.addOnGlueDots ? 29 : 0;
-          verifiedCartItems[idx] = { ...item, unitPrice: 0 };
-          orderItems[idx] = { ...orderItems[idx], unitPrice: glueCost };
-        }
-      }
-    }
   }
 
   const settingsTotalsOpts = {

@@ -144,7 +144,7 @@ export interface CartItem {
   image: string;
   customDesign?: CustomDesignSpec;
   addOnGlueDots?: boolean;
-  packGroupId?: string;
+  packId?: string;
   packOfferId?: string;
 }
 
@@ -184,6 +184,8 @@ export interface OrderItem {
   quantity: number;
   image: string;
   customDesign?: CustomDesignSpec;
+  packId?: string;
+  packOfferId?: string;
 }
 
 export interface Order {

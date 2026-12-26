@@ -1,3 +1,4 @@
+import { getPackOfferById } from "./packOffers.ts";
 import type {
   CartItem,
   CartTotals,
@@ -340,10 +341,50 @@ export function calculateCartTotals(
     }
   }
 
-  // Automatic 12%/20%/25% bundle discounts are disabled per business rules
-  const bundleDiscount = 0;
-  const bundleLabel: string | null = null;
-  const afterBundle = subtotal;
+  // Pack offer discount: only applied when all items in a packId group equal offer.totalCount
+  let bundleDiscount = 0;
+  let bundleLabel: string | null = null;
+  const packGroups = new Map<string, CartItem[]>();
+  for (const item of items) {
+    if (item.packId && item.packOfferId) {
+      const list = packGroups.get(item.packId) ?? [];
+      list.push(item);
+      packGroups.set(item.packId, list);
+    }
+  }
+  let completedPacks = 0;
+  let lastCompletedLabel: string | null = null;
+  for (const groupItems of packGroups.values()) {
+    const firstOfferId = groupItems[0]?.packOfferId;
+    const offer = getPackOfferById(firstOfferId);
+    if (!offer) continue;
+    const uniformOfferAndPoster = groupItems.every(
+      (i) => i.packOfferId === firstOfferId && i.type === "poster"
+    );
+    if (!uniformOfferAndPoster) continue;
+    const groupQty = groupItems.reduce((sum, i) => sum + i.quantity, 0);
+    if (groupQty !== offer.totalCount) continue;
+
+    const groupSubtotal = groupItems.reduce(
+      (sum, i) => sum + i.unitPrice * i.quantity,
+      0
+    );
+    const groupDiscount = Math.round(
+      (groupSubtotal * offer.freeCount) / offer.totalCount
+    );
+    if (groupDiscount > 0) {
+      bundleDiscount += groupDiscount;
+      completedPacks += 1;
+      lastCompletedLabel = `Pack Offer (${offer.title} · Pay ${offer.paidCount})`;
+    }
+  }
+  if (completedPacks === 1) {
+    bundleLabel = lastCompletedLabel;
+  } else if (completedPacks > 1) {
+    bundleLabel = `Pack Offers (${completedPacks} Packs)`;
+  }
+
+  const afterBundle = Math.max(0, subtotal - bundleDiscount);
 
   // Coupon discount (GENZ10: 10%)
   let couponDiscount = 0;

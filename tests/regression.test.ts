@@ -210,3 +210,27 @@ test("Custom poster rules: A4/A5 only, fixed Matte Art Sheet & 300 GSM pricing",
   assert.equal(calculatePackOfferPrice(PACK_OFFERS[0], 179), 4 * 179);
   assert.equal(calculatePackOfferPrice(PACK_OFFERS[3], 399), 10 * 399);
 });
+
+test("Pack discount in calculateCartTotals: complete pack applies discount, removing an item removes discount", () => {
+  const packId = "pack_test_1";
+  const completePack: CartItem[] = Array.from({ length: 7 }, (_, i) => ({
+    ...makePosterItem(1, 179),
+    key: `pack_item_${i}`,
+    packId,
+    packOfferId: "pack-7",
+  }));
+
+  const completeTotals = calculateCartTotals(completePack);
+  assert.equal(completeTotals.subtotal, 7 * 179);
+  assert.equal(completeTotals.bundleDiscount, 3 * 179);
+  assert.equal(completeTotals.total, 4 * 179);
+  assert.equal(completeTotals.bundleLabel, "Pack Offer (7 Posters · Pay 4)");
+
+  // Remove 1 item from the pack -> incomplete pack -> discount must be 0
+  const incompletePack = completePack.slice(0, 6);
+  const incompleteTotals = calculateCartTotals(incompletePack);
+  assert.equal(incompleteTotals.subtotal, 6 * 179);
+  assert.equal(incompleteTotals.bundleDiscount, 0);
+  assert.equal(incompleteTotals.bundleLabel, null);
+  assert.equal(incompleteTotals.total, 6 * 179);
+});
