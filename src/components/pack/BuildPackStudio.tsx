@@ -8,7 +8,6 @@ import {
   Check,
   ImagePlus,
   Layers,
-  Minus,
   Plus,
   RefreshCw,
   Search,
@@ -22,11 +21,15 @@ import {
 import { getServices, uploadPrivatePrintAsset } from "@/lib/firebase";
 import {
   calculateConfiguredCustomPosterPrice,
+  calculatePackOfferPrice,
   formatINR,
+  MAX_PACK_QTY,
+  PACK_OFFERS,
   POSTER_PRINT_DIMENSIONS_MM,
   type Category,
   type CropCoordinates,
   type CustomDesignSpec,
+  type PackOffer,
   type PosterOrientation,
   type Product,
 } from "@/lib/shared";
@@ -70,11 +73,8 @@ type PackSlot =
       uploadStatus: "uploading" | "uploaded" | "error";
     };
 
-const PRESET_PACK_COUNTS = [5, 8, 10, 12];
 const FIXED_SHEET_TYPE = "Matte Art Sheet";
 const FIXED_GSM = "300 GSM";
-const MIN_PACK_QTY = 5;
-const MAX_PACK_QTY = 25;
 
 export function BuildPackStudio() {
   const router = useRouter();
@@ -85,9 +85,9 @@ export function BuildPackStudio() {
   const cp = settings.customPrinting;
   const maxUploadMb = Math.min(25, cp.maxUploadSizeMb || 10);
 
-  // Admin-configured A5, A4, A3 sizes & prices (preserving admin pricing, no extra bundle discounts)
+  // Admin-configured A5, A4, A3, and 13x19 sizes & prices
   const packSizes = useMemo(() => {
-    const ids: PackSizeId[] = ["A5", "A4", "A3"];
+    const ids: PackSizeId[] = ["A5", "A4", "A3", "13x19"];
     return ids.map((id) => {
       const configured = cp.posterSizes.find((s) => s.id === id);
       const base = POSTER_PRINT_DIMENSIONS_MM[id];
@@ -108,9 +108,13 @@ export function BuildPackStudio() {
   }, [cp]);
 
   const [selectedSize, setSelectedSize] = useState<PackSizeId>("A4");
-  const [packQty, setPackQty] = useState<number>(5);
+  const [selectedOffer, setSelectedOffer] = useState<PackOffer>(PACK_OFFERS[0]);
+  const packQty = selectedOffer.totalCount;
   const [slots, setSlots] = useState<PackSlot[]>(() =>
-    Array.from({ length: 5 }, (_, i) => ({ slotIndex: i, kind: "empty" }))
+    Array.from({ length: PACK_OFFERS[0].totalCount }, (_, i) => ({
+      slotIndex: i,
+      kind: "empty",
+    }))
   );
 
   // Catalogue state
@@ -157,22 +161,22 @@ export function BuildPackStudio() {
       .finally(() => setLoadingCatalog(false));
   }, []);
 
-  // Resize slots array when packQty changes while preserving existing selections
-  const handlePackQtyChange = (nextQty: number) => {
-    const clamped = Math.max(MIN_PACK_QTY, Math.min(MAX_PACK_QTY, nextQty));
-    setPackQty(clamped);
+  // Resize slots array when pack offer changes while preserving existing selections
+  const handleSelectOffer = (offer: PackOffer) => {
+    const nextQty = Math.min(MAX_PACK_QTY, offer.totalCount);
+    setSelectedOffer(offer);
     setSlots((prev) => {
-      if (clamped === prev.length) return prev;
-      if (clamped > prev.length) {
+      if (nextQty === prev.length) return prev;
+      if (nextQty > prev.length) {
         return [
           ...prev,
-          ...Array.from({ length: clamped - prev.length }, (_, idx) => ({
+          ...Array.from({ length: nextQty - prev.length }, (_, idx) => ({
             slotIndex: prev.length + idx,
             kind: "empty" as const,
           })),
         ];
       }
-      return prev.slice(0, clamped).map((s, idx) => ({ ...s, slotIndex: idx }));
+      return prev.slice(0, nextQty).map((s, idx) => ({ ...s, slotIndex: idx }));
     });
   };
 
@@ -184,7 +188,8 @@ export function BuildPackStudio() {
     () => slots.filter((s) => s.kind !== "empty").length,
     [slots]
   );
-  const totalPackPrice = filledCount * unitPrice;
+  const totalPackPrice = calculatePackOfferPrice(selectedOffer, unitPrice);
+  const isPackComplete = filledCount === packQty;
   const hasUploading = slots.some(
     (s) => s.kind === "custom" && s.uploadStatus === "uploading"
   );
@@ -378,9 +383,9 @@ export function BuildPackStudio() {
   };
 
   const handleAddPackToCart = () => {
-    if (filledCount < MIN_PACK_QTY) {
+    if (!isPackComplete) {
       showToast(
-        `Select at least ${MIN_PACK_QTY} posters (${MIN_PACK_QTY - filledCount} more needed).`,
+        `Please fill all ${packQty} slots (${packQty - filledCount} remaining) for the ${selectedOffer.title} offer.`,
         "error"
       );
       return;
@@ -391,8 +396,13 @@ export function BuildPackStudio() {
     }
 
     const batchTag = Date.now();
+    const packGroupId = `packgrp_${batchTag}`;
+
     slots.forEach((slot, idx) => {
       if (slot.kind === "empty") return;
+      const isPaidSlot = idx < selectedOffer.paidCount;
+      const slotPrice = isPaidSlot ? unitPrice : 0;
+      const slotTag = isPaidSlot ? selectedOffer.title : `${selectedOffer.title} · Free`;
 
       if (slot.kind === "catalog") {
         addItem(
@@ -403,12 +413,14 @@ export function BuildPackStudio() {
             slug: slot.product.slug,
             title: `${slot.product.title} (Pack #${idx + 1})`,
             type: "poster",
-            variantLabel: `${activeSizeObj.label} · ${FIXED_SHEET_TYPE} · ${FIXED_GSM}`,
+            variantLabel: `${activeSizeObj.label} · ${FIXED_SHEET_TYPE} · ${FIXED_GSM} · ${slotTag}`,
             selectedSize: selectedSize,
             selectedFinish: `${FIXED_SHEET_TYPE} (${FIXED_GSM})`,
-            unitPrice,
+            unitPrice: slotPrice,
             quantity: 1,
             image: slot.product.images[0],
+            packGroupId,
+            packOfferId: selectedOffer.id,
           },
           false
         );
@@ -467,19 +479,23 @@ export function BuildPackStudio() {
           type: "poster",
           variantLabel: `${activeSizeObj.label} · ${FIXED_SHEET_TYPE} · ${FIXED_GSM} · ${
             slot.orientation === "landscape" ? "Horizontal" : "Vertical"
-          }`,
+          } · ${slotTag}`,
           selectedSize,
           selectedFinish: `${FIXED_SHEET_TYPE} (${FIXED_GSM})`,
-          unitPrice,
+          unitPrice: slotPrice,
           quantity: 1,
           image: slot.croppedPreviewUrl,
           customDesign,
+          packGroupId,
+          packOfferId: selectedOffer.id,
         },
         false
       );
     });
 
-    showToast(`Added ${filledCount} posters (${activeSizeObj.label}) to your bag!`);
+    showToast(
+      `Added ${packQty}-poster pack (${activeSizeObj.label}, ${formatINR(totalPackPrice)}) to your bag!`
+    );
     router.push("/cart");
   };
 
@@ -497,13 +513,13 @@ export function BuildPackStudio() {
               Curate Your Own Wall Pack
             </h1>
             <p className="text-sm sm:text-base text-muted">
-              Pick A5, A4, or A3 on 300 GSM Matte Art Sheet, mix published catalogue
-              prints with your own cropped photos, and preview your wall layout.
+              Pick A5, A4, A3, or 13×19 on 300 GSM Matte Art Sheet, choose a pack
+              offer, and mix published catalogue prints with your own cropped photos.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             <span className="rounded-lg border border-secondary bg-surface px-3 py-1.5 font-semibold text-primary">
-              Min {MIN_PACK_QTY} Posters
+              Up to {MAX_PACK_QTY} Posters
             </span>
             <span className="rounded-lg border border-secondary bg-surface px-3 py-1.5 text-muted">
               300 GSM Matte Art Sheet
@@ -532,7 +548,7 @@ export function BuildPackStudio() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {packSizes.map((sz) => {
                   const active = sz.id === selectedSize;
                   return (
@@ -564,59 +580,61 @@ export function BuildPackStudio() {
               </div>
             </div>
 
-            {/* 2. Pack Quantity (Min 5) */}
+            {/* 2. Pack Offer Cards */}
             <div className="space-y-3 border-t border-secondary pt-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display font-bold text-base sm:text-lg text-primary">
-                  2. Pack Quantity (Min {MIN_PACK_QTY})
+                  2. Choose Pack Offer
                 </h2>
                 <span className="font-mono text-xs text-muted">
-                  {packQty} slots
+                  Pay {selectedOffer.paidCount} · Get {selectedOffer.totalCount}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {PRESET_PACK_COUNTS.map((qty) => {
-                  const active = packQty === qty;
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                {PACK_OFFERS.map((offer) => {
+                  const active = selectedOffer.id === offer.id;
+                  const offerTotal = calculatePackOfferPrice(offer, unitPrice);
                   return (
                     <button
-                      key={qty}
+                      key={offer.id}
                       type="button"
-                      onClick={() => handlePackQtyChange(qty)}
-                      className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                      onClick={() => handleSelectOffer(offer)}
+                      className={`rounded-xl border p-3 text-left transition-all ${
                         active
-                          ? "border-primary bg-primary text-background"
+                          ? "border-primary bg-primary text-background shadow-subtle"
                           : "border-secondary bg-background text-primary hover:border-primary"
                       }`}
                     >
-                      {qty} Posters
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-display font-extrabold text-sm sm:text-base">
+                          {offer.title}
+                        </span>
+                        {offer.badge && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              active
+                                ? "bg-accent text-primary"
+                                : "bg-secondary text-primary"
+                            }`}
+                          >
+                            {offer.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={`mt-1 text-[11px] ${
+                          active ? "text-background/80" : "text-muted"
+                        }`}
+                      >
+                        {offer.subtitle}
+                      </p>
+                      <p className="mt-1.5 font-display font-bold text-sm">
+                        {formatINR(offerTotal)}
+                      </p>
                     </button>
                   );
                 })}
-
-                <div className="inline-flex items-center rounded-xl border border-secondary bg-background overflow-hidden ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => handlePackQtyChange(packQty - 1)}
-                    disabled={packQty <= MIN_PACK_QTY}
-                    aria-label="Decrease pack quantity"
-                    className="h-10 w-10 flex items-center justify-center hover:bg-secondary/50 disabled:opacity-40"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="w-10 text-center font-mono text-sm font-bold">
-                    {packQty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handlePackQtyChange(packQty + 1)}
-                    disabled={packQty >= MAX_PACK_QTY}
-                    aria-label="Increase pack quantity"
-                    className="h-10 w-10 flex items-center justify-center hover:bg-secondary/50 disabled:opacity-40"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -794,9 +812,9 @@ export function BuildPackStudio() {
             <div className="font-display font-extrabold text-base sm:text-lg text-primary">
               {formatINR(totalPackPrice)}
             </div>
-            {filledCount < MIN_PACK_QTY && (
+            {!isPackComplete && (
               <span className="text-[11px] font-semibold text-primary bg-accent/40 px-2 py-0.5 rounded">
-                Add {MIN_PACK_QTY - filledCount} more poster(s) (Min {MIN_PACK_QTY})
+                Fill {packQty - filledCount} more slot(s) for {selectedOffer.title}
               </span>
             )}
           </div>
@@ -804,7 +822,7 @@ export function BuildPackStudio() {
           <button
             type="button"
             onClick={handleAddPackToCart}
-            disabled={filledCount < MIN_PACK_QTY || hasUploading}
+            disabled={!isPackComplete || hasUploading}
             className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-6 py-2.5 text-sm font-bold hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
             <ShoppingBag className="w-4 h-4" />

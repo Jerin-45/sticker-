@@ -37,6 +37,8 @@ export const checkoutItemInputSchema = z.object({
   quantity: z.number().int().min(1).max(100),
   pieceCount: z.number().int().min(1).max(50).optional(),
   addOnGlueDots: z.boolean().optional(),
+  packGroupId: z.string().trim().max(80).optional(),
+  packOfferId: z.enum(["pack-7", "pack-10", "pack-18", "pack-36"]).optional(),
   image: z.string().min(1),
   customDesign: z.lazy(() => customDesignSchema).optional(),
 });
@@ -95,13 +97,13 @@ export const customDesignSchema = z.object({
   isPackItem: z.boolean().optional(),
 }).superRefine((data, ctx) => {
   if (data.kind === "poster") {
-    const allowed = data.isPackItem ? ["A5", "A4", "A3"] : ["A4", "A5"];
+    const allowed = data.isPackItem ? ["A5", "A4", "A3", "13x19"] : ["A4", "A5"];
     if (!allowed.includes(data.size)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["size"],
         message: data.isPackItem
-          ? "Poster pack items are available in A5, A4, and A3 sizes."
+          ? "Poster pack items are available in A5, A4, A3, and 13×19 sizes."
           : "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
       });
     }
@@ -436,7 +438,7 @@ export const storeSettingsSchema = z.object({
     .object({
       posterSizes: z.array(
         z.object({
-          id: z.enum(["A5", "A4", "A3", "A2"]),
+          id: z.enum(["A5", "A4", "A3", "A2", "13x19"]),
           label: z.string().trim().min(1),
           widthMm: z.number().positive(),
           heightMm: z.number().positive(),

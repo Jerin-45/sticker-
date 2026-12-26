@@ -38,54 +38,68 @@ export function CustomPrintingTab({ settings, errors, onChange }: TabProps) {
     <div className="space-y-6">
       <SectionCard
         title="Custom Poster Sizes & Pricing"
-        subtitle="Connected directly to /customize/poster. Enable sizes and set base prices."
+        subtitle="Connected directly to /customize (A4/A5) and /build-pack (A5, A4, A3, 13×19). Enable sizes and set base prices."
       >
         <div className="grid sm:grid-cols-2 gap-3">
-          {cp.posterSizes.map((sz) => (
-            <div
-              key={sz.id}
-              className="rounded-xl border border-hairline bg-canvas/60 p-3.5 space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-display font-bold text-sm text-ink">{sz.label}</p>
-                  <p className="text-[11px] font-mono text-ink-muted">
-                    {sz.widthMm} × {sz.heightMm} mm
-                  </p>
+          {(["A5", "A4", "A3", "13x19"] as const).map((sizeId) => {
+            const existing = cp.posterSizes.find((p) => p.id === sizeId);
+            const fallbackMap: Record<
+              "A5" | "A4" | "A3" | "13x19",
+              { label: string; widthMm: number; heightMm: number; price: number; note: string }
+            > = {
+              A5: { label: "A5", widthMm: 148, heightMm: 210, price: 129, note: "148 × 210 mm · Desk & collage" },
+              A4: { label: "A4", widthMm: 210, heightMm: 297, price: 179, note: "210 × 297 mm · Standard wall" },
+              A3: { label: "A3", widthMm: 297, heightMm: 420, price: 299, note: "297 × 420 mm · Statement print" },
+              "13x19": { label: "13×19", widthMm: 330, heightMm: 483, price: 399, note: "330 × 483 mm · XL Collector" },
+            };
+            const sz = existing ?? {
+              id: sizeId,
+              ...fallbackMap[sizeId],
+              enabled: true,
+            };
+            const upsertSize = (patch: Partial<typeof sz>) => {
+              const has = cp.posterSizes.some((p) => p.id === sizeId);
+              const nextSizes = has
+                ? cp.posterSizes.map((p) => (p.id === sizeId ? { ...p, ...patch } : p))
+                : [...cp.posterSizes, { ...sz, ...patch }];
+              setCp({ posterSizes: nextSizes });
+            };
+            return (
+              <div
+                key={sz.id}
+                className="rounded-xl border border-hairline bg-canvas/60 p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-display font-bold text-sm text-ink">{sz.label}</p>
+                    <p className="text-[11px] font-mono text-ink-muted">
+                      {sz.widthMm} × {sz.heightMm} mm
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sz.enabled}
+                      onChange={(e) => upsertSize({ enabled: e.target.checked })}
+                      className="accent-vermilion h-4 w-4"
+                    />
+                    Active
+                  </label>
                 </div>
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                <Field label="Base Price (₹)">
                   <input
-                    type="checkbox"
-                    checked={sz.enabled}
+                    type="number"
+                    min={1}
+                    value={sz.price}
                     onChange={(e) =>
-                      setCp({
-                        posterSizes: cp.posterSizes.map((p) =>
-                          p.id === sz.id ? { ...p, enabled: e.target.checked } : p
-                        ),
-                      })
+                      upsertSize({ price: Math.max(1, Number(e.target.value)) })
                     }
-                    className="accent-vermilion h-4 w-4"
+                    className={`${inputClass} font-mono`}
                   />
-                  Active
-                </label>
+                </Field>
               </div>
-              <Field label="Base Price (₹)">
-                <input
-                  type="number"
-                  min={1}
-                  value={sz.price}
-                  onChange={(e) =>
-                    setCp({
-                      posterSizes: cp.posterSizes.map((p) =>
-                        p.id === sz.id ? { ...p, price: Math.max(1, Number(e.target.value)) } : p
-                      ),
-                    })
-                  }
-                  className={`${inputClass} font-mono`}
-                />
-              </Field>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </SectionCard>
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 
-export type PackSizeId = "A5" | "A4" | "A3";
+export type PackSizeId = "A5" | "A4" | "A3" | "13x19";
 
 interface PackSizeMeta {
   id: PackSizeId;
@@ -21,7 +21,7 @@ export const PACK_SIZE_META: Record<PackSizeId, PackSizeMeta> = {
     widthMm: 148,
     heightMm: 210,
     inchesLabel: "5.8 × 8.3 in",
-    scaleFactor: 0.5,
+    scaleFactor: 0.43,
     hint: "Compact desk & collage grid",
   },
   A4: {
@@ -30,7 +30,7 @@ export const PACK_SIZE_META: Record<PackSizeId, PackSizeMeta> = {
     widthMm: 210,
     heightMm: 297,
     inchesLabel: "8.3 × 11.7 in",
-    scaleFactor: 0.71,
+    scaleFactor: 0.61,
     hint: "Classic bedroom & studio wall",
   },
   A3: {
@@ -39,8 +39,17 @@ export const PACK_SIZE_META: Record<PackSizeId, PackSizeMeta> = {
     widthMm: 297,
     heightMm: 420,
     inchesLabel: "11.7 × 16.5 in",
-    scaleFactor: 1,
+    scaleFactor: 0.87,
     hint: "Large statement wall print",
+  },
+  "13x19": {
+    id: "13x19",
+    label: "13×19",
+    widthMm: 330,
+    heightMm: 483,
+    inchesLabel: "13 × 19 in",
+    scaleFactor: 1,
+    hint: "XL Collector gallery print",
   },
 };
 

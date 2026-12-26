@@ -144,6 +144,8 @@ export interface CartItem {
   image: string;
   customDesign?: CustomDesignSpec;
   addOnGlueDots?: boolean;
+  packGroupId?: string;
+  packOfferId?: string;
 }
 
 export interface Address {
@@ -359,7 +361,7 @@ export interface OtherSocialLink {
 }
 
 export interface CustomPosterSizeConfig {
-  id: "A5" | "A4" | "A3" | "A2";
+  id: "A5" | "A4" | "A3" | "A2" | "13x19";
   label: string;
   widthMm: number;
   heightMm: number;

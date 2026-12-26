@@ -6,6 +6,11 @@ import {
 } from "../src/lib/shared/utils.ts";
 import { customDesignSchema } from "../src/lib/shared/validation.ts";
 import { DEMO_COUPONS, DEMO_SETTINGS } from "../src/lib/shared/seed.ts";
+import {
+  calculatePackOfferPrice,
+  MAX_PACK_QTY,
+  PACK_OFFERS,
+} from "../src/lib/shared/packOffers.ts";
 import type { CartItem } from "../src/lib/shared/types.ts";
 
 function makePosterItem(quantity: number, unitPrice = 179): CartItem {
@@ -170,4 +175,38 @@ test("Custom poster rules: A4/A5 only, fixed Matte Art Sheet & 300 GSM pricing",
     DEMO_SETTINGS.customPrinting
   );
   assert.equal(a3PackPrice, 299);
+
+  const pack13x19 = customDesignSchema.safeParse({
+    kind: "poster",
+    isPackItem: true,
+    imageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    fileName: "sample.jpg",
+    size: "13x19",
+    finish: "Matte Art Sheet",
+    sheetType: "Matte Art Sheet",
+    gsm: "300 GSM",
+    orientation: "portrait",
+  });
+  assert.equal(pack13x19.success, true);
+
+  const p13x19 = calculateConfiguredCustomPosterPrice(
+    "13x19",
+    "Matte Art Sheet",
+    "300 GSM",
+    DEMO_SETTINGS.customPrinting
+  );
+  assert.equal(p13x19, 399);
+
+  assert.equal(MAX_PACK_QTY, 36);
+  assert.deepEqual(
+    PACK_OFFERS.map((o) => [o.totalCount, o.paidCount]),
+    [
+      [7, 4],
+      [10, 5],
+      [18, 6],
+      [36, 10],
+    ]
+  );
+  assert.equal(calculatePackOfferPrice(PACK_OFFERS[0], 179), 4 * 179);
+  assert.equal(calculatePackOfferPrice(PACK_OFFERS[3], 399), 10 * 399);
 });

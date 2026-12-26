@@ -63,6 +63,7 @@ export const POSTER_PRINT_DIMENSIONS_MM = {
   A5: { id: "A5", label: "A5", widthMm: 148, heightMm: 210, basePrice: 129, note: "148 × 210 mm · Desk & collage" },
   A4: { id: "A4", label: "A4", widthMm: 210, heightMm: 297, basePrice: 179, note: "210 × 297 mm · Standard wall" },
   A3: { id: "A3", label: "A3", widthMm: 297, heightMm: 420, basePrice: 299, note: "297 × 420 mm · Statement print" },
+  "13x19": { id: "13x19", label: "13×19", widthMm: 330, heightMm: 483, basePrice: 399, note: "330 × 483 mm · XL Collector" },
   A2: { id: "A2", label: "A2", widthMm: 420, heightMm: 594, basePrice: 499, note: "420 × 594 mm · Large gallery" },
 } as const;
 

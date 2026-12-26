@@ -1465,6 +1465,8 @@ export const DEMO_SETTINGS: StoreSettings = {
     posterSizes: [
       { id: "A5", label: "A5", widthMm: 148, heightMm: 210, price: 129, note: "148 × 210 mm · Desk & collage", enabled: true },
       { id: "A4", label: "A4", widthMm: 210, heightMm: 297, price: 179, note: "210 × 297 mm · Standard wall", enabled: true },
+      { id: "A3", label: "A3", widthMm: 297, heightMm: 420, price: 299, note: "297 × 420 mm · Statement print", enabled: true },
+      { id: "13x19", label: "13×19", widthMm: 330, heightMm: 483, price: 399, note: "330 × 483 mm · XL Collector", enabled: true },
     ],
     stickerSizes: [
       { id: "2x2", label: "2 × 2 in", widthIn: 2, heightIn: 2, baseUnitPrice: 22, note: "Laptop corner & phone", enabled: true },

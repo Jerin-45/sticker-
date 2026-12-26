@@ -5,6 +5,7 @@ import {
   checkoutSchema,
   generateId,
   generateOrderNumber,
+  getPackOfferById,
   type CartItem,
   type CartTotals,
   type Order,
@@ -62,14 +63,14 @@ export async function validateAndBuildAuthoritativeOrder(
     if (rawItem.customDesign) {
       if (rawItem.customDesign.kind === "poster") {
         const allowedSizes = rawItem.customDesign.isPackItem
-          ? ["A5", "A4", "A3"]
+          ? ["A5", "A4", "A3", "13x19"]
           : ["A4", "A5"];
         if (!allowedSizes.includes(rawItem.customDesign.size)) {
           return {
             ok: false,
             status: 400,
             error: rawItem.customDesign.isPackItem
-              ? "Poster pack items are only available in A5, A4, and A3 sizes."
+              ? "Poster pack items are only available in A5, A4, A3, and 13×19 sizes."
               : "Custom posters are only available in A4 (210 × 297 mm) and A5 (148 × 210 mm).",
           };
         }
@@ -119,6 +120,8 @@ export async function validateAndBuildAuthoritativeOrder(
         image: rawItem.image,
         customDesign: spec,
         addOnGlueDots: rawItem.addOnGlueDots,
+        packGroupId: rawItem.packGroupId,
+        packOfferId: rawItem.packOfferId,
       });
 
       orderItems.push({
@@ -161,7 +164,11 @@ export async function validateAndBuildAuthoritativeOrder(
     const finishSurcharge =
       !isPackVariant && rawItem.selectedFinish === "Glossy Finish" ? 20 : 0;
     const authoritativePrice =
-      isPackVariant && (packSize === "A5" || packSize === "A4" || packSize === "A3")
+      isPackVariant &&
+      (packSize === "A5" ||
+        packSize === "A4" ||
+        packSize === "A3" ||
+        packSize === "13x19")
         ? calculateConfiguredCustomPosterPrice(
             packSize,
             "Matte Art Sheet",
@@ -185,6 +192,8 @@ export async function validateAndBuildAuthoritativeOrder(
       pieceCount: product.pieceCount,
       image: product.images[0],
       addOnGlueDots: rawItem.addOnGlueDots,
+      packGroupId: rawItem.packGroupId,
+      packOfferId: rawItem.packOfferId,
     });
 
     orderItems.push({
@@ -197,6 +206,38 @@ export async function validateAndBuildAuthoritativeOrder(
       quantity: rawItem.quantity,
       image: product.images[0],
     });
+  }
+
+  // Apply authoritative pack offer pricing when a complete pack group is present
+  const packGroups = new Map<string, number[]>();
+  verifiedCartItems.forEach((item, idx) => {
+    if (item.packGroupId && item.packOfferId) {
+      const list = packGroups.get(item.packGroupId) ?? [];
+      list.push(idx);
+      packGroups.set(item.packGroupId, list);
+    }
+  });
+  for (const [, indices] of packGroups.entries()) {
+    const offer = getPackOfferById(verifiedCartItems[indices[0]]?.packOfferId);
+    if (!offer) continue;
+    const totalGroupQty = indices.reduce(
+      (sum, idx) => sum + verifiedCartItems[idx].quantity,
+      0
+    );
+    if (totalGroupQty === offer.totalCount) {
+      let paidRemaining = offer.paidCount;
+      for (const idx of indices) {
+        const item = verifiedCartItems[idx];
+        const qty = item.quantity;
+        if (paidRemaining >= qty) {
+          paidRemaining -= qty;
+        } else {
+          const glueCost = item.addOnGlueDots ? 29 : 0;
+          verifiedCartItems[idx] = { ...item, unitPrice: 0 };
+          orderItems[idx] = { ...orderItems[idx], unitPrice: glueCost };
+        }
+      }
+    }
   }
 
   const settingsTotalsOpts = {
