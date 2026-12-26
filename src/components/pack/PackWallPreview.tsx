@@ -84,6 +84,7 @@ export function PackWallPreview({
             return (
               <button
                 key={`wall-slot-${idx}`}
+                data-slot={idx}
                 type="button"
                 onClick={() => onSlotTap(idx)}
                 style={{ aspectRatio: `${aspectW} / ${aspectH}` }}

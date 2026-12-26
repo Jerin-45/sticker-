@@ -31,6 +31,48 @@ export function getPaperAspectRatio(
   return orientation === "landscape" ? mm.h / mm.w : mm.w / mm.h;
 }
 
+export function computeCenterCropArea(
+  naturalW: number,
+  naturalH: number,
+  orientation: PosterOrientation,
+  sizeId: string
+): Area {
+  const targetRatio = getPaperAspectRatio(sizeId, orientation);
+  const imgRatio = naturalW / Math.max(1, naturalH);
+  if (imgRatio > targetRatio) {
+    const width = Math.round(naturalH * targetRatio);
+    const x = Math.round((naturalW - width) / 2);
+    return { x, y: 0, width, height: naturalH };
+  }
+  const height = Math.round(naturalW / targetRatio);
+  const y = Math.round((naturalH - height) / 2);
+  return { x: 0, y, width: naturalW, height };
+}
+
+export async function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function detectImagePixels(
+  src: string
+): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () =>
+      resolve({
+        width: img.naturalWidth || 1200,
+        height: img.naturalHeight || 1600,
+      });
+    img.onerror = () => resolve({ width: 1200, height: 1600 });
+    img.src = src;
+  });
+}
+
 export function estimateEffectiveDpiForSize(
   cropW: number,
   cropH: number,

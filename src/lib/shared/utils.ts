@@ -411,10 +411,32 @@ export function calculateCartTotals(
     items.length > 0 && options?.paymentMethod === "cod" ? baseCodFee : 0;
   const total = discountedSubtotal + shippingFee + codFee;
 
+  const posterItems = items.filter(
+    (i) => i.type === "poster" || i.type === "wall_pack"
+  );
+  const isPhotosOnlyOnlyCart =
+    posterItems.length > 0 &&
+    items.every(
+      (i) =>
+        i.type === "poster" &&
+        Boolean(i.packId) &&
+        Boolean(i.packOfferId?.startsWith("photos-")) &&
+        i.customDesign?.isPackItem === true
+    ) &&
+    Array.from(packGroups.entries()).every(([, groupItems]) => {
+      const offer = getPackOfferById(groupItems[0]?.packOfferId);
+      if (!offer) return false;
+      const qty = groupItems.reduce((sum, i) => sum + i.quantity, 0);
+      return qty === offer.totalCount;
+    });
+
+  const effectiveMinPosterQty = isPhotosOnlyOnlyCart ? 1 : minPosterQty;
+  const effectiveMinOrderVal = isPhotosOnlyOnlyCart ? 0 : minOrderVal;
+
   const postersNeeded =
-    posterCount > 0 ? Math.max(0, minPosterQty - posterCount) : 0;
+    posterCount > 0 ? Math.max(0, effectiveMinPosterQty - posterCount) : 0;
   const minOrderValueRemaining =
-    items.length > 0 ? Math.max(0, minOrderVal - subtotal) : minOrderVal;
+    items.length > 0 ? Math.max(0, effectiveMinOrderVal - subtotal) : minOrderVal;
   const canCheckout =
     items.length > 0 && postersNeeded === 0 && minOrderValueRemaining === 0;
 

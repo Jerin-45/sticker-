@@ -3,9 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
+  Crop,
   ImagePlus,
   Layers,
   Plus,
@@ -25,6 +27,7 @@ import {
   formatINR,
   MAX_PACK_QTY,
   PACK_OFFERS,
+  PHOTOS_ONLY_PACK_OFFERS,
   POSTER_PRINT_DIMENSIONS_MM,
   type Category,
   type CropCoordinates,
@@ -36,13 +39,27 @@ import {
 import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { useToast } from "@/components/ToastProvider";
+import { FaqAccordion, type FaqItem } from "@/components/FaqAccordion";
 import {
+  computeCenterCropArea,
+  detectImagePixels,
   estimateEffectiveDpiForSize,
   getPaperAspectRatio,
   PosterCropModal,
+  readFileAsDataUrl,
+  renderCroppedDataUrl,
 } from "@/components/custom/PosterCropModal";
 import { PackSizeModelPreview, type PackSizeId } from "./PackSizeModelPreview";
 import { PackWallPreview } from "./PackWallPreview";
+import {
+  BottomSheet,
+  DeliveryTracker,
+  PackProgress,
+  PosterWall,
+  SelectedTick,
+  SlotStrip,
+  useFlyToSlot,
+} from "./PackAnimations";
 
 type PackSlot =
   | {
@@ -77,11 +94,35 @@ type PackSlot =
 const FIXED_SHEET_TYPE = "Matte Art Sheet";
 const FIXED_GSM = "300 GSM";
 
+const PACK_FAQS: FaqItem[] = [
+  {
+    question: "How it works — Mix & Match vs. Your Photos Only",
+    answer:
+      "Choose your poster size (A5, A4, A3, or 13×19) on 300 GSM Matte Art Sheet. In Mix & Match, pick from 7, 10, 18, or 36 posters mixing our catalogue with your own photos. In Your Photos Only, choose 1, 4 (pay 3), 7 (pay 4), 10 (pay 5), or 18 (pay 6) posters and upload multiple photos at once — each is auto center-cropped and adjustable anytime.",
+  },
+  {
+    question: "Packaging — How are poster packs protected?",
+    answer:
+      "Every poster is printed on heavyweight 300 GSM archival Matte Art Sheet with fade-resistant pigment inks, interleaved with protective tissue, and shipped flat or in rigid crush-proof mailer packaging so corners arrive crisp.",
+  },
+  {
+    question: "Shipping — Delivery timelines and free delivery",
+    answer:
+      "Orders dispatch within 24–48 hours and deliver across India in 3–6 business days. Orders of ₹299 or more qualify for Free Express Delivery automatically at checkout.",
+  },
+  {
+    question: "FAQs — What if a photo has a low-resolution warning?",
+    answer:
+      "We target 300 DPI for razor-sharp gallery prints. If an uploaded photo shows a low-DPI warning for A3 or 13×19, try switching to A4 or A5 or uploading a higher-resolution original image.",
+  },
+];
+
 export function BuildPackStudio() {
   const router = useRouter();
   const settings = useStoreSettings();
   const { addItem } = useCart();
   const { showToast } = useToast();
+  const { fly, layer } = useFlyToSlot();
 
   const cp = settings.customPrinting;
   const maxUploadMb = Math.min(25, cp.maxUploadSizeMb || 10);
@@ -108,6 +149,7 @@ export function BuildPackStudio() {
     });
   }, [cp]);
 
+  const [packMode, setPackMode] = useState<"mix" | "photos">("mix");
   const [selectedSize, setSelectedSize] = useState<PackSizeId>("A4");
   const [selectedOffer, setSelectedOffer] = useState<PackOffer>(PACK_OFFERS[0]);
   const packQty = selectedOffer.totalCount;
@@ -117,6 +159,31 @@ export function BuildPackStudio() {
       kind: "empty",
     }))
   );
+  const [multiUploadErrors, setMultiUploadErrors] = useState<string[]>([]);
+  const multiPhotoInputRef = useRef<HTMLInputElement>(null);
+  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const [stickyBarHeight, setStickyBarHeight] = useState<number>(112);
+
+  useEffect(() => {
+    const el = stickyBarRef.current;
+    if (!el) return;
+    const updateHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        setStickyBarHeight(h);
+        document.documentElement.style.setProperty("--pack-sticky-bar-h", `${h}px`);
+      }
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    window.addEventListener("resize", updateHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateHeight);
+      document.documentElement.style.removeProperty("--pack-sticky-bar-h");
+    };
+  }, []);
 
   // Catalogue state
   const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
@@ -161,6 +228,189 @@ export function BuildPackStudio() {
       })
       .finally(() => setLoadingCatalog(false));
   }, []);
+
+  const activeOffers = packMode === "photos" ? PHOTOS_ONLY_PACK_OFFERS : PACK_OFFERS;
+
+  const handleModeChange = (nextMode: "mix" | "photos") => {
+    if (nextMode === packMode) return;
+    setPackMode(nextMode);
+    setMultiUploadErrors([]);
+    const nextOffer =
+      nextMode === "photos" ? PHOTOS_ONLY_PACK_OFFERS[0] : PACK_OFFERS[0];
+    setSelectedOffer(nextOffer);
+    setSlots((prev) => {
+      const kept =
+        nextMode === "photos"
+          ? prev.filter((s) => s.kind === "custom")
+          : prev.filter((s) => s.kind !== "empty");
+      return Array.from({ length: nextOffer.totalCount }, (_, idx) => {
+        const existing = kept[idx];
+        return existing ? { ...existing, slotIndex: idx } : { slotIndex: idx, kind: "empty" };
+      });
+    });
+  };
+
+  // Re-crop custom photos automatically when paper size changes
+  const handleSizeChange = async (nextSize: PackSizeId) => {
+    setSelectedSize(nextSize);
+    const customSlots = slots.filter(
+      (s): s is Extract<PackSlot, { kind: "custom" }> => s.kind === "custom"
+    );
+    if (customSlots.length === 0) return;
+
+    const updatedPreviews = await Promise.all(
+      customSlots.map(async (slot) => {
+        const area = computeCenterCropArea(
+          slot.naturalWidth,
+          slot.naturalHeight,
+          slot.orientation,
+          nextSize
+        );
+        const croppedPreviewUrl = await renderCroppedDataUrl(
+          slot.localPreviewUrl,
+          area,
+          slot.rotation
+        );
+        return { id: slot.id, area, croppedPreviewUrl };
+      })
+    );
+
+    setSlots((prev) =>
+      prev.map((s) => {
+        if (s.kind !== "custom") return s;
+        const match = updatedPreviews.find((u) => u.id === s.id);
+        return match
+          ? {
+              ...s,
+              croppedAreaPixels: match.area,
+              croppedPreviewUrl: match.croppedPreviewUrl,
+            }
+          : s;
+      })
+    );
+  };
+
+  // Multi-image upload for "Your photos only" (reuses UnifiedPosterEditor logic)
+  const handleMultiplePhotoUpload = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+
+    const emptyIndices = slots
+      .map((s, idx) => (s.kind === "empty" ? idx : -1))
+      .filter((idx) => idx >= 0);
+
+    if (emptyIndices.length === 0) {
+      setMultiUploadErrors([
+        "All pack slots are full. Remove a slot or pick a larger pack offer.",
+      ]);
+      return;
+    }
+
+    const validTypes = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+    const nextErrors: string[] = [];
+    const accepted: Array<{ file: File; targetIdx: number }> = [];
+
+    for (const file of files) {
+      if (accepted.length >= emptyIndices.length) {
+        nextErrors.push(
+          `"${file.name}" skipped — no empty slots remaining.`
+        );
+        continue;
+      }
+      if (!validTypes.has(file.type)) {
+        nextErrors.push(
+          `"${file.name}" skipped — only JPG, PNG, and WebP are supported.`
+        );
+        continue;
+      }
+      if (file.size > maxUploadMb * 1024 * 1024) {
+        nextErrors.push(
+          `"${file.name}" exceeds the ${maxUploadMb} MB limit.`
+        );
+        continue;
+      }
+      accepted.push({ file, targetIdx: emptyIndices[accepted.length] });
+    }
+    setMultiUploadErrors(nextErrors);
+
+    for (const { file, targetIdx } of accepted) {
+      try {
+        const localPreviewUrl = await readFileAsDataUrl(file);
+        const pixels = await detectImagePixels(localPreviewUrl);
+        const orientation: PosterOrientation =
+          pixels.width >= pixels.height ? "landscape" : "portrait";
+        const area = computeCenterCropArea(
+          pixels.width,
+          pixels.height,
+          orientation,
+          selectedSize
+        );
+        const croppedPreviewUrl = await renderCroppedDataUrl(
+          localPreviewUrl,
+          area,
+          0
+        );
+        const cardId = `pack_custom_${Date.now()}_${targetIdx}_${Math.random()
+          .toString(36)
+          .slice(2, 6)}`;
+
+        setSlots((prev) =>
+          prev.map((s, idx) =>
+            idx === targetIdx
+              ? {
+                  slotIndex: idx,
+                  kind: "custom",
+                  id: cardId,
+                  fileName: file.name,
+                  localPreviewUrl,
+                  croppedPreviewUrl,
+                  naturalWidth: pixels.width,
+                  naturalHeight: pixels.height,
+                  fileSizeBytes: file.size,
+                  orientation,
+                  zoom: 1,
+                  rotation: 0,
+                  croppedAreaPixels: area,
+                  uploadProvider: "local_demo",
+                  uploadStatus: "uploading",
+                }
+              : s
+          )
+        );
+
+        uploadPrivatePrintAsset(file)
+          .then((uploaded) => {
+            setSlots((prev) =>
+              prev.map((s) =>
+                s.kind === "custom" && s.id === cardId
+                  ? {
+                      ...s,
+                      cloudinaryPublicId: uploaded.publicId || undefined,
+                      cloudinaryUrl: uploaded.url || undefined,
+                      uploadProvider: uploaded.provider,
+                      uploadStatus: "uploaded",
+                    }
+                  : s
+              )
+            );
+          })
+          .catch(() => {
+            setSlots((prev) =>
+              prev.map((s) =>
+                s.kind === "custom" && s.id === cardId
+                  ? { ...s, uploadStatus: "error" }
+                  : s
+              )
+            );
+          });
+      } catch {
+        setMultiUploadErrors((prev) => [
+          ...prev,
+          `Could not process "${file.name}".`,
+        ]);
+      }
+    }
+  };
 
   // Resize slots array when pack offer changes while preserving existing selections
   const handleSelectOffer = (offer: PackOffer) => {
@@ -239,9 +489,17 @@ export function BuildPackStudio() {
     return map;
   }, [slots]);
 
-  const handleSelectCatalogProduct = (product: Product) => {
+  const handleSelectCatalogProduct = (
+    product: Product,
+    clickedImage?: HTMLElement | null
+  ) => {
     if (pickerSlotIndex === null) return;
     const currentIdx = pickerSlotIndex;
+    fly(
+      clickedImage ?? null,
+      document.querySelector(`[data-slot="${currentIdx}"]`),
+      product.images[0]
+    );
     const nextSlots = slots.map((s, idx) =>
       idx === currentIdx ? { slotIndex: idx, kind: "catalog" as const, product } : s
     );
@@ -527,9 +785,24 @@ export function BuildPackStudio() {
     router.push("/cart");
   };
 
+  const posterWallImages = useMemo(
+    () =>
+      Array.from(
+        new Set(catalogProducts.flatMap((p) => p.images).filter(Boolean))
+      ).slice(0, 8),
+    [catalogProducts]
+  );
+
   return (
-    <div className="w-full bg-background text-primary pb-28 sm:pb-32">
+    <div
+      style={{ paddingBottom: `${stickyBarHeight + 32}px` }}
+      className="w-full bg-background text-primary"
+    >
+      {layer}
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-8">
+        {/* Top Catalogue Poster Wall */}
+        <PosterWall images={posterWallImages} />
+
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-secondary pb-6">
           <div className="space-y-2 max-w-2xl">
@@ -553,6 +826,32 @@ export function BuildPackStudio() {
               300 GSM Matte Art Sheet
             </span>
           </div>
+        </div>
+
+        {/* Mode Switcher */}
+        <div className="inline-flex rounded-xl border border-secondary bg-surface p-1 gap-1">
+          <button
+            type="button"
+            onClick={() => handleModeChange("mix")}
+            className={`min-h-[40px] rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors ${
+              packMode === "mix"
+                ? "bg-primary text-background"
+                : "text-primary hover:bg-background"
+            }`}
+          >
+            Mix &amp; Match
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeChange("photos")}
+            className={`min-h-[40px] rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors ${
+              packMode === "photos"
+                ? "bg-accent text-primary border border-primary"
+                : "text-primary hover:bg-background"
+            }`}
+          >
+            Your photos only
+          </button>
         </div>
 
         {/* Top Configurator: Left = Model Size Preview, Right = Size & Quantity Controls */}
@@ -583,7 +882,7 @@ export function BuildPackStudio() {
                     <button
                       key={sz.id}
                       type="button"
-                      onClick={() => setSelectedSize(sz.id)}
+                      onClick={() => void handleSizeChange(sz.id)}
                       className={`rounded-xl border p-3 text-left transition-all ${
                         active
                           ? "border-primary bg-accent text-primary shadow-subtle"
@@ -620,7 +919,7 @@ export function BuildPackStudio() {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                {PACK_OFFERS.map((offer) => {
+                {activeOffers.map((offer) => {
                   const active = selectedOffer.id === offer.id;
                   const offerTotal = calculatePackOfferPrice(offer, unitPrice);
                   return (
@@ -667,25 +966,86 @@ export function BuildPackStudio() {
             </div>
 
             {/* Quick Pack Actions */}
-            <div className="flex flex-wrap items-center gap-2.5 border-t border-secondary pt-5">
-              <button
-                type="button"
-                onClick={handleFillRemaining}
-                className="flex-1 min-w-[160px] min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-accent-hover transition-colors"
-              >
-                <Wand2 className="w-4 h-4 shrink-0" />
-                Fill Remaining ({Math.max(0, packQty - filledCount)})
-              </button>
-              <button
-                type="button"
-                onClick={handleClearPack}
-                disabled={filledCount === 0}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-secondary bg-background px-4 py-2.5 text-xs font-semibold text-primary hover:border-primary disabled:opacity-40"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Clear
-              </button>
-            </div>
+            {packMode === "photos" ? (
+              <div className="space-y-3 border-t border-secondary pt-5">
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files?.length) {
+                      void handleMultiplePhotoUpload(e.dataTransfer.files);
+                    }
+                  }}
+                  className="rounded-xl border-2 border-dashed border-primary/40 bg-background p-4 text-center space-y-2.5"
+                >
+                  <input
+                    ref={multiPhotoInputRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files?.length) {
+                        void handleMultiplePhotoUpload(e.target.files);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                  <p className="text-xs font-semibold text-primary">
+                    Select multiple photos at once to fill empty slots in order
+                  </p>
+                  <p className="text-[11px] text-muted">
+                    JPG, PNG, WebP · Max {maxUploadMb} MB each · Auto center-cropped to {activeSizeObj.label}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => multiPhotoInputRef.current?.click()}
+                      className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-accent text-primary px-4 py-2 text-xs font-bold hover:bg-accent-hover transition-colors"
+                    >
+                      <Upload className="w-4 h-4" />
+                      Upload Photos ({Math.max(0, packQty - filledCount)} slots free)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearPack}
+                      disabled={filledCount === 0}
+                      className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-secondary bg-surface px-3.5 py-2 text-xs font-semibold text-primary hover:border-primary disabled:opacity-40"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                {multiUploadErrors.length > 0 && (
+                  <ul className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-1">
+                    {multiUploadErrors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-secondary pt-5">
+                <button
+                  type="button"
+                  onClick={handleFillRemaining}
+                  className="flex-1 min-w-[160px] min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-accent text-primary px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-accent-hover transition-colors"
+                >
+                  <Wand2 className="w-4 h-4 shrink-0" />
+                  Fill Remaining ({Math.max(0, packQty - filledCount)})
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearPack}
+                  disabled={filledCount === 0}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-secondary bg-background px-4 py-2.5 text-xs font-semibold text-primary hover:border-primary disabled:opacity-40"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Clear
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -709,10 +1069,31 @@ export function BuildPackStudio() {
             widthMm={activeSizeObj.widthMm}
             heightMm={activeSizeObj.heightMm}
             onSlotTap={(idx) => {
-              setPickerTab(slots[idx]?.kind === "custom" ? "upload" : "catalog");
+              const target = slots[idx];
+              if (target?.kind === "custom") {
+                setCropDraft({
+                  slotIndex: idx,
+                  file: null,
+                  imageSrc: target.localPreviewUrl,
+                  fileName: target.fileName,
+                  naturalWidth: target.naturalWidth,
+                  naturalHeight: target.naturalHeight,
+                  fileSizeBytes: target.fileSizeBytes,
+                  orientation: target.orientation,
+                  initialZoom: target.zoom,
+                  initialRotation: target.rotation,
+                });
+                return;
+              }
+              setPickerTab(packMode === "photos" ? "upload" : "catalog");
               setUploadError(null);
               setPickerSlotIndex(idx);
             }}
+          />
+
+          <DeliveryTracker
+            packPrice={totalPackPrice}
+            freeShippingThreshold={settings.shipping.freeShippingThreshold}
           />
 
           <div className="rounded-2xl border border-secondary bg-[#F7F4EB] p-4 sm:p-6">
@@ -749,6 +1130,17 @@ export function BuildPackStudio() {
                     : slot.croppedPreviewUrl;
                 const title =
                   slot.kind === "catalog" ? slot.product.title : slot.fileName;
+                const customDpi =
+                  slot.kind === "custom"
+                    ? estimateEffectiveDpiForSize(
+                        slot.croppedAreaPixels.width,
+                        slot.croppedAreaPixels.height,
+                        selectedSize
+                      )
+                    : 300;
+                const isLowDpi =
+                  slot.kind === "custom" &&
+                  customDpi < (cp.recommendedPrintDpi || 300);
 
                 return (
                   <div
@@ -783,6 +1175,13 @@ export function BuildPackStudio() {
                         {title}
                       </p>
 
+                      {isLowDpi && (
+                        <p className="inline-flex items-center gap-1 rounded bg-accent/35 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
+                          Low res (~{customDpi} DPI)
+                        </p>
+                      )}
+
                       <div className="flex items-center justify-between gap-1">
                         <div className="flex items-center gap-1">
                           <button
@@ -806,11 +1205,37 @@ export function BuildPackStudio() {
                         </div>
 
                         <div className="flex items-center gap-1">
+                          {slot.kind === "custom" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCropDraft({
+                                  slotIndex: idx,
+                                  file: null,
+                                  imageSrc: slot.localPreviewUrl,
+                                  fileName: slot.fileName,
+                                  naturalWidth: slot.naturalWidth,
+                                  naturalHeight: slot.naturalHeight,
+                                  fileSizeBytes: slot.fileSizeBytes,
+                                  orientation: slot.orientation,
+                                  initialZoom: slot.zoom,
+                                  initialRotation: slot.rotation,
+                                })
+                              }
+                              aria-label={`Adjust crop for slot ${idx + 1}`}
+                              className="h-7 rounded-lg border border-secondary px-1.5 text-[10px] font-semibold hover:border-primary inline-flex items-center gap-0.5"
+                            >
+                              <Crop className="w-3 h-3" />
+                              Crop
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
                               setPickerTab(
-                                slot.kind === "custom" ? "upload" : "catalog"
+                                packMode === "photos" || slot.kind === "custom"
+                                  ? "upload"
+                                  : "catalog"
                               );
                               setUploadError(null);
                               setPickerSlotIndex(idx);
@@ -836,11 +1261,27 @@ export function BuildPackStudio() {
             </div>
           </div>
         </section>
+
+        {/* 4. How it works, Packaging, Shipping & FAQs */}
+        <section className="space-y-4 pt-4 border-t border-secondary">
+          <div>
+            <span className="inline-block rounded-md bg-accent text-primary px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              Pack Guide
+            </span>
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-primary">
+              How It Works, Packaging, Shipping &amp; FAQs
+            </h2>
+          </div>
+          <FaqAccordion items={PACK_FAQS} />
+        </section>
       </div>
 
       {/* Sticky Bottom Summary & Add to Cart Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-secondary bg-surface/95 backdrop-blur-md shadow-elevated">
-        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div
+        ref={stickyBarRef}
+        className="fixed bottom-0 inset-x-0 z-50 border-t border-secondary bg-surface shadow-elevated"
+      >
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-3 gap-y-1 min-w-0">
             <span className="font-display font-bold text-xs sm:text-sm text-primary whitespace-nowrap">
               {filledCount} of {packQty} chosen
@@ -875,17 +1316,19 @@ export function BuildPackStudio() {
         </div>
       </div>
 
-      {/* Slot Picker Bottom Sheet (Mobile) / Modal (Desktop) */}
-      {pickerSlotIndex !== null && (
-        <div
-          className="fixed inset-0 z-[80] bg-primary/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Select poster for Slot ${pickerSlotIndex + 1}`}
-        >
-          <div className="w-full max-w-3xl h-[88vh] sm:h-auto sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl bg-surface border border-secondary flex flex-col overflow-hidden shadow-elevated">
-            <div className="sm:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-secondary shrink-0" />
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-secondary shrink-0">
+      {/* Slot Picker Bottom Sheet */}
+      <BottomSheet
+        open={pickerSlotIndex !== null}
+        onClose={() => setPickerSlotIndex(null)}
+        ariaLabel={
+          pickerSlotIndex !== null
+            ? `Select poster for Slot ${pickerSlotIndex + 1}`
+            : "Select poster"
+        }
+      >
+        {pickerSlotIndex !== null && (
+          <>
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-secondary shrink-0">
               <div className="min-w-0">
                 <h3 className="font-display font-bold text-base sm:text-lg text-primary truncate">
                   Filling Slot #{pickerSlotIndex + 1}
@@ -905,26 +1348,29 @@ export function BuildPackStudio() {
               </button>
             </div>
 
-            {/* "x of y chosen" Progress Bar */}
-            <div className="px-4 sm:px-5 py-2.5 bg-background border-b border-secondary shrink-0 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-display font-bold text-primary">
-                  {filledCount} of {packQty} chosen
-                </span>
-                <span className="text-muted">
-                  {filledCount === packQty
-                    ? "All slots filled — tap Done"
-                    : `${packQty - filledCount} left`}
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-                <div
-                  className="h-full bg-accent transition-all duration-200"
-                  style={{
-                    width: `${Math.min(100, Math.round((filledCount / Math.max(1, packQty)) * 100))}%`,
-                  }}
-                />
-              </div>
+            {/* SlotStrip & PackProgress at the top of BottomSheet */}
+            <div className="px-4 sm:px-5 py-2.5 bg-background border-b border-secondary shrink-0 space-y-2">
+              <SlotStrip
+                slots={slots.map((s) => ({
+                  slotIndex: s.slotIndex,
+                  kind: s.kind,
+                  thumb:
+                    s.kind === "catalog"
+                      ? s.product.images[0]
+                      : s.kind === "custom"
+                        ? s.croppedPreviewUrl
+                        : undefined,
+                  label:
+                    s.kind === "catalog"
+                      ? s.product.title
+                      : s.kind === "custom"
+                        ? s.fileName
+                        : undefined,
+                }))}
+                activeIndex={pickerSlotIndex}
+                onSelectSlot={(idx) => setPickerSlotIndex(idx)}
+              />
+              <PackProgress filled={filledCount} total={packQty} />
             </div>
 
             {/* Tabs */}
@@ -1014,7 +1460,10 @@ export function BuildPackStudio() {
                           <button
                             key={prod.id}
                             type="button"
-                            onClick={() => handleSelectCatalogProduct(prod)}
+                            onClick={(e) => {
+                              const clickedImage = e.currentTarget.querySelector("img");
+                              handleSelectCatalogProduct(prod, clickedImage);
+                            }}
                             className={`group relative rounded-xl border p-2 text-left transition-all ${
                               isSelected
                                 ? "border-primary ring-1 ring-primary bg-accent/10"
@@ -1028,15 +1477,7 @@ export function BuildPackStudio() {
                                 alt={prod.title}
                                 className="h-full w-full object-contain p-1 group-hover:scale-105 transition-transform"
                               />
-                              {isSelected && (
-                                <span
-                                  aria-label={`Selected${chosenCount > 1 ? ` ${chosenCount} times` : ""}`}
-                                  className="absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-accent border border-primary px-1.5 py-0.5 text-[10px] font-bold text-primary shadow-sm"
-                                >
-                                  <Check className="w-3 h-3" />
-                                  {chosenCount > 1 ? `×${chosenCount}` : null}
-                                </span>
-                              )}
+                              {isSelected && <SelectedTick count={chosenCount} />}
                             </div>
                             <p className="mt-2 text-xs font-bold text-primary line-clamp-1">
                               {prod.title}
@@ -1118,9 +1559,9 @@ export function BuildPackStudio() {
                 Done
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </BottomSheet>
 
       {/* Existing Crop Modal (crop, zoom, rotation, orientation) */}
       {cropDraft && (

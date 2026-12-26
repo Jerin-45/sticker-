@@ -10,6 +10,8 @@ import {
   calculatePackOfferPrice,
   MAX_PACK_QTY,
   PACK_OFFERS,
+  PHOTOS_ONLY_MIN_PACK_QTY,
+  PHOTOS_ONLY_PACK_OFFERS,
 } from "../src/lib/shared/packOffers.ts";
 import type { CartItem } from "../src/lib/shared/types.ts";
 
@@ -233,4 +235,59 @@ test("Pack discount in calculateCartTotals: complete pack applies discount, remo
   assert.equal(incompleteTotals.bundleDiscount, 0);
   assert.equal(incompleteTotals.bundleLabel, null);
   assert.equal(incompleteTotals.total, 6 * 179);
+});
+
+test("Your photos only mode: offers 1, 4 (pay 3), 7 (pay 4), 10 (pay 5), 18 (pay 6) and allows 1 & 4 checkout", () => {
+  assert.equal(PHOTOS_ONLY_MIN_PACK_QTY, 1);
+  assert.deepEqual(
+    PHOTOS_ONLY_PACK_OFFERS.map((o) => [o.totalCount, o.paidCount]),
+    [
+      [1, 1],
+      [4, 3],
+      [7, 4],
+      [10, 5],
+      [18, 6],
+    ]
+  );
+
+  const makePhotosOnlyItem = (idx: number, offerId: "photos-1" | "photos-4"): CartItem => ({
+    ...makePosterItem(1, 179),
+    key: `photos_${offerId}_${idx}`,
+    packId: `pack_${offerId}`,
+    packOfferId: offerId,
+    customDesign: {
+      kind: "poster",
+      isPackItem: true,
+      imageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+      fileName: `photo_${idx}.jpg`,
+      size: "A4",
+      finish: "Matte Art Sheet",
+      sheetType: "Matte Art Sheet",
+      gsm: "300 GSM",
+      orientation: "portrait",
+    },
+  });
+
+  // 1-poster Your photos only pack is allowed to checkout
+  const oneTotals = calculateCartTotals([makePhotosOnlyItem(0, "photos-1")]);
+  assert.equal(oneTotals.postersNeeded, 0);
+  assert.equal(oneTotals.minOrderValueRemaining, 0);
+  assert.equal(oneTotals.canCheckout, true);
+  assert.equal(oneTotals.bundleDiscount, 0);
+  assert.equal(oneTotals.subtotal, 179);
+
+  // 4-poster (pay 3) Your photos only pack applies 1 free poster discount and allows checkout
+  const fourTotals = calculateCartTotals(
+    Array.from({ length: 4 }, (_, i) => makePhotosOnlyItem(i, "photos-4"))
+  );
+  assert.equal(fourTotals.postersNeeded, 0);
+  assert.equal(fourTotals.canCheckout, true);
+  assert.equal(fourTotals.subtotal, 4 * 179);
+  assert.equal(fourTotals.bundleDiscount, 1 * 179);
+  assert.equal(fourTotals.total, 3 * 179);
+
+  // Standard poster without photos-only mode still enforces min 5 posters
+  const regularFour = calculateCartTotals([makePosterItem(4, 179)]);
+  assert.equal(regularFour.postersNeeded, 1);
+  assert.equal(regularFour.canCheckout, false);
 });
