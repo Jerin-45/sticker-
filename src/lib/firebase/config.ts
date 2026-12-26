@@ -73,7 +73,8 @@ export function getFirebaseClient(): {
     cachedAuth = getAuth(cachedApp);
   }
   if (!cachedDb) {
-    cachedDb = getFirestore(cachedApp);
+    const databaseId = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim();
+    cachedDb = databaseId ? getFirestore(cachedApp, databaseId) : getFirestore(cachedApp);
   }
 
   return { app: cachedApp, auth: cachedAuth, db: cachedDb };

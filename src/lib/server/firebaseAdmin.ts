@@ -120,7 +120,11 @@ export function getAdminAuth(): Auth | null {
 
 export function getAdminFirestore(): Firestore | null {
   const app = getAdminApp();
-  return app ? getFirestore(app) : null;
+  if (!app) return null;
+  const databaseId =
+    process.env.FIREBASE_DATABASE_ID?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID?.trim();
+  return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 }
 
 export async function verifyAdminRecordInFirestore(uid: string): Promise<{
